@@ -32,6 +32,19 @@ test("it should increment value when increment button is clicked", () => {
   expect(onChange).toHaveBeenCalledWith(4);
 });
 
+test("it should not step the value when readonly", () => {
+  const onChange = vi.fn();
+
+  render(<NumberField readonly value={2} onChange={onChange} />);
+
+  const increment = screen.getByRole("button", { name: "Increment value" });
+
+  fireEvent.click(increment);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect((increment as HTMLButtonElement).disabled).toBe(true);
+});
+
 test("it should decrement value when decrement button is clicked", () => {
   const onChange = vi.fn();
 
