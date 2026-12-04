@@ -84,6 +84,19 @@ test("it should open the menu when the combobox is clicked", async () => {
   expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
 });
 
+test("it should not open the menu when readonly", async () => {
+  mountAutocomplete({
+    props: { readonly: true, modelValue: "active" },
+  });
+
+  const combobox = document.body.querySelector('[role="combobox"]');
+
+  combobox?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+});
+
 test("it should open the menu and select an option", async () => {
   const wrapper = mountAutocomplete({
     props: { modelValue: undefined },

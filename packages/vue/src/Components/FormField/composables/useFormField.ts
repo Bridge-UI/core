@@ -450,7 +450,6 @@ export function useFormField(
       cn({
         "group w-full relative": true,
         "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60": true,
-        "aria-readonly:pointer-events-none aria-readonly:select-none": true,
         [mergedClasses.value.root ?? ""]: true,
       }),
     );
