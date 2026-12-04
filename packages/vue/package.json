@@ -96,7 +96,7 @@
   },
   "devDependencies": {
     "@inertiajs/vue3": "^3.11.0",
-    "@lucide/vue": "^1.78.0",
+    "@lucide/vue": "^1.80.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
