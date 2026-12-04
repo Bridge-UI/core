@@ -146,6 +146,11 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
   }, [merged.rounded, bridgeSwitch?.tokens?.rounded]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    // Native `readonly` does not stop the toggle; React puts `checked` back.
+    if (formControl.isReadonly) {
+      return;
+    }
+
     if (!isControlled) {
       setUncontrolledChecked(event.target.checked);
     }
@@ -176,7 +181,8 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
       customProps?.track,
       { "aria-hidden": true },
       cn({
-        "block cursor-pointer transition ease-in-out duration-100": true,
+        "block transition ease-in-out duration-100": true,
+        "cursor-pointer": !formControl.isReadonly,
         [sizeClasses?.track ?? ""]: true,
         [roundedClasses ?? ""]: true,
         [colorClasses?.track ?? ""]: !checked,

@@ -155,7 +155,8 @@ export function useSwitch(
       customProps.value?.track,
       { "aria-hidden": true },
       cn({
-        "block cursor-pointer transition ease-in-out duration-100": true,
+        "block transition ease-in-out duration-100": true,
+        "cursor-pointer": !formControl.isReadonly.value,
         [sizeClasses.value?.track ?? ""]: true,
         [roundedClasses.value ?? ""]: true,
         [colorClasses.value?.track ?? ""]: !isChecked.value,

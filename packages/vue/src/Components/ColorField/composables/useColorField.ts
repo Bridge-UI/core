@@ -150,6 +150,10 @@ export function useColorField(
   };
 
   function handleOpenChange(next: boolean) {
+    if (next && (props.disabled || props.readonly)) {
+      return;
+    }
+
     if (open.value === next) {
       return;
     }

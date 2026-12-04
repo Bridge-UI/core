@@ -35,6 +35,14 @@ test("it should open the picker on focus", () => {
   expect(screen.getByRole("button", { name: "Select year" })).toBeTruthy();
 });
 
+test("it should not open the picker on focus when readonly", () => {
+  render(<DateField readonly defaultValue={new Date(2021, 4, 21)} />);
+
+  fireEvent.focus(screen.getByRole("textbox"));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 test("it should keep picker chrome inside an unstyled menu overlay", () => {
   render(<DateField rounded="full" defaultValue={new Date(2021, 4, 21)} />);
 

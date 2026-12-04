@@ -154,8 +154,14 @@ export function useDateTimeField(props: DateTimeFieldProps) {
     containerRef.current = element;
   }, []);
 
+  const locked = Boolean(props.disabled || props.readonly);
+
   const handleOpenChange = useCallback(
     (next: boolean) => {
+      if (next && locked) {
+        return;
+      }
+
       if (openRef.current === next) {
         return;
       }
@@ -169,7 +175,7 @@ export function useDateTimeField(props: DateTimeFieldProps) {
         onClose?.();
       }
     },
-    [onOpen, onClose],
+    [locked, onOpen, onClose],
   );
 
   const inherited = derived(() => {

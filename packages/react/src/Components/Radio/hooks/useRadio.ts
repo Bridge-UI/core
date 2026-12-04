@@ -148,6 +148,11 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
   }, [merged.rounded, bridgeRadio?.tokens?.rounded]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    // Native `readonly` does not stop the toggle; React puts `checked` back.
+    if (formControl.isReadonly) {
+      return;
+    }
+
     if (!isControlled) {
       setUncontrolledChecked(event.target.checked);
     }
@@ -209,7 +214,8 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
       {},
       {},
       cn({
-        "relative inline-flex shrink-0 cursor-pointer items-center": true,
+        "relative inline-flex shrink-0 items-center": true,
+        "cursor-pointer": !formControl.isReadonly,
         "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2": true,
         [roundedClasses ?? ""]: true,
         [colorClasses?.focus ?? ""]: true,

@@ -66,6 +66,35 @@ test("it should disable all pins when disabled", () => {
   }
 });
 
+test("it should keep the value on Backspace and Delete when readonly", async () => {
+  const wrapper = mount(OtpField, {
+    props: { length: 4, readonly: true, modelValue: "1234" },
+  });
+
+  const input = wrapper.findAll("input")[3]!;
+
+  await input.trigger("keydown", { key: "Backspace" });
+  await input.trigger("keydown", { key: "Delete" });
+
+  expect(wrapper.emitted("change")).toBeUndefined();
+  expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+});
+
+test("it should still move between pins with arrows when readonly", async () => {
+  const wrapper = mount(OtpField, {
+    attachTo: document.body,
+    props: { length: 4, readonly: true, modelValue: "1234" },
+  });
+
+  const inputs = wrapper.findAll("input");
+
+  await inputs[0]!.trigger("keydown", { key: "ArrowRight" });
+
+  expect(document.activeElement).toBe(inputs[1]!.element);
+
+  wrapper.unmount();
+});
+
 test("it should show an error message when invalid", () => {
   const wrapper = mount(OtpField, {
     props: {

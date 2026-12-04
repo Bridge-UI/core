@@ -11,6 +11,35 @@ test("it should render with default props", () => {
   cy.get(".w-full").should("exist");
 });
 
+test("it should keep the field interactive when readonly", () => {
+  const onCopy = cy.stub().as("onCopy");
+
+  cy.mount(
+    <TextField
+      readonly
+      aria-label="Pix"
+      defaultValue="00020101021226820014"
+      slots={{
+        end: (
+          <button type="button" onClick={onCopy}>
+            Copy
+          </button>
+        ),
+      }}
+    />,
+  );
+
+  cy.get("[aria-readonly]")
+    .should("have.css", "pointer-events", "auto")
+    .and("not.have.css", "user-select", "none");
+
+  cy.get("input").click().should("have.focus");
+
+  cy.contains("button", "Copy").click();
+
+  cy.get("@onCopy").should("have.been.calledOnce");
+});
+
 test("it should render a label when label prop is provided", () => {
   cy.mount(<TextField label="Email" id="email-field" aria-label="Email" />);
 

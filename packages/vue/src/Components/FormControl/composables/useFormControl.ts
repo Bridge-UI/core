@@ -186,7 +186,6 @@ export function useFormControl(
       cn({
         "group/form-control relative w-full": true,
         "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
-        "aria-readonly:pointer-events-none aria-readonly:select-none": true,
         [mergedClasses.value.root ?? ""]: true,
         [attrs.class as string]: Boolean(attrs.class),
       }),
@@ -213,7 +212,7 @@ export function useFormControl(
         required: merged.value.required,
         classes: {
           root: cn({
-            "cursor-pointer": true,
+            "cursor-pointer": !isReadonly.value,
             [mergedClasses.value[part] ?? ""]: true,
           }),
         },
@@ -263,6 +262,17 @@ export function useFormControl(
     } satisfies Partial<InputHTMLAttributes>;
   });
 
+  /**
+   * Native `readonly` does not stop a checkbox or radio from toggling.
+   * Cancelling the click (mouse, label or Space key) keeps the control
+   * focusable while its state stays put.
+   */
+  function preventReadonlyChange(event: Event) {
+    if (isReadonly.value) {
+      event.preventDefault();
+    }
+  }
+
   return {
     slots,
     merged,
@@ -276,6 +286,7 @@ export function useFormControl(
     fieldLabelProps,
     descriptionBind,
     errorMessageBind,
+    preventReadonlyChange,
     showErrorMessageContent,
     reservesErrorMessageSpace,
   };

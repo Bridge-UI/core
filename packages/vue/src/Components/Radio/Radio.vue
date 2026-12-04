@@ -77,7 +77,12 @@ function onChange() {
     </template>
 
     <label v-bind="fieldBind" :for="formControl.controlId.value">
-      <input v-bind="inputBind" :checked="isChecked" v-on:change="onChange" />
+      <input
+        v-bind="inputBind"
+        :checked="isChecked"
+        v-on:change="onChange"
+        v-on:click="formControl.preventReadonlyChange"
+      />
 
       <span v-bind="controlBind">
         <span v-bind="dotBind" />

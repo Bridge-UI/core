@@ -125,8 +125,14 @@ export function useDateRangeField(props: DateRangeFieldProps) {
     containerRef.current = element;
   }, []);
 
+  const locked = Boolean(props.disabled || props.readonly);
+
   const handleOpenChange = useCallback(
     (next: boolean) => {
+      if (next && locked) {
+        return;
+      }
+
       if (openRef.current === next) {
         return;
       }
@@ -140,7 +146,7 @@ export function useDateRangeField(props: DateRangeFieldProps) {
         onClose?.();
       }
     },
-    [onOpen, onClose],
+    [locked, onOpen, onClose],
   );
 
   const inherited = derived(() => {

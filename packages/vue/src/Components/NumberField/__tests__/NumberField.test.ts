@@ -40,6 +40,18 @@ test("it should increment value when increment button is clicked", async () => {
   expect(wrapper.emitted("change")).toEqual([[4]]);
 });
 
+test("it should disable the stepper buttons when readonly", () => {
+  const wrapper = mount(NumberField, {
+    props: { modelValue: 2, readonly: true },
+  });
+
+  const increment = wrapper.find('button[aria-label="Increment value"]');
+  const decrement = wrapper.find('button[aria-label="Decrement value"]');
+
+  expect(increment.attributes("disabled")).toBeDefined();
+  expect(decrement.attributes("disabled")).toBeDefined();
+});
+
 test("it should emit change when decrement button is clicked", async () => {
   const wrapper = mount(NumberField, {
     props: {
