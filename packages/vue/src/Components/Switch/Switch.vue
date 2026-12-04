@@ -59,7 +59,12 @@ function onChange(event: Event) {
     </template>
 
     <label v-bind="fieldBind">
-      <input v-bind="inputBind" :checked="isChecked" v-on:change="onChange" />
+      <input
+        v-bind="inputBind"
+        :checked="isChecked"
+        v-on:change="onChange"
+        v-on:click="formControl.preventReadonlyChange"
+      />
 
       <span v-bind="trackBind" />
 

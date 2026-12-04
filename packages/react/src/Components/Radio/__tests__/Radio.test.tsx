@@ -1,6 +1,6 @@
 // ** External Imports
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
@@ -37,6 +37,19 @@ test("it should toggle in uncontrolled mode when clicked", () => {
   fireEvent.click(radio);
 
   expect(radio.checked).toBe(true);
+});
+
+test("it should not change when readonly", () => {
+  const onChange = vi.fn();
+
+  render(<Radio readonly value="a" endLabel="Option A" onChange={onChange} />);
+
+  const input = screen.getByRole("radio") as HTMLInputElement;
+
+  fireEvent.click(input);
+
+  expect(input.checked).toBe(false);
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 test("it should apply disabled attribute when disabled", () => {

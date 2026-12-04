@@ -189,7 +189,6 @@ export function useFormControl(
       cn({
         "group/form-control relative w-full": true,
         "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
-        "aria-readonly:pointer-events-none aria-readonly:select-none": true,
         [mergedClasses.root ?? ""]: true,
       }),
     );
@@ -215,7 +214,7 @@ export function useFormControl(
         required: merged.required,
         classes: {
           root: cn({
-            "cursor-pointer": true,
+            "cursor-pointer": !isReadonly,
             [mergedClasses[part] ?? ""]: true,
           }),
         },

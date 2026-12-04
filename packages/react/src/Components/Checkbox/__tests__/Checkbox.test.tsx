@@ -1,6 +1,6 @@
 // ** External Imports
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => {
   cleanup();
@@ -55,6 +55,19 @@ test("it should toggle when clicked in uncontrolled mode", () => {
   fireEvent.click(checkbox);
 
   expect(checkbox.checked).toBe(true);
+});
+
+test("it should not change when readonly", () => {
+  const onChange = vi.fn();
+
+  render(<Checkbox readonly endLabel="Accept" onChange={onChange} />);
+
+  const input = screen.getByRole("checkbox") as HTMLInputElement;
+
+  fireEvent.click(input);
+
+  expect(input.checked).toBe(false);
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 test("it should reflect checked state when controlled", () => {
