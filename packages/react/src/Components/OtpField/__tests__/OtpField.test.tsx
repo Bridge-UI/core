@@ -82,6 +82,37 @@ test("it should disable all pins when disabled", () => {
   }
 });
 
+test("it should keep the value on Backspace and paste when readonly", () => {
+  const onChange = vi.fn();
+
+  render(
+    <OtpField
+      readonly
+      length={4}
+      value="1234"
+      aria-label="Code"
+      onChange={onChange}
+    />,
+  );
+
+  const input = screen.getAllByRole("textbox")[3]!;
+
+  fireEvent.keyDown(input, { key: "Backspace" });
+  fireEvent.paste(input, { clipboardData: { getData: () => "9876" } });
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("it should still move between pins with arrows when readonly", () => {
+  render(<OtpField readonly length={4} value="1234" aria-label="Code" />);
+
+  const inputs = screen.getAllByRole("textbox");
+
+  fireEvent.keyDown(inputs[0]!, { key: "ArrowRight" });
+
+  expect(document.activeElement).toBe(inputs[1]);
+});
+
 test("it should show an error message when invalid", () => {
   render(
     <OtpField

@@ -394,14 +394,34 @@ export function useOtpField(
         return;
       }
 
+      if (isReadonly) {
+        const { focusIndex } = update;
+
+        const unchanged = update.digits.every((digit, i) => {
+          return digit === digits[i];
+        });
+
+        // Arrows still move between pins; Backspace / Delete edit nothing.
+        if (unchanged && focusIndex != null && focusIndex !== index) {
+          event.preventDefault();
+          pinRefs.current[focusIndex]?.focus();
+        }
+
+        return;
+      }
+
       event.preventDefault();
       commitValue(update.digits, update.focusIndex);
     },
-    [commitValue, digits],
+    [commitValue, digits, isReadonly],
   );
 
   const handlePinPaste = useCallback(
     (index: number, event: ClipboardEvent<HTMLInputElement>) => {
+      if (isReadonly) {
+        return;
+      }
+
       const pasted = event.clipboardData.getData("text");
       const update = applyOtpPaste({
         index,
@@ -420,7 +440,7 @@ export function useOtpField(
       event.preventDefault();
       commitValue(update.digits, update.focusIndex);
     },
-    [commitValue, digits, inputType],
+    [commitValue, digits, inputType, isReadonly],
   );
 
   const handlePinFocus = useCallback((index: number) => {
