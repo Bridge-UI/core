@@ -44,6 +44,19 @@ test("it should open the picker on focus", () => {
   ).toBeGreaterThan(0);
 });
 
+test("it should not open the picker on focus when readonly", () => {
+  render(
+    <DateTimeRangeField
+      readonly
+      defaultValue={[new Date(2021, 4, 1, 9, 30), new Date(2021, 4, 10, 17, 0)]}
+    />,
+  );
+
+  fireEvent.focus(screen.getByRole("textbox"));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 test("it should call onChange when a day is selected", () => {
   const onChange = vi.fn();
 

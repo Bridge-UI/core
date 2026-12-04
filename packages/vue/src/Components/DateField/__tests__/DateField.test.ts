@@ -81,6 +81,21 @@ test("it should open the picker on focus", async () => {
   ).not.toBeNull();
 });
 
+test("it should not open the picker on focus when readonly", async () => {
+  mountDateField({
+    props: { readonly: true, defaultValue: new Date(2021, 4, 21) },
+  });
+
+  const input = document.body.querySelector("input");
+
+  expect(input).not.toBeNull();
+
+  input?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+});
+
 test("it should keep picker chrome inside an unstyled menu overlay", async () => {
   mountDateField({
     props: { rounded: "full", defaultValue: new Date(2021, 4, 21) },

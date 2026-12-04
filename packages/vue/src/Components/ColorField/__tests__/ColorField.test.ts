@@ -106,6 +106,19 @@ test("it should open the picker on focus", async () => {
   ).not.toBeNull();
 });
 
+test("it should not open the picker on focus when readonly", async () => {
+  mountColorField({
+    props: { readonly: true, defaultValue: "#ea1212" },
+  });
+
+  const input = document.body.querySelector("input");
+
+  input?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+});
+
 test("it should forward field rounded to picker internals", async () => {
   mountColorField({
     props: { rounded: "full", defaultValue: "#ea1212" },

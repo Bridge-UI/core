@@ -38,6 +38,16 @@ test("it should open the picker on focus", () => {
   expect(screen.getByRole("button", { name: "Hour 09" })).toBeTruthy();
 });
 
+test("it should not open the picker on focus when readonly", () => {
+  render(
+    <DateTimeField readonly defaultValue={new Date(2021, 4, 21, 9, 30)} />,
+  );
+
+  fireEvent.focus(screen.getByRole("textbox"));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 test("it should call onChange and onClear when the clear control is clicked", () => {
   const onChange = vi.fn();
   const onClear = vi.fn();
