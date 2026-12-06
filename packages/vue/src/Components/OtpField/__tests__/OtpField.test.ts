@@ -66,7 +66,7 @@ test("it should disable all pins when disabled", () => {
   }
 });
 
-test("it should keep the value on Backspace and Delete when readonly", async () => {
+test("it should keep the value on Backspace, Delete and paste when readonly", async () => {
   const wrapper = mount(OtpField, {
     props: { length: 4, readonly: true, modelValue: "1234" },
   });
@@ -75,6 +75,7 @@ test("it should keep the value on Backspace and Delete when readonly", async () 
 
   await input.trigger("keydown", { key: "Backspace" });
   await input.trigger("keydown", { key: "Delete" });
+  await input.trigger("paste", { clipboardData: { getData: () => "9876" } });
 
   expect(wrapper.emitted("change")).toBeUndefined();
   expect(wrapper.emitted("update:modelValue")).toBeUndefined();
