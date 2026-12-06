@@ -34,7 +34,6 @@ import type {
   QrCodeProps,
 } from "@/Components/QrCode/qrCode.types";
 import {
-  hasNamedSlot,
   mergePartBind,
   useBridgeUIComponent,
   useBridgeUIMergedRegistryClasses,
@@ -132,14 +131,6 @@ export function useQrCode(
 
   const showRefresh = computed(() => {
     return isExpired.value && hasRefreshListener.value;
-  });
-
-  const hasLoadingSlot = computed(() => {
-    return hasNamedSlot(slots, "loading");
-  });
-
-  const hasExpiredSlot = computed(() => {
-    return hasNamedSlot(slots, "expired");
   });
 
   const expiredMessage = computed(() => {
@@ -297,6 +288,7 @@ export function useQrCode(
   });
 
   return {
+    slots,
     merged,
     hasIcon,
     svgBind,
@@ -310,8 +302,6 @@ export function useQrCode(
     overlayBind,
     skeletonBind,
     handleRefresh,
-    hasLoadingSlot,
-    hasExpiredSlot,
     expiredMessage,
     refreshButtonBind,
   };

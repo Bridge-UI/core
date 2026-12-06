@@ -27,7 +27,6 @@ import type {
 } from "@/Components/QrCode/qrCode.types";
 import {
   derived,
-  hasNamedSlot,
   mergePartBind,
   useBridgeUIComponent,
   useBridgeUIMergedRegistryClasses,
@@ -149,10 +148,6 @@ export function useQrCode(props: QrCodeProps, libDefaults: QrCodeLibDefaults) {
   const expiredMessage = resolve("Code expired");
 
   const refreshLabel = resolve("Refresh");
-
-  const hasLoadingSlot = hasNamedSlot(slots, "loading");
-
-  const hasExpiredSlot = hasNamedSlot(slots, "expired");
 
   const rootBind = derived(() => {
     return mergePartBind(
@@ -282,8 +277,6 @@ export function useQrCode(props: QrCodeProps, libDefaults: QrCodeLibDefaults) {
     showRefresh,
     overlayBind,
     skeletonBind,
-    hasLoadingSlot,
-    hasExpiredSlot,
     expiredMessage,
     refreshButtonBind,
   };

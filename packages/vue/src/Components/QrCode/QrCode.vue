@@ -8,6 +8,7 @@ import type {
   QrCodeSlots,
 } from "@/Components/QrCode/qrCode.types";
 import { Skeleton } from "@/Components/Skeleton";
+import { hasNamedSlot } from "@/Utils";
 
 defineSlots<QrCodeSlots>();
 
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<QrCodeOwnProps>(), {
 });
 
 const {
+  slots,
   hasIcon,
   svgBind,
   rootBind,
@@ -32,8 +34,6 @@ const {
   overlayBind,
   skeletonBind,
   handleRefresh,
-  hasLoadingSlot,
-  hasExpiredSlot,
   expiredMessage,
   refreshButtonBind,
 } = useQrCode(
@@ -55,7 +55,7 @@ const {
   <div v-bind="rootBind">
     <div v-bind="codeBind">
       <template v-if="isLoading">
-        <slot name="loading" v-if="hasLoadingSlot" />
+        <slot name="loading" v-if="hasNamedSlot(slots, 'loading')" />
 
         <Skeleton v-else v-bind="skeletonBind" />
       </template>
@@ -71,14 +71,14 @@ const {
 
     <div v-bind="overlayBind">
       <template v-if="isExpired">
-        <slot name="expired" v-if="hasExpiredSlot" />
+        <slot name="expired" v-if="hasNamedSlot(slots, 'expired')" />
 
         <template v-else>
           <span>{{ expiredMessage }}</span>
 
           <Button
             v-if="showRefresh"
-            @click="handleRefresh"
+            v-on:click="handleRefresh"
             v-bind="refreshButtonBind"
           />
         </template>

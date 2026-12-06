@@ -3,6 +3,7 @@ import { Button } from "@/Components/Button";
 import type { QrCodeProps } from "@/Components/QrCode";
 import { useQrCode } from "@/Components/QrCode";
 import { Skeleton } from "@/Components/Skeleton";
+import { hasNamedSlot } from "@/Utils";
 
 function QrCode(props: QrCodeProps) {
   const {
@@ -18,8 +19,6 @@ function QrCode(props: QrCodeProps) {
     showRefresh,
     overlayBind,
     skeletonBind,
-    hasLoadingSlot,
-    hasExpiredSlot,
     expiredMessage,
     refreshButtonBind,
   } = useQrCode(props, {
@@ -35,9 +34,11 @@ function QrCode(props: QrCodeProps) {
   return (
     <div {...rootBind}>
       <div {...codeBind}>
-        {isLoading && hasLoadingSlot && slots?.loading}
+        {isLoading && hasNamedSlot(slots, "loading") && slots?.loading}
 
-        {isLoading && !hasLoadingSlot && <Skeleton {...skeletonBind} />}
+        {isLoading && !hasNamedSlot(slots, "loading") && (
+          <Skeleton {...skeletonBind} />
+        )}
 
         {!isLoading && (
           <svg {...svgBind}>
@@ -49,9 +50,9 @@ function QrCode(props: QrCodeProps) {
       </div>
 
       <div {...overlayBind}>
-        {isExpired && hasExpiredSlot && slots?.expired}
+        {isExpired && hasNamedSlot(slots, "expired") && slots?.expired}
 
-        {isExpired && !hasExpiredSlot && (
+        {isExpired && !hasNamedSlot(slots, "expired") && (
           <>
             <span>{expiredMessage}</span>
 
