@@ -374,11 +374,31 @@ export function useOtpField(
       return;
     }
 
+    if (isReadonly.value) {
+      const { focusIndex } = update;
+
+      const unchanged = update.digits.every((digit, i) => {
+        return digit === digits.value[i];
+      });
+
+      // Arrows still move between pins; Backspace / Delete edit nothing.
+      if (unchanged && focusIndex != null && focusIndex !== index) {
+        event.preventDefault();
+        pinRefs.value[focusIndex]?.focus();
+      }
+
+      return;
+    }
+
     event.preventDefault();
     commitValue(update.digits, update.focusIndex);
   };
 
   const handlePinPaste = (index: number, event: ClipboardEvent) => {
+    if (isReadonly.value) {
+      return;
+    }
+
     const pasted = event.clipboardData?.getData("text") ?? "";
     const update = applyOtpPaste({
       index,

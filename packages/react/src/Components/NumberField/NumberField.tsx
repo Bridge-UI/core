@@ -25,16 +25,17 @@ function NumberField(props: NumberFieldProps) {
     incrementIcon,
     mergedClasses,
     incrementFirst,
+    steppersLocked,
     stepperIconSize,
     controlVariantItem,
   } = useNumberField(props);
 
   const incrementHold = useHoldRepeat(increment, {
-    disabled: props.disabled,
+    disabled: steppersLocked,
   });
 
   const decrementHold = useHoldRepeat(decrement, {
-    disabled: props.disabled,
+    disabled: steppersLocked,
   });
 
   const incrementProps = props.customProps?.increment;
@@ -48,7 +49,7 @@ function NumberField(props: NumberFieldProps) {
         incrementProps,
         {
           type: "button",
-          disabled: props.disabled,
+          disabled: steppersLocked,
           "aria-label": resolveMessage("Increment value"),
           ...incrementHold.handlers,
         },
@@ -72,7 +73,7 @@ function NumberField(props: NumberFieldProps) {
         decrementProps,
         {
           type: "button",
-          disabled: props.disabled,
+          disabled: steppersLocked,
           "aria-label": resolveMessage("Decrement value"),
           ...decrementHold.handlers,
         },

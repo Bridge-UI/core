@@ -74,6 +74,20 @@ test("it should emit update:modelValue when toggled", async () => {
   expect(wrapper.emitted("update:modelValue")).toEqual([[true]]);
 });
 
+test("it should not toggle when readonly", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { readonly: true, modelValue: false, endLabel: "Accept" },
+  });
+
+  const input = wrapper.find('input[type="checkbox"]');
+
+  (input.element as HTMLInputElement).click();
+  await wrapper.vm.$nextTick();
+
+  expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+  expect((input.element as HTMLInputElement).checked).toBe(false);
+});
+
 test("it should reflect checked state from modelValue", () => {
   const wrapper = mount(Checkbox, {
     props: { modelValue: true, endLabel: "Accept" },

@@ -66,6 +66,14 @@ test("it should open the listbox when the field is clicked", async () => {
   });
 });
 
+test("it should not open the listbox when readonly", () => {
+  render(<Select readonly options={options} aria-label="Fruit" />);
+
+  fireEvent.click(screen.getByRole("combobox").closest(".group\\/field")!);
+
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
+
 test("it should select an option and update the value", async () => {
   const onChange = vi.fn();
 
@@ -215,6 +223,20 @@ test("it should not show the clear control when readonly", () => {
   );
 
   expect(screen.queryByLabelText("Clear selection")).toBeNull();
+});
+
+test("it should not show the chip remove control when readonly", () => {
+  render(
+    <Select
+      readonly
+      multiple
+      options={options}
+      aria-label="Fruit"
+      value={["apple", "banana"]}
+    />,
+  );
+
+  expect(screen.queryByLabelText("Remove Apple")).toBeNull();
 });
 
 test("it should expose combobox aria attributes when open", async () => {

@@ -129,8 +129,16 @@ export function useTimeRangeField(props: TimeRangeFieldProps) {
     containerRef.current = element;
   }, []);
 
+  const locked = derived(() => {
+    return Boolean(props.disabled || props.readonly);
+  });
+
   const handleOpenChange = useCallback(
     (next: boolean) => {
+      if (next && locked) {
+        return;
+      }
+
       if (openRef.current === next) {
         return;
       }
@@ -144,7 +152,7 @@ export function useTimeRangeField(props: TimeRangeFieldProps) {
         onClose?.();
       }
     },
-    [onOpen, onClose],
+    [locked, onOpen, onClose],
   );
 
   const inherited = derived(() => {

@@ -722,7 +722,7 @@ export function useAutocomplete(
       event.preventDefault();
       event.stopPropagation();
 
-      if (!multiple) {
+      if (!multiple || props.disabled || props.readonly) {
         return;
       }
 
@@ -745,6 +745,8 @@ export function useAutocomplete(
       onDeselect,
       triggerRef,
       adjustHeight,
+      props.disabled,
+      props.readonly,
       selectedValues,
     ],
   );

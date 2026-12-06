@@ -66,6 +66,14 @@ test("it should open the picker on focus", () => {
   ).toBeTruthy();
 });
 
+test("it should not open the picker on focus when readonly", () => {
+  render(<ColorField readonly defaultValue="#ea1212" />);
+
+  fireEvent.focus(screen.getByRole("textbox"));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 test("it should forward field rounded to picker internals", () => {
   render(<ColorField rounded="full" defaultValue="#ea1212" />);
 

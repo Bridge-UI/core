@@ -49,6 +49,22 @@ test("it should open the picker on focus and show dual time panels", () => {
   ).toBeGreaterThan(0);
 });
 
+test("it should not open the picker on focus when readonly", () => {
+  render(
+    <TimeRangeField
+      readonly
+      defaultValue={[
+        new Date(2021, 4, 21, 9, 30),
+        new Date(2021, 4, 21, 17, 0),
+      ]}
+    />,
+  );
+
+  fireEvent.focus(screen.getByRole("textbox"));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
 test("it should call onChange and onClear when the clear control is clicked", () => {
   const onChange = vi.fn();
   const onClear = vi.fn();

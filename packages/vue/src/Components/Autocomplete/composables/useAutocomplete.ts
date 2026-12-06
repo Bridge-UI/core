@@ -748,7 +748,7 @@ export function useAutocomplete(
     event.preventDefault();
     event.stopPropagation();
 
-    if (!multiple.value) {
+    if (!multiple.value || props.disabled || props.readonly) {
       return;
     }
 

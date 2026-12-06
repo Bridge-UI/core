@@ -61,6 +61,25 @@ test("it should emit update:modelValue with option value when selected", async (
   expect(wrapper.emitted("update:modelValue")).toEqual([["a"]]);
 });
 
+test("it should not select when readonly", async () => {
+  const wrapper = mount(Radio, {
+    props: {
+      value: "a",
+      readonly: true,
+      modelValue: "b",
+      endLabel: "Option A",
+    },
+  });
+
+  const input = wrapper.find('input[type="radio"]');
+
+  (input.element as HTMLInputElement).click();
+  await wrapper.vm.$nextTick();
+
+  expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+  expect((input.element as HTMLInputElement).checked).toBe(false);
+});
+
 test("it should apply disabled on the input when disabled", () => {
   const wrapper = mount(Radio, {
     props: { value: "a", disabled: true, endLabel: "Option A" },

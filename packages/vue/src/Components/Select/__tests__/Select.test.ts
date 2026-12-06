@@ -84,6 +84,19 @@ test("it should open the menu when the combobox is clicked", async () => {
   expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
 });
 
+test("it should not open the menu when readonly", async () => {
+  mountSelect({
+    props: { readonly: true, modelValue: "active" },
+  });
+
+  const combobox = document.body.querySelector('[role="combobox"]');
+
+  combobox?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+});
+
 test("it should open the menu and select an option", async () => {
   const wrapper = mountSelect({
     props: { modelValue: undefined },
@@ -209,6 +222,18 @@ test("it should not show the clear control when readonly", () => {
   });
 
   expect(wrapper.find('[aria-label="Clear selection"]').exists()).toBe(false);
+});
+
+test("it should not show the chip remove control when readonly", () => {
+  const wrapper = mountSelect({
+    props: {
+      readonly: true,
+      multiple: true,
+      modelValue: ["active", "pending"],
+    },
+  });
+
+  expect(wrapper.find('[aria-label="Remove Active"]').exists()).toBe(false);
 });
 
 test("it should collect declarative SelectOption children", async () => {

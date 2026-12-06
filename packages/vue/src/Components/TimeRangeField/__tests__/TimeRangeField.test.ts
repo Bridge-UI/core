@@ -82,6 +82,27 @@ test("it should open the picker on focus", async () => {
   expect(document.body.querySelectorAll("button").length).toBeGreaterThan(48);
 });
 
+test("it should not open the picker on focus when readonly", async () => {
+  mountTimeRangeField({
+    props: {
+      readonly: true,
+      defaultValue: [
+        new Date(2021, 4, 21, 9, 30),
+        new Date(2021, 4, 21, 17, 0),
+      ],
+    },
+  });
+
+  const input = document.body.querySelector("input");
+
+  expect(input).not.toBeNull();
+
+  input?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+});
+
 test("it should call change when a time is selected", async () => {
   const onChange = vi.fn();
 

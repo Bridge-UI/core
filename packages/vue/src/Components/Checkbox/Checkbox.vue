@@ -83,6 +83,7 @@ function onChange(event: Event) {
         v-bind="inputBind"
         :checked="isChecked"
         v-on:change="onChange"
+        v-on:click="formControl.preventReadonlyChange"
       />
 
       <span v-bind="controlBind">

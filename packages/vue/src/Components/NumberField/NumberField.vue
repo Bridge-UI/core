@@ -54,6 +54,7 @@ const {
   incrementIcon,
   mergedClasses,
   incrementFirst,
+  steppersLocked,
   stepperIconSize,
   controlVariantItem,
 } = useNumberField(props, value, {
@@ -63,14 +64,14 @@ const {
 const incrementHold = useHoldRepeat(
   () => increment(),
   () => ({
-    disabled: props.disabled,
+    disabled: steppersLocked.value,
   }),
 );
 
 const decrementHold = useHoldRepeat(
   () => decrement(),
   () => ({
-    disabled: props.disabled,
+    disabled: steppersLocked.value,
   }),
 );
 
@@ -93,7 +94,7 @@ const incrementBind = computed(() => {
     props.customProps?.increment,
     {
       type: "button" as const,
-      disabled: props.disabled,
+      disabled: steppersLocked.value,
       onClick: incrementHold.onPressClick,
       onPointerup: incrementHold.onPressPointerUp,
       onPointerdown: incrementHold.onPressPointerDown,
@@ -112,7 +113,7 @@ const decrementBind = computed(() => {
     props.customProps?.decrement,
     {
       type: "button" as const,
-      disabled: props.disabled,
+      disabled: steppersLocked.value,
       onClick: decrementHold.onPressClick,
       onPointerup: decrementHold.onPressPointerUp,
       onPointerdown: decrementHold.onPressPointerDown,
