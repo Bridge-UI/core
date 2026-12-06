@@ -180,6 +180,7 @@ export interface QrCodeOwnProps {
 
   /**
    * Content encoded in the code. `null` or empty renders the loading state.
+   * A value too long for a QR code at `errorLevel` renders an empty frame.
    *
    * @default undefined
    */
