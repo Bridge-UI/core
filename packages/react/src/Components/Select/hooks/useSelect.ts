@@ -648,7 +648,7 @@ export function useSelect(
       event.preventDefault();
       event.stopPropagation();
 
-      if (!multiple) {
+      if (!multiple || props.disabled || props.readonly) {
         return;
       }
 
@@ -671,6 +671,8 @@ export function useSelect(
       onDeselect,
       triggerRef,
       adjustHeight,
+      props.disabled,
+      props.readonly,
       selectedValues,
     ],
   );

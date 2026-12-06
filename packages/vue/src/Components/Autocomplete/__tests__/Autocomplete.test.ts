@@ -145,6 +145,18 @@ test("it should not show the clear control when readonly", () => {
   expect(wrapper.find('[aria-label="Clear selection"]').exists()).toBe(false);
 });
 
+test("it should not show the chip remove control when readonly", () => {
+  const wrapper = mountAutocomplete({
+    props: {
+      readonly: true,
+      multiple: true,
+      modelValue: ["active", "pending"],
+    },
+  });
+
+  expect(wrapper.find('[aria-label="Remove Active"]').exists()).toBe(false);
+});
+
 test("it should open a dialog when overlay is modal", async () => {
   mountAutocomplete({
     props: {

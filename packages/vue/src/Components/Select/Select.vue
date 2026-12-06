@@ -117,13 +117,13 @@ const {
       class="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 py-1.5 [&>textarea]:py-0"
     >
       <Chip
-        dismissible
         :key="String(option.value)"
         v-for="option in selectedOptions"
         :size="formField.merged.value.size"
         :disabled="formField.isDisabled.value"
         :clear-label="`Remove ${option.label}`"
         v-on:dismiss="removeChip(option, $event)"
+        :dismissible="!formField.isReadonly.value"
         v-bind="
           mergeNestedComponentProps(props.customProps?.chip, {
             customProps: { clear: clearBind },

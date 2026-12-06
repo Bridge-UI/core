@@ -224,6 +224,18 @@ test("it should not show the clear control when readonly", () => {
   expect(wrapper.find('[aria-label="Clear selection"]').exists()).toBe(false);
 });
 
+test("it should not show the chip remove control when readonly", () => {
+  const wrapper = mountSelect({
+    props: {
+      readonly: true,
+      multiple: true,
+      modelValue: ["active", "pending"],
+    },
+  });
+
+  expect(wrapper.find('[aria-label="Remove Active"]').exists()).toBe(false);
+});
+
 test("it should collect declarative SelectOption children", async () => {
   const model = ref("pending");
 
