@@ -1,0 +1,29 @@
+# Imports
+
+Every `.ts`, `.tsx` and `.vue` (`<script>`) file groups its imports in this fixed order, with a comment header on each group used:
+
+```ts
+// ** External Imports
+import { debounce } from "es-toolkit/compat";
+import { useMemo } from "react";
+
+// ** Core Imports
+import { avatarSizeProps as sizeProps } from "@bridge-ui/core/Tokens";
+import { cn, type MergeHtmlProps } from "@bridge-ui/core/Utils";
+
+// ** Local Imports
+import type { AvatarProps } from "@/Components/Avatar/avatar.types";
+import { useAvatar } from "@/Components/Avatar/hooks/useAvatar";
+```
+
+- **External**: npm packages (`react`, `vue`, `es-toolkit`, `vitest`, `@testing-library/*`, …). **Core**: `@bridge-ui/core` subpaths, only in `packages/react` and `packages/vue`, tests included. **Local**: the same package, always through `@/`.
+- `packages/core` has only External and Local.
+- Omit empty groups. One blank line between groups. Prettier (`prettier-plugin-organize-imports`) sorts inside each group.
+- No relative imports (`./`, `../`) under `packages/*/src` (ESLint).
+- React and Vue never import the `@bridge-ui/core` barrel. Use a subpath: `/Adapters`, `/Config`, `/Domain`, `/Layer`, `/Runtime`, `/Utils`, `/Tokens`, or `/Integrations/Echarts` and `/Integrations/Tiptap` for the optional libraries.
+- `@bridge-ui/core/Tokens` is the single tokens entry, with aliased props (`avatarColorProps`). Hooks may alias them back to the short name (`avatarColorProps as colorProps`).
+- `declare module` targets the subpath that declares the interface: `@bridge-ui/core/Config` for `*ConfigOverrides`, `@bridge-ui/core/Adapters` for `IconSourceValueOverrides` and `SemanticIconNameOverrides`.
+
+## `index.ts` of a component
+
+Header `// ** Exports`, then in this order: `use{Component}`, `default as {Component}`, `export type { … }` from `{component}.types.ts`, and the helper types of the hook when there are any (`ModalOptions`). Never re-export util constants from a component (`DEFAULT_SELECT_ASYNC_*` stays in core).
