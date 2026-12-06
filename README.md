@@ -51,7 +51,7 @@ Consumer guidelines and skills ship inside `@bridge-ui/react` and `@bridge-ui/vu
 npx --package=@bridge-ui/react bridge-ui-react-ai install   # symlink into the app (or --copy)
 ```
 
-Monorepo contribution rules for Cursor stay in `.cursor/rules/` and are separate from consumer guidance.
+Monorepo contribution rules live in [`.rules/`](./.rules/) and are separate from consumer guidance.
 
 ### 🔧 Contributing
 
