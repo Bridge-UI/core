@@ -15,7 +15,7 @@ const QR_CODE_FINDER_MODULES = 8;
 export const DEFAULT_QR_CODE_SIZE = 160;
 
 /** Modules of light margin kept around the code so cameras find its edges. */
-export const QR_CODE_QUIET_ZONE_MODULES = 4;
+export const QR_CODE_QUIET_ZONE_MODULES = 2;
 
 /**
  * Error correction level. `L` recovers ~7% of the code, `M` ~15%, `Q` ~25%

@@ -51,7 +51,7 @@ The modules under the icon are cleared. Use `errorLevel="H"` so the code still r
 
 ### Size and colors
 
-`size` is the code in px. A light margin of at least four modules (the quiet zone) is added around it. Keep a high contrast between `color` and `background`.
+`size` is the code in px. A light margin of at least two modules (the quiet zone) is added around it. Keep a high contrast between `color` and `background`.
 
 ```tsx
 <QrCode size={240} value={url} color="#1e3a8a" label="Store link" />

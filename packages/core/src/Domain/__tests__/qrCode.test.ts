@@ -120,12 +120,12 @@ describe("getQrCodeExcavation", () => {
 });
 
 describe("getQrCodeLayout", () => {
-  test("it should add a quiet zone of four modules of the smallest code", () => {
+  test("it should add a quiet zone of two modules of the smallest code", () => {
     const layout = getQrCodeLayout({ count: 21, size: 210 });
 
+    expect(layout.quietZone).toBe(20);
+    expect(layout.frameSize).toBe(250);
     expect(layout.moduleSize).toBe(10);
-    expect(layout.quietZone).toBe(40);
-    expect(layout.frameSize).toBe(290);
   });
 
   test("it should keep the frame size for larger codes", () => {
@@ -133,14 +133,14 @@ describe("getQrCodeLayout", () => {
     const large = getQrCodeLayout({ count: 41, size: 210 });
 
     expect(large.frameSize).toBe(small.frameSize);
-    expect(large.quietZone / large.moduleSize).toBeGreaterThan(4);
+    expect(large.quietZone / large.moduleSize).toBeGreaterThan(2);
   });
 
   test("it should keep the frame size while loading", () => {
     const layout = getQrCodeLayout({ count: 0, size: 210 });
 
     expect(layout.moduleSize).toBe(0);
-    expect(layout.frameSize).toBe(290);
+    expect(layout.frameSize).toBe(250);
   });
 
   test("it should default the icon to a fifth of the size", () => {
