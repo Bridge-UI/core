@@ -25,11 +25,10 @@ function NumberField(props: NumberFieldProps) {
     incrementIcon,
     mergedClasses,
     incrementFirst,
+    steppersLocked,
     stepperIconSize,
     controlVariantItem,
   } = useNumberField(props);
-
-  const steppersLocked = Boolean(props.disabled || props.readonly);
 
   const incrementHold = useHoldRepeat(increment, {
     disabled: steppersLocked,

@@ -54,14 +54,11 @@ const {
   incrementIcon,
   mergedClasses,
   incrementFirst,
+  steppersLocked,
   stepperIconSize,
   controlVariantItem,
 } = useNumberField(props, value, {
   onChange: (next) => emit("change", next),
-});
-
-const steppersLocked = computed(() => {
-  return Boolean(props.disabled || props.readonly);
 });
 
 const incrementHold = useHoldRepeat(
