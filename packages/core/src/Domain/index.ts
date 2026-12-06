@@ -458,6 +458,23 @@ export {
 } from "@/Domain/progress";
 export type { SpinnerCircleGeometry } from "@/Domain/progress";
 export {
+  DEFAULT_QR_CODE_SIZE,
+  QR_CODE_QUIET_ZONE_MODULES,
+  buildQrCodePath,
+  encodeQrCode,
+  getQrCodeExcavation,
+  getQrCodeLayout,
+  normalizeQrCodeSize,
+  resolveQrCodeStatus,
+} from "@/Domain/qrCode";
+export type {
+  QrCodeErrorLevel,
+  QrCodeExcavation,
+  QrCodeLayout,
+  QrCodeMatrix,
+  QrCodeStatus,
+} from "@/Domain/qrCode";
+export {
   DEFAULT_RATING_MAX,
   clampRatingValue,
   getRatingCurrentItem,

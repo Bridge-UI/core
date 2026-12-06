@@ -127,6 +127,8 @@ export type {
   PopoverConfigOverrides,
   ProgressConfigBase,
   ProgressConfigOverrides,
+  QrCodeConfigBase,
+  QrCodeConfigOverrides,
   RadioConfigBase,
   RadioConfigOverrides,
   RatingConfigBase,

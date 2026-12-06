@@ -14,6 +14,7 @@ import type {
   ChartPieRose,
   ChartPieVariant,
 } from "@/Domain/chartPart";
+import type { QrCodeErrorLevel } from "@/Domain/qrCode";
 import type { RichTextTool } from "@/Domain/richText";
 import type {
   AccordionColor,
@@ -186,6 +187,7 @@ import type {
   ProgressSize,
   ProgressVariant,
 } from "@/Tokens/Progress";
+import type { QrCodeRounded } from "@/Tokens/QrCode";
 import type {
   RadioColor,
   RadioColorItem,
@@ -495,6 +497,7 @@ export interface PaginationConfigOverrides {}
 export interface PasswordFieldConfigOverrides {}
 export interface PopoverConfigOverrides {}
 export interface ProgressConfigOverrides {}
+export interface QrCodeConfigOverrides {}
 export interface RadioConfigOverrides {}
 export interface RatingConfigOverrides {}
 export interface ResizableConfigOverrides {}
@@ -1406,6 +1409,19 @@ export interface ProgressConfigBase {
   }>;
 }
 
+export interface QrCodeConfigBase {
+  classes: object;
+  defaultProps: Partial<{
+    bordered: boolean;
+    errorLevel: QrCodeErrorLevel;
+    rounded: keyof QrCodeRounded;
+    size: number;
+  }>;
+  tokens: Partial<{
+    rounded: Record<string, string>;
+  }>;
+}
+
 export interface RadioConfigBase {
   classes: object;
   defaultProps: Partial<{
@@ -1982,6 +1998,7 @@ export interface BridgeUIComponentsRegistry {
   >;
   Popover: Partial<Overwrite<PopoverConfigBase, PopoverConfigOverrides>>;
   Progress: Partial<Overwrite<ProgressConfigBase, ProgressConfigOverrides>>;
+  QrCode: Partial<Overwrite<QrCodeConfigBase, QrCodeConfigOverrides>>;
   Radio: Partial<Overwrite<RadioConfigBase, RadioConfigOverrides>>;
   Rating: Partial<Overwrite<RatingConfigBase, RatingConfigOverrides>>;
   Resizable: Partial<Overwrite<ResizableConfigBase, ResizableConfigOverrides>>;
