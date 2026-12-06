@@ -123,6 +123,19 @@ test("it should show the refresh button only with a refresh listener", () => {
   expect(listened.find("button").text()).toContain("Refresh");
 });
 
+test("it should show the refresh button with a once refresh listener", () => {
+  const wrapper = mount(QrCode, {
+    props: {
+      label: "QR",
+      value: "BRIDGE",
+      status: "expired",
+      onRefreshOnce: () => {},
+    },
+  });
+
+  expect(wrapper.find("button").exists()).toBe(true);
+});
+
 test("it should emit refresh when refresh is pressed", async () => {
   const onRefresh = vi.fn();
 

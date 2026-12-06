@@ -123,7 +123,11 @@ export function useQrCode(
   const hasRefreshListener = computed(() => {
     const vnodeProps = instance?.vnode.props;
 
-    return Boolean(vnodeProps && "onRefresh" in vnodeProps);
+    if (isNil(vnodeProps)) {
+      return false;
+    }
+
+    return "onRefresh" in vnodeProps || "onRefreshOnce" in vnodeProps;
   });
 
   const showRefresh = computed(() => {
