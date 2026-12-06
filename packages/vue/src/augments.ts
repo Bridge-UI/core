@@ -59,6 +59,7 @@ import type {
 } from "@/Components/PasswordField";
 import type { PopoverClasses, PopoverProps } from "@/Components/Popover";
 import type { ProgressClasses, ProgressProps } from "@/Components/Progress";
+import type { QrCodeClasses, QrCodeProps } from "@/Components/QrCode";
 import type { RadioClasses, RadioProps } from "@/Components/Radio";
 import type {
   ResizableClasses,
@@ -427,6 +428,13 @@ declare module "@bridge-ui/core/Config" {
     classes: ProgressClasses;
     defaultProps: Partial<
       Pick<ProgressProps, "size" | "color" | "rounded" | "variant">
+    >;
+  }
+
+  interface QrCodeConfigOverrides {
+    classes: QrCodeClasses;
+    defaultProps: Partial<
+      Pick<QrCodeProps, "size" | "rounded" | "bordered" | "errorLevel">
     >;
   }
 
