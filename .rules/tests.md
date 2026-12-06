@@ -18,4 +18,4 @@ npm run test:run -w @bridge-ui/react
 npm run test:cy -w @bridge-ui/react
 ```
 
-In the VS Code terminal `ELECTRON_RUN_AS_NODE=1` is set and Cypress exits with code 132 and no output. Run it from `packages/react` or `packages/vue` with `env -u ELECTRON_RUN_AS_NODE npx cypress run --component --spec "<path>"`.
+In the VS Code terminal `ELECTRON_RUN_AS_NODE=1` is set and Cypress exits with code 132 and no output. Unset it: `env -u ELECTRON_RUN_AS_NODE npm run test:cy -w @bridge-ui/react -- --spec "<path>"`, with the path relative to the package.
