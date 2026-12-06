@@ -60,6 +60,7 @@ Component reference for **React**. This folder ships with the npm package.
 - [PasswordField](./components/PasswordField.md)
 - [Popover](./components/Popover.md)
 - [Progress](./components/Progress.md)
+- [QrCode](./components/QrCode.md)
 - [Radio](./components/Radio.md)
 - [Rating](./components/Rating.md)
 - [Resizable](./components/Resizable.md)
