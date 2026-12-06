@@ -5,6 +5,12 @@ import { encode } from "uqr";
 /** Modules per side of the smallest QR code (version 1). */
 const QR_CODE_MIN_COUNT = 21;
 
+/**
+ * Modules taken by a finder pattern and its separator on each edge (7 + 1).
+ * The center icon never reaches them.
+ */
+const QR_CODE_FINDER_MODULES = 8;
+
 /** Default size of the code in px, without the quiet zone. */
 export const DEFAULT_QR_CODE_SIZE = 160;
 
@@ -119,7 +125,7 @@ export function getQrCodeExcavation(
     span += 1;
   }
 
-  span = Math.min(span, count - 16);
+  span = Math.min(span, count - QR_CODE_FINDER_MODULES * 2);
 
   if (span <= 0) {
     return null;
@@ -164,6 +170,10 @@ export function getQrCodeLayout({
   };
 }
 
+/**
+ * True when the module at `x`, `y` is inside `excavation` and must stay
+ * light under the center icon.
+ */
 function isExcavated(
   x: number,
   y: number,

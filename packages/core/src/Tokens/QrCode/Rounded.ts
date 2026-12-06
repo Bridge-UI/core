@@ -16,7 +16,7 @@ export interface QrCodeRounded {
 
   /**
    * Panel-max radius (`rounded-panel-full`).
-   * Caps extreme rounding so wide skeletons do not become stadium-shaped.
+   * Caps extreme rounding so the frame does not become a circle.
    */
   "full": string;
 
