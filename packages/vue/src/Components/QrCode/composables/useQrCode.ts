@@ -188,7 +188,7 @@ export function useQrCode(
         ] as StyleValue,
       },
       cn({
-        "relative inline-block shrink-0 overflow-hidden": true,
+        "relative inline-block w-fit shrink-0 overflow-hidden": true,
         "border border-dark-200 dark:border-dark-600": merged.value.bordered,
         [roundedClass.value ?? ""]: true,
         [mergedClasses.value.root ?? ""]: true,
@@ -209,7 +209,7 @@ export function useQrCode(
         },
       },
       cn({
-        "relative block transition-[opacity,filter] duration-200": true,
+        "relative flex items-center justify-center transition-[opacity,filter] duration-200": true,
         "opacity-15 blur-[2px]": isExpired.value,
         [mergedClasses.value.code ?? ""]: true,
       }),

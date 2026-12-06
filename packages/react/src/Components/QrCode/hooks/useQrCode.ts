@@ -161,7 +161,7 @@ export function useQrCode(props: QrCodeProps, libDefaults: QrCodeLibDefaults) {
         },
       },
       cn({
-        "relative inline-block shrink-0 overflow-hidden": true,
+        "relative inline-block w-fit shrink-0 overflow-hidden": true,
         "border border-dark-200 dark:border-dark-600": merged.bordered,
         [roundedClass ?? ""]: true,
         [mergedClasses.root ?? ""]: true,
@@ -179,7 +179,7 @@ export function useQrCode(props: QrCodeProps, libDefaults: QrCodeLibDefaults) {
         style: { width: layout.size, height: layout.size },
       },
       cn({
-        "relative block transition-[opacity,filter] duration-200": true,
+        "relative flex items-center justify-center transition-[opacity,filter] duration-200": true,
         "opacity-15 blur-[2px]": isExpired,
         [mergedClasses.code ?? ""]: true,
       }),
