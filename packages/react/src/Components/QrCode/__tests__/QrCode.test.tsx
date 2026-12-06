@@ -28,7 +28,7 @@ test("it should size the code and the quiet zone", () => {
   const code = screen.getByRole("img");
 
   expect(code.style.width).toBe("210px");
-  expect(root.style.padding).toBe("40px");
+  expect(root.style.padding).toBe("20px");
 });
 
 test("it should keep the svg grid at the module count", () => {

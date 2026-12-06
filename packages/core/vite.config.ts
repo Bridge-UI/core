@@ -37,6 +37,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: [
+        "uqr",
         "clsx",
         /^echarts/,
         /^@tiptap\//,
