@@ -231,6 +231,10 @@ export function useNumberField(props: NumberFieldProps) {
     controlVariant,
   );
 
+  const steppersLocked = derived(() => {
+    return Boolean(props.disabled || props.readonly);
+  });
+
   const inputBind = derived(() => {
     return mergePartBind(
       formField.inputBind,
@@ -255,6 +259,7 @@ export function useNumberField(props: NumberFieldProps) {
     increment,
     inputBind,
     mergedClasses,
+    steppersLocked,
     stepperIconSize,
     controlVariantItem,
     isSplit: stepper.isSplit,

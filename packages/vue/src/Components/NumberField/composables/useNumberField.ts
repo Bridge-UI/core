@@ -141,6 +141,10 @@ export function useNumberField(
     );
   });
 
+  const steppersLocked = computed(() => {
+    return Boolean(props.disabled || props.readonly);
+  });
+
   const inputBind = computed(() => {
     return mergePartBind(
       formField.inputBind.value,
@@ -222,6 +226,7 @@ export function useNumberField(
     inputBind,
     stringModel,
     mergedClasses,
+    steppersLocked,
     stepperIconSize,
     controlVariantItem,
     isSplit: computed(() => stepper.value.isSplit),

@@ -143,6 +143,20 @@ test("it should not show the clear control when readonly", () => {
   expect(screen.queryByLabelText("Clear selection")).toBeNull();
 });
 
+test("it should not show the chip remove control when readonly", () => {
+  render(
+    <Autocomplete
+      readonly
+      multiple
+      options={options}
+      aria-label="Fruit"
+      value={["apple", "banana"]}
+    />,
+  );
+
+  expect(screen.queryByLabelText("Remove Apple")).toBeNull();
+});
+
 test("it should open a dialog when overlay is modal", async () => {
   render(
     <Autocomplete

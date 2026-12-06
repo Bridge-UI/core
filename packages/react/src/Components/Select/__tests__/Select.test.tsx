@@ -225,6 +225,20 @@ test("it should not show the clear control when readonly", () => {
   expect(screen.queryByLabelText("Clear selection")).toBeNull();
 });
 
+test("it should not show the chip remove control when readonly", () => {
+  render(
+    <Select
+      readonly
+      multiple
+      options={options}
+      aria-label="Fruit"
+      value={["apple", "banana"]}
+    />,
+  );
+
+  expect(screen.queryByLabelText("Remove Apple")).toBeNull();
+});
+
 test("it should expose combobox aria attributes when open", async () => {
   render(<Select options={options} aria-label="Fruit" />);
 

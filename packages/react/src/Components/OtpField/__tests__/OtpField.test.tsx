@@ -82,7 +82,7 @@ test("it should disable all pins when disabled", () => {
   }
 });
 
-test("it should keep the value on Backspace and paste when readonly", () => {
+test("it should keep the value on Backspace, Delete and paste when readonly", () => {
   const onChange = vi.fn();
 
   render(
@@ -97,6 +97,7 @@ test("it should keep the value on Backspace and paste when readonly", () => {
 
   const input = screen.getAllByRole("textbox")[3]!;
 
+  fireEvent.keyDown(input, { key: "Delete" });
   fireEvent.keyDown(input, { key: "Backspace" });
   fireEvent.paste(input, { clipboardData: { getData: () => "9876" } });
 

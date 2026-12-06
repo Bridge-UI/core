@@ -166,7 +166,9 @@ export function useDateField(props: DateFieldProps) {
     containerRef.current = element;
   }, []);
 
-  const locked = Boolean(props.disabled || props.readonly);
+  const locked = derived(() => {
+    return Boolean(props.disabled || props.readonly);
+  });
 
   const handleOpenChange = useCallback(
     (next: boolean) => {

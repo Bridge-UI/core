@@ -61,10 +61,10 @@ function Select(props: SelectProps) {
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 py-1.5 [&>textarea]:py-0">
             {selectedOptions.map((option) => (
               <Chip
-                dismissible
                 key={String(option.value)}
                 size={formField.merged.size}
                 disabled={formField.isDisabled}
+                dismissible={!formField.isReadonly}
                 clearLabel={`Remove ${option.label}`}
                 onDismiss={(event) => removeChip(option, event)}
                 {...mergeNestedComponentProps(selectProps.customProps?.chip, {

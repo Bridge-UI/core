@@ -7,7 +7,7 @@ This repository builds `@bridge-ui/core`, `@bridge-ui/react`, and `@bridge-ui/vu
 | You are…                             | Read                                                                                                                                                                                                              |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Building an app that uses Bridge** | Package AI + docs: [`packages/react/ai`](./packages/react/ai/) / [`packages/react/docs`](./packages/react/docs/) (or vue). Or run `npx --package=@bridge-ui/react bridge-ui-react-ai install` (or vue) in the app |
-| **Contributing to this monorepo**    | [`.cursor/rules/`](./.cursor/rules/) (patterns, docs examples, commits)                                                                                                                                           |
+| **Contributing to this monorepo**    | [`.rules/`](./.rules/) (see [Rules](#rules) below)                                                                                                                                                                |
 
 Do not mix the two.
 
@@ -32,3 +32,16 @@ Ready-made adapters (date, icon, i18n) live in a separate repository: [`Bridge-U
 - Monorepo index: [`docs/README.md`](./docs/README.md)
 - Release guide: [`docs/RELEASE.md`](./docs/RELEASE.md)
 - Machine-oriented: [`llms.txt`](./llms.txt)
+
+## Rules
+
+The rules for contributing live in `.rules/`, one file per topic. Read the files that match the task before writing code, and check the changed files against them before finishing: ESLint and the tests don't catch most of these conventions.
+
+- @.rules/ordering.md: line-length ordering (expects, deps, keys, overrides) and the declaration groups of hooks and composables
+- @.rules/imports.md: import groups, core subpaths and the `index.ts` exports
+- @.rules/components.md: structure, React / Vue parity, hooks, `customProps`, sizes and adapters
+- @.rules/types.md: order, JSDoc and `*CustomProps` of `*.types.ts`
+- @.rules/core.md: core folders, JSDoc and tokens
+- @.rules/tests.md: the 3 test files, titles and how to run them
+- @.rules/docs.md: no third-party libraries and the ordering of the examples
+- @.rules/workflow.md: commits and PRs
