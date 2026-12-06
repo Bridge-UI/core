@@ -2,7 +2,7 @@
 name: bridge-ui-components
 description: >-
   Use Bridge UI Vue components — Button, ButtonGroup, Avatar, Card, Alert, Accordion, ActionFooter, Badge, Icon, Text, Heading,
-  Link, List, Table, DataTable, Tabs, Spinner, Skeleton, EmptyState, Sidebar, Progress, Stepper, Carousel, Resizable, ChartLine, ChartBar, ChartScatter, ChartPie, ChartFunnel, Pagination, TextField, Select,
+  Link, List, Table, DataTable, Tabs, Spinner, Skeleton, EmptyState, Sidebar, Progress, QrCode, Stepper, Carousel, Resizable, ChartLine, ChartBar, ChartScatter, ChartPie, ChartFunnel, Pagination, TextField, Select,
   Autocomplete, DateField, DatePicker, DateRangeField, DateRangePicker,
   TimeField, TimePicker, DateTimeField, DateTimePicker, ColorField, ColorPicker,
   classes, customProps, slots. Use when building UI with Bridge components.
@@ -47,6 +47,7 @@ In templates, use kebab-case attrs (`start-icon`, `custom-props`, `error-message
 | Color                                                                  | `.ai/docs/components/ColorField.md`, `ColorPicker.md`                                                                  |
 | Spinner / skeleton / progress                                          | `.ai/docs/components/Spinner.md`, `Skeleton.md`, `Progress.md`                                                         |
 | Empty / no data                                                        | `.ai/docs/components/EmptyState.md`                                                                                    |
+| QR code (payment, 2FA, links)                                          | `.ai/docs/components/QrCode.md`                                                                                        |
 | Scroll fade / scrollbar                                                | `.ai/docs/ScrollUtilities.md`                                                                                          |
 | Index                                                                  | `.ai/docs/README.md`                                                                                                   |
 

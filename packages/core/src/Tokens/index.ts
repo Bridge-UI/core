@@ -327,6 +327,8 @@ export type {
   ProgressSize,
   ProgressVariant,
 } from "@/Tokens/Progress";
+export { roundedProps as qrCodeRoundedProps } from "@/Tokens/QrCode";
+export type { QrCodeRounded } from "@/Tokens/QrCode";
 export {
   colorProps as radioColorProps,
   roundedProps as radioRoundedProps,

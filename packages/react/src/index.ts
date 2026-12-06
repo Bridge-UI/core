@@ -564,6 +564,16 @@ export type {
   ProgressSizeOverrides,
   ProgressVariantOverrides,
 } from "@/Components/Progress";
+export { QrCode, useQrCode } from "@/Components/QrCode";
+export type {
+  QrCodeCallbacks,
+  QrCodeClasses,
+  QrCodeCustomProps,
+  QrCodeOwnProps,
+  QrCodeProps,
+  QrCodeRoundedOverrides,
+  QrCodeSlots,
+} from "@/Components/QrCode";
 export { Radio, useRadio } from "@/Components/Radio";
 export type {
   RadioClasses,
