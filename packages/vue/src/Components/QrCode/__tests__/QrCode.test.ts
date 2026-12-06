@@ -236,7 +236,7 @@ test("it should apply QrCode defaultProps from BridgeUIProvider", () => {
     },
     props: {
       components: {
-        QrCode: { defaultProps: { size: 84 } },
+        QrCode: { defaultProps: { size: 84, color: "#123456" } },
       },
     },
   });
@@ -244,6 +244,7 @@ test("it should apply QrCode defaultProps from BridgeUIProvider", () => {
   const code = wrapper.find("[role='img']").element as HTMLElement;
 
   expect(code.style.width).toBe("84px");
+  expect(wrapper.find("path").attributes("fill")).toBe("#123456");
 });
 
 test("it should translate the expired text and the refresh label", () => {

@@ -1412,8 +1412,11 @@ export interface ProgressConfigBase {
 export interface QrCodeConfigBase {
   classes: object;
   defaultProps: Partial<{
+    background: string;
     bordered: boolean;
+    color: string;
     errorLevel: QrCodeErrorLevel;
+    iconSize: number;
     rounded: keyof QrCodeRounded;
     size: number;
   }>;

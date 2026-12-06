@@ -209,13 +209,16 @@ test("it should apply classes and customProps", () => {
 });
 
 test("it should apply QrCode defaultProps from BridgeUIProvider", () => {
-  render(
-    <BridgeUIProvider components={{ QrCode: { defaultProps: { size: 84 } } }}>
+  const { container } = render(
+    <BridgeUIProvider
+      components={{ QrCode: { defaultProps: { size: 84, color: "#123456" } } }}
+    >
       <QrCode label="QR" value="BRIDGE" />
     </BridgeUIProvider>,
   );
 
   expect(screen.getByRole("img").style.width).toBe("84px");
+  expect(container.querySelector("path")?.getAttribute("fill")).toBe("#123456");
 });
 
 test("it should translate the expired text and the refresh label", () => {
