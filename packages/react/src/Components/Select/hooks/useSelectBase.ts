@@ -170,6 +170,7 @@ export function useSelectBase(options: UseSelectBaseOptions) {
   const [uncontrolledValue, setUncontrolledValue] =
     useState<SelectBaseModel>(defaultValue);
 
+  const asyncRequestIdRef = useRef(0);
   const asyncSearchRef = useRef<null | SelectAsyncSearch>(null);
 
   const isControlled = value !== undefined;
@@ -424,6 +425,10 @@ export function useSelectBase(options: UseSelectBaseOptions) {
         return;
       }
 
+      // Only the latest request may write: an older one that resolves last
+      // would show the results of a previous query.
+      const requestId = ++asyncRequestIdRef.current;
+
       setAsyncLoading(true);
 
       try {
@@ -435,13 +440,19 @@ export function useSelectBase(options: UseSelectBaseOptions) {
             (items) => normalizeSelectOptions(items, optionKeys),
           );
 
+        if (requestId !== asyncRequestIdRef.current) {
+          return;
+        }
+
         if (resolved.length > 0) {
           setResolvedSelected(resolved);
         }
 
         setAsyncOptions(options);
       } finally {
-        setAsyncLoading(false);
+        if (requestId === asyncRequestIdRef.current) {
+          setAsyncLoading(false);
+        }
       }
     },
     [asyncData, optionKeys, selectedValues],
@@ -449,40 +460,47 @@ export function useSelectBase(options: UseSelectBaseOptions) {
 
   /**
    * Commits the value `resolveFreeText` makes of the typed text. Returns
-   * whether a value was committed.
+   * whether a value was committed. `refocus` puts the focus back on the
+   * trigger in multiple mode (Enter), never when the user is leaving.
    */
-  const commitTypedValue = useCallback(() => {
-    if (!resolveFreeText) {
-      return false;
-    }
+  const commitTypedValue = useCallback(
+    (commitOptions?: { refocus?: boolean }) => {
+      if (!resolveFreeText) {
+        return false;
+      }
 
-    const next = resolveFreeText(searchQuery, selectedValues, multiple);
+      const next = resolveFreeText(searchQuery, selectedValues, multiple);
 
-    if (isNil(next)) {
-      return false;
-    }
+      if (isNil(next)) {
+        return false;
+      }
 
-    setModel(next);
-    emitChange(next);
+      setModel(next);
+      emitChange(next);
 
-    if (multiple) {
-      requestAnimationFrame(() => {
-        adjustHeight(triggerRef.current as HTMLTextAreaElement);
-        triggerRef.current?.focus({ preventScroll: true });
-      });
-    }
+      if (multiple) {
+        requestAnimationFrame(() => {
+          adjustHeight(triggerRef.current as HTMLTextAreaElement);
 
-    return true;
-  }, [
-    multiple,
-    setModel,
-    emitChange,
-    triggerRef,
-    searchQuery,
-    adjustHeight,
-    selectedValues,
-    resolveFreeText,
-  ]);
+          if (commitOptions?.refocus) {
+            triggerRef.current?.focus({ preventScroll: true });
+          }
+        });
+      }
+
+      return true;
+    },
+    [
+      multiple,
+      setModel,
+      emitChange,
+      triggerRef,
+      searchQuery,
+      adjustHeight,
+      selectedValues,
+      resolveFreeText,
+    ],
+  );
 
   const closeMenu = useCallback(
     (closeOptions?: { commitFreeText?: boolean }) => {
@@ -508,7 +526,7 @@ export function useSelectBase(options: UseSelectBaseOptions) {
   );
 
   const commitFreeText = useCallback(() => {
-    if (!commitTypedValue()) {
+    if (!commitTypedValue({ refocus: true })) {
       return false;
     }
 

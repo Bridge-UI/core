@@ -149,6 +149,7 @@ export function useSelectBase(options: UseSelectBaseOptions) {
   const resolvedSelected = ref<SelectOption[]>([]);
   const registeredOptions = ref<SelectOption[]>([]);
 
+  let asyncRequestId = 0;
   let asyncSearch: null | SelectAsyncSearch = null;
 
   const config = computed(() => {
@@ -435,9 +436,10 @@ export function useSelectBase(options: UseSelectBaseOptions) {
 
   /**
    * Commits the value `resolveFreeText` makes of the typed text. Returns
-   * whether a value was committed.
+   * whether a value was committed. `refocus` puts the focus back on the
+   * trigger in multiple mode (Enter), never when the user is leaving.
    */
-  function commitTypedValue() {
+  function commitTypedValue(commitOptions?: { refocus?: boolean }) {
     if (!options.resolveFreeText) {
       return false;
     }
@@ -457,7 +459,10 @@ export function useSelectBase(options: UseSelectBaseOptions) {
     if (multiple.value) {
       void nextTick(() => {
         adjustHeight(triggerRef.value as HTMLTextAreaElement);
-        triggerRef.value?.focus({ preventScroll: true });
+
+        if (commitOptions?.refocus) {
+          triggerRef.value?.focus({ preventScroll: true });
+        }
       });
     }
 
@@ -503,7 +508,7 @@ export function useSelectBase(options: UseSelectBaseOptions) {
   }
 
   function commitFreeText() {
-    if (!commitTypedValue()) {
+    if (!commitTypedValue({ refocus: true })) {
       return false;
     }
 
@@ -716,6 +721,10 @@ export function useSelectBase(options: UseSelectBaseOptions) {
       return;
     }
 
+    // Only the latest request may write: an older one that resolves last
+    // would show the results of a previous query.
+    const requestId = ++asyncRequestId;
+
     asyncLoading.value = true;
 
     try {
@@ -727,13 +736,19 @@ export function useSelectBase(options: UseSelectBaseOptions) {
           (items) => normalizeSelectOptions(items, optionKeys.value),
         );
 
+      if (requestId !== asyncRequestId) {
+        return;
+      }
+
       if (resolved.length > 0) {
         resolvedSelected.value = resolved;
       }
 
       asyncOptions.value = options;
     } finally {
-      asyncLoading.value = false;
+      if (requestId === asyncRequestId) {
+        asyncLoading.value = false;
+      }
     }
   }
 
