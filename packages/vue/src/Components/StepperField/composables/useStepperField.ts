@@ -146,10 +146,15 @@ export function useStepperField(props: StepperFieldOwnProps) {
 
   /**
    * A number input steps on the arrow keys by itself; any other input steps
-   * through the callbacks.
+   * through the callbacks, after the caller's own keydown handler, which can
+   * cancel the step with `preventDefault()`.
    */
   const onKeydown = (event: KeyboardEvent) => {
-    if (steppersLocked.value || attrs.type === "number") {
+    if (
+      steppersLocked.value ||
+      event.defaultPrevented ||
+      attrs.type === "number"
+    ) {
       return;
     }
 

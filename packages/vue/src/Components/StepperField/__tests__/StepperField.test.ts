@@ -134,3 +134,16 @@ test("it should read its own registry config apart from NumberField", () => {
   expect(stepper.classes()).not.toContain("number-increment");
   expect(stepper.find(".lucide-chevron-up").exists()).toBe(true);
 });
+
+test("it should not step when a keydown listener prevents the default", async () => {
+  const onIncrement = vi.fn();
+
+  const wrapper = mount(StepperField, {
+    props: { onIncrement },
+    attrs: { onKeydown: (event: KeyboardEvent) => event.preventDefault() },
+  });
+
+  await wrapper.find("input").trigger("keydown", { key: "ArrowUp" });
+
+  expect(onIncrement).not.toHaveBeenCalled();
+});

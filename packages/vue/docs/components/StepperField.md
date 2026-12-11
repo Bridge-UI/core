@@ -86,7 +86,7 @@ watch(text, (value) => {
 | `onDecrement` (`@decrement`) | `() => void \| boolean` | —       | Called on the decrement button (and each repeat while held) and on `ArrowDown`. `false` stops it. |
 | `onIncrement` (`@increment`) | `() => void \| boolean` | —       | Called on the increment button (and each repeat while held) and on `ArrowUp`. `false` stops it.   |
 
-The arrow keys call them unless the input is `type="number"`, which steps on them by itself. Disabled and read-only fields do not step.
+The arrow keys call them unless the input is `type="number"`, which steps on them by itself, or your `@keydown` calls `preventDefault()`. Disabled and read-only fields do not step.
 
 ### v-model
 

@@ -150,3 +150,20 @@ test("it should read its own registry config apart from NumberField", () => {
   expect(stepper.classList.contains("stepper-increment")).toBe(true);
   expect(stepper.querySelector(".lucide-chevron-up")).not.toBeNull();
 });
+
+test("it should not step when onKeyDown prevents the default", () => {
+  const onIncrement = vi.fn();
+
+  const { container } = render(
+    <StepperField
+      onIncrement={onIncrement}
+      onKeyDown={(event) => event.preventDefault()}
+    />,
+  );
+
+  const input = container.querySelector("input") as HTMLInputElement;
+
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+
+  expect(onIncrement).not.toHaveBeenCalled();
+});

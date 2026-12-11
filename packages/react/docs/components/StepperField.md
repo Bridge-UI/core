@@ -87,7 +87,7 @@ function typeHeight(value: string) {
 | `onDecrement` | `() => void \| boolean` | —       | Called on the decrement button (and each repeat while held) and on `ArrowDown`. `false` stops it. |
 | `onIncrement` | `() => void \| boolean` | —       | Called on the increment button (and each repeat while held) and on `ArrowUp`. `false` stops it.   |
 
-The arrow keys call the callbacks unless the input is `type="number"`, which steps on them by itself. Disabled and read-only fields do not step.
+The arrow keys call the callbacks unless the input is `type="number"`, which steps on them by itself, or your `onKeyDown` calls `preventDefault()`. Disabled and read-only fields do not step.
 
 ### Input
 
