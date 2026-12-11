@@ -1,39 +1,16 @@
 // ** External Imports
 import { get } from "es-toolkit/compat";
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  toValue,
-  useAttrs,
-  watch,
-  type ComponentPublicInstance,
-  type Ref,
-} from "vue";
+import { computed, useAttrs, type Ref } from "vue";
 
 // ** Core Imports
 import {
-  acquireLayerStackOrder,
   countModalTransitionLayers,
-  getLayerFocusTrapGuards,
-  getLayerStackEntry,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
   hasModalTransition,
-  LAYER_STACK_BASE_Z_INDEX,
   MODAL_LEAVE_FALLBACK_MS,
-  pushLayerStack,
   resolveEffectiveModalTransition,
-  subscribeLayerStack,
-  type LayerStackHandle,
 } from "@bridge-ui/core/Layer";
-import {
-  createFocusTrap,
-  isModalBackdropClick,
-  requestAfterNextPaint,
-  type FocusTrap,
-} from "@bridge-ui/core/Runtime";
 import {
   modalAlignProps as alignProps,
   modalBlurProps as blurProps,
@@ -49,10 +26,10 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useModalBase } from "@/Components/Modal/composables/useModalBase";
 import type { ModalOwnProps, ModalProps } from "@/Components/Modal/modal.types";
 import {
   mergePartBind,
-  resolveVnodeRefElement,
   useBridgeUIComponent,
   useBridgeUIMergedRegistryClasses,
 } from "@/Utils";
@@ -125,40 +102,6 @@ export function useModal(
 ) {
   const attrs = useAttrs();
 
-  const active = ref(false);
-  const mounted = ref(false);
-  const layerStackId = ref("");
-  const stackZIndex = ref(LAYER_STACK_BASE_Z_INDEX);
-  const transitionState = ref<"open" | "closed">("closed");
-
-  const rootRef = ref<null | HTMLElement>(null);
-  const panelRef = ref<null | HTMLElement>(null);
-
-  let pendingLeave = false;
-  let leaveTransitionEndsPending = 0;
-  let stackOrder: null | number = null;
-  let focusTrap: null | FocusTrap = null;
-  let stackHandle: null | LayerStackHandle = null;
-  let enterPaintCancel: null | (() => void) = null;
-  let unsubscribeLayerStack: null | (() => void) = null;
-  let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
-
-  const show = computed(() => {
-    return toValue(options.show ?? false);
-  });
-
-  function setShow(next: boolean) {
-    if (!next) {
-      options.onClose?.();
-    }
-
-    if (options.show) {
-      options.show.value = next;
-    }
-
-    options.onShowChange?.(next);
-  }
-
   const split = computed(() => {
     return splitComponentProps<ModalProps, typeof modalBridgeKeys>({
       bridgeKeys: modalBridgeKeys,
@@ -196,10 +139,6 @@ export function useModal(
     return merged.value.scroll ?? "body";
   });
 
-  const isHiddenWhileMounted = computed(() => {
-    return merged.value.keepMounted && !active.value;
-  });
-
   const alignClass = computed(() => {
     const classes = mergeBridgeUILayeredClasses(
       alignProps,
@@ -235,8 +174,31 @@ export function useModal(
     return getModalPanelTransitionClass(effectiveTransition.value);
   });
 
-  const canClose = computed(() => {
-    return !merged.value.persistent;
+  const {
+    mounted,
+    setRootRef,
+    setPanelRef,
+    stackZIndex,
+    layerStackId,
+    transitionState,
+    handleOverlayClick,
+    handleWrapperClick,
+    isHiddenWhileMounted,
+    handleShellTransitionEnd,
+  } = useModalBase({
+    config: merged,
+    transitionEnabled,
+    show: options.show,
+    stackId: options.stackId,
+    partDataKey: "modalPart",
+    onClose: options.onClose,
+    onShowChange: options.onShowChange,
+    leaveFallbackMs: MODAL_LEAVE_FALLBACK_MS,
+    transitionLayers: () => {
+      return countModalTransitionLayers(effectiveTransition.value, {
+        hideBackdrop: merged.value.hideBackdrop,
+      });
+    },
   });
 
   const rootInheritedAttrs = computed(() => {
@@ -313,294 +275,6 @@ export function useModal(
         }),
       },
     );
-  });
-
-  function releaseFocusTrap() {
-    focusTrap?.release();
-    focusTrap = null;
-  }
-
-  function syncFocusTrap() {
-    if (!active.value || transitionState.value !== "open" || !panelRef.value) {
-      releaseFocusTrap();
-
-      return;
-    }
-
-    stackHandle?.setContainer(rootRef.value);
-    releaseFocusTrap();
-    focusTrap = createFocusTrap({
-      container: panelRef.value,
-      disableAutoFocus: !merged.value.autoFocus,
-      disableEnforceFocus: merged.value.disableEnforceFocus,
-      disableRestoreFocus: merged.value.disableRestoreFocus,
-      ...getLayerFocusTrapGuards(() => layerStackId.value),
-    });
-  }
-
-  function setRootRef(element: null | Element | ComponentPublicInstance) {
-    rootRef.value = resolveVnodeRefElement(element);
-    stackHandle?.setContainer(rootRef.value);
-  }
-
-  function setPanelRef(element: null | Element | ComponentPublicInstance) {
-    panelRef.value = resolveVnodeRefElement(element);
-    syncFocusTrap();
-  }
-
-  function clearLeaveFallback() {
-    if (leaveFallbackTimeout !== null) {
-      clearTimeout(leaveFallbackTimeout);
-      leaveFallbackTimeout = null;
-    }
-  }
-
-  function cancelEnterPaint() {
-    enterPaintCancel?.();
-    enterPaintCancel = null;
-  }
-
-  function finishLeave() {
-    if (!pendingLeave) {
-      return;
-    }
-
-    pendingLeave = false;
-    clearLeaveFallback();
-    leaveTransitionEndsPending = 0;
-    active.value = false;
-    releaseFocusTrap();
-
-    if (show.value) {
-      setShow(false);
-    } else {
-      options.onShowChange?.(false);
-    }
-
-    transitionState.value = "closed";
-
-    if (!merged.value.keepMounted) {
-      mounted.value = false;
-    }
-  }
-
-  function startLeave() {
-    cancelEnterPaint();
-    stackHandle?.releaseScrollLock();
-    pendingLeave = true;
-
-    if (!transitionEnabled.value) {
-      finishLeave();
-
-      return;
-    }
-
-    transitionState.value = "closed";
-    leaveTransitionEndsPending = countModalTransitionLayers(
-      effectiveTransition.value,
-      { hideBackdrop: merged.value.hideBackdrop },
-    );
-
-    if (leaveTransitionEndsPending === 0) {
-      finishLeave();
-
-      return;
-    }
-
-    clearLeaveFallback();
-    leaveFallbackTimeout = setTimeout(() => {
-      leaveFallbackTimeout = null;
-
-      if (leaveTransitionEndsPending > 0) {
-        finishLeave();
-      }
-    }, MODAL_LEAVE_FALLBACK_MS);
-  }
-
-  function scheduleOpen() {
-    // Reopened while leaving: the leave released the scroll lock.
-    stackHandle?.restoreScrollLock();
-    pendingLeave = false;
-    clearLeaveFallback();
-    leaveTransitionEndsPending = 0;
-
-    if (!transitionEnabled.value) {
-      transitionState.value = "open";
-
-      return;
-    }
-
-    transitionState.value = "closed";
-
-    cancelEnterPaint();
-    enterPaintCancel = requestAfterNextPaint(() => {
-      transitionState.value = "open";
-    });
-  }
-
-  function handleShellTransitionEnd(event: TransitionEvent) {
-    if (!pendingLeave || !mounted.value || transitionState.value !== "closed") {
-      return;
-    }
-
-    const target = event.target as null | HTMLElement;
-
-    if (
-      target?.dataset.modalPart !== "overlay" &&
-      target?.dataset.modalPart !== "panel"
-    ) {
-      return;
-    }
-
-    if (event.propertyName === "none" || event.elapsedTime === 0) {
-      return;
-    }
-
-    leaveTransitionEndsPending -= 1;
-
-    if (leaveTransitionEndsPending <= 0) {
-      finishLeave();
-    }
-  }
-
-  function requestClose() {
-    if (!canClose.value) {
-      return;
-    }
-
-    if (!transitionEnabled.value) {
-      setShow(false);
-
-      return;
-    }
-
-    if (!mounted.value) {
-      return;
-    }
-
-    startLeave();
-  }
-
-  function handleOverlayClick() {
-    if (merged.value.closeOnOverlay === false || !canClose.value) {
-      return;
-    }
-
-    requestClose();
-  }
-
-  function handleWrapperClick(event: MouseEvent) {
-    if (!isModalBackdropClick(event)) {
-      return;
-    }
-
-    handleOverlayClick();
-  }
-
-  function handleEscape() {
-    if (
-      !show.value ||
-      merged.value.closeOnEscape === false ||
-      !canClose.value
-    ) {
-      return;
-    }
-
-    requestClose();
-  }
-
-  watch(
-    show,
-    (isShown) => {
-      if (isShown) {
-        mounted.value = true;
-        active.value = true;
-        scheduleOpen();
-
-        return;
-      }
-
-      if (!mounted.value) {
-        return;
-      }
-
-      startLeave();
-    },
-    { immediate: true },
-  );
-
-  watch(
-    [
-      active,
-      transitionState,
-      () => merged.value.autoFocus,
-      () => merged.value.disableEnforceFocus,
-      () => merged.value.disableRestoreFocus,
-    ],
-    () => {
-      void nextTick(() => {
-        syncFocusTrap();
-      });
-    },
-  );
-
-  function syncZIndex() {
-    const snapshot = getLayerStackEntry(layerStackId.value);
-
-    if (snapshot) {
-      stackZIndex.value = snapshot.zIndex;
-    }
-  }
-
-  watch(
-    active,
-    (isActive) => {
-      if (isActive) {
-        stackOrder = acquireLayerStackOrder();
-
-        stackHandle = pushLayerStack({
-          trapsFocus: true,
-          order: stackOrder,
-          id: options.stackId,
-          onEscape: handleEscape,
-          container: rootRef.value ?? undefined,
-          lockScroll: merged.value.disableScrollLock !== true,
-        });
-
-        layerStackId.value = stackHandle.id;
-        stackZIndex.value = stackHandle.zIndex;
-        syncZIndex();
-        unsubscribeLayerStack = subscribeLayerStack(syncZIndex);
-      } else {
-        unsubscribeLayerStack?.();
-        unsubscribeLayerStack = null;
-        stackHandle?.release();
-        stackHandle = null;
-        stackOrder = null;
-        layerStackId.value = "";
-        stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
-      }
-    },
-    { immediate: true },
-  );
-
-  // Updates the open layer: pushing it again would give it a new id and
-  // drop the layers nested in it.
-  watch(
-    () => merged.value.disableScrollLock,
-    (disableScrollLock) => {
-      stackHandle?.setLockScroll(disableScrollLock !== true);
-    },
-  );
-
-  onBeforeUnmount(() => {
-    clearLeaveFallback();
-    cancelEnterPaint();
-    unsubscribeLayerStack?.();
-    unsubscribeLayerStack = null;
-    releaseFocusTrap();
-    stackHandle?.release();
-    stackHandle = null;
   });
 
   return {

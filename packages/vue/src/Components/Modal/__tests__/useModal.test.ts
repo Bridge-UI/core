@@ -51,13 +51,18 @@ const libDefaults: Partial<ModalOwnProps> = {
   align: "middle-center",
 };
 
-function mountUseModal(props: Partial<ModalOwnProps> = {}, show = ref(true)) {
+function mountUseModal(
+  props: Partial<ModalOwnProps> = {},
+  show = ref(true),
+  onShowChange?: (show: boolean) => void,
+) {
   let result!: ReturnType<typeof useModal>;
 
   const Wrapper = defineComponent({
     setup() {
       result = useModal(props, libDefaults as Parameters<typeof useModal>[1], {
         show,
+        onShowChange,
       });
 
       return () => h("div");
@@ -193,4 +198,62 @@ test("it should close on escape keydown", () => {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 
   expect(show.value).toBe(false);
+});
+
+test("it should call onShowChange once when the overlay closes the modal", async () => {
+  const show = ref(true);
+  const onShowChange = vi.fn();
+
+  const { result } = mountUseModal({ transition: "none" }, show, onShowChange);
+
+  result.handleOverlayClick();
+  await nextTick();
+
+  expect(show.value).toBe(false);
+  expect(onShowChange).toHaveBeenCalledTimes(1);
+});
+
+test("it should call onShowChange once when a keepMounted modal leaves", async () => {
+  vi.useFakeTimers();
+
+  const show = ref(true);
+  const onShowChange = vi.fn();
+
+  const { result } = mountUseModal(
+    { keepMounted: true, transition: "fade" },
+    show,
+    onShowChange,
+  );
+
+  result.handleOverlayClick();
+  vi.advanceTimersByTime(1000);
+  await nextTick();
+  vi.advanceTimersByTime(1000);
+
+  vi.useRealTimers();
+
+  expect(show.value).toBe(false);
+  expect(onShowChange).toHaveBeenCalledTimes(1);
+});
+
+test("it should stack a reopened keepMounted modal above a newer one", async () => {
+  const firstShow = ref(true);
+
+  const first = mountUseModal(
+    { keepMounted: true, transition: "none" },
+    firstShow,
+  );
+
+  firstShow.value = false;
+  await nextTick();
+
+  const second = mountUseModal({ transition: "none" }, ref(true));
+
+  firstShow.value = true;
+  await nextTick();
+
+  const firstZIndex = Number(first.result.rootBind.value.style?.zIndex);
+  const secondZIndex = Number(second.result.rootBind.value.style?.zIndex);
+
+  expect(firstZIndex).toBeGreaterThan(secondZIndex);
 });

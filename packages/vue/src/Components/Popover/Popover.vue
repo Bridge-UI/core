@@ -15,9 +15,11 @@ defineSlots<PopoverSlots>();
 
 const slots = useSlots();
 
+defineOptions({ inheritAttrs: false });
+
 const emit = defineEmits<PopoverEmits>();
 
-defineOptions({ inheritAttrs: false });
+const model = defineModel<boolean>({ default: false });
 
 const props = withDefaults(defineProps<PopoverOwnProps>(), {
   offset: 8,
@@ -37,8 +39,6 @@ const props = withDefaults(defineProps<PopoverOwnProps>(), {
   disableScrollLock: true,
   placement: "bottom-start",
 });
-
-const model = defineModel<boolean>({ default: false });
 
 const {
   close,

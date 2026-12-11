@@ -544,3 +544,65 @@ test("it should submit the selected value through a hidden input", () => {
   expect(combobox.attributes("name")).toBeUndefined();
   expect(hiddenValues(wrapper, "status")).toEqual(["pending"]);
 });
+
+test("it should ignore async results that arrive after a newer search", async () => {
+  const pending = new Map<string, (items: typeof options) => void>();
+
+  const asyncData = {
+    debounce: 0,
+    search: (query: string) => {
+      return new Promise<typeof options>((resolve) => {
+        pending.set(query, resolve);
+      });
+    },
+  };
+
+  const wrapper = mountAutocomplete({
+    props: { asyncData, options: [], modelValue: undefined },
+  });
+
+  const combobox = wrapper.find('[role="combobox"]');
+
+  await combobox.trigger("click");
+  await combobox.setValue("ac");
+  await vi.waitUntil(() => pending.has("ac"));
+
+  await combobox.setValue("act");
+  await vi.waitUntil(() => pending.has("act"));
+
+  pending.get("act")?.([{ label: "Active", value: "active" }]);
+  await flushPromises();
+
+  pending.get("ac")?.([{ label: "Accepted", value: "accepted" }]);
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("Active");
+  expect(document.body.textContent).not.toContain("Accepted");
+});
+
+test("it should not pull the focus back after free text is committed on Tab", async () => {
+  const next = document.createElement("button");
+
+  const wrapper = mountAutocomplete({
+    props: { multiple: true, modelValue: [] },
+  });
+
+  document.body.append(next);
+
+  const combobox = wrapper.find('[role="combobox"]');
+
+  await combobox.trigger("click");
+  await flushPromises();
+
+  (combobox.element as HTMLElement).focus();
+  await combobox.setValue("custom");
+  // Moves the focus before the commit's tick runs, as the browser does.
+  combobox.element.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+  );
+  next.focus();
+  await flushPromises();
+
+  expect(document.activeElement).toBe(next);
+  expect(wrapper.emitted("update:modelValue")).toEqual([[["custom"]]]);
+});

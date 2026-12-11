@@ -1,5 +1,6 @@
 // ** External Imports
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -500,4 +501,82 @@ test("it should submit the selected value through a hidden input", () => {
 
   expect(submittedValues(form, "fruit")).toEqual(["banana"]);
   expect(screen.getByRole("combobox").getAttribute("name")).toBeNull();
+});
+
+test("it should ignore async results that arrive after a newer search", async () => {
+  const pending = new Map<string, (items: SelectOption[]) => void>();
+
+  const asyncData = {
+    debounce: 0,
+    search: (query: string) => {
+      return new Promise<SelectOption[]>((resolve) => {
+        pending.set(query, resolve);
+      });
+    },
+  };
+
+  render(
+    <Autocomplete
+      value=""
+      aria-label="Fruit"
+      onChange={vi.fn()}
+      asyncData={asyncData}
+    />,
+  );
+
+  const combobox = screen.getByRole("combobox");
+
+  fireEvent.click(combobox.closest(".group\\/field")!);
+  fireEvent.input(combobox, { target: { value: "ap" } });
+
+  await waitFor(() => {
+    expect(pending.has("ap")).toBe(true);
+  });
+
+  fireEvent.input(combobox, { target: { value: "apr" } });
+
+  await waitFor(() => {
+    expect(pending.has("apr")).toBe(true);
+  });
+
+  await act(async () => {
+    pending.get("apr")?.([{ label: "Apricot", value: "apricot" }]);
+  });
+
+  await act(async () => {
+    pending.get("ap")?.([{ label: "Apple", value: "apple" }]);
+  });
+
+  expect(screen.queryByText("Apple")).toBeNull();
+  expect(screen.getByText("Apricot")).toBeTruthy();
+});
+
+test("it should not pull the focus back after free text is committed on Tab", async () => {
+  render(
+    <>
+      <ControlledAutocomplete multiple options={options} aria-label="Fruit" />
+      <button type="button">Next</button>
+    </>,
+  );
+
+  const combobox = screen.getByRole("combobox");
+  const next = screen.getByRole("button", { name: "Next" });
+
+  fireEvent.click(combobox.closest(".group\\/field")!);
+
+  await waitFor(() => {
+    expect(screen.getByRole("listbox")).toBeTruthy();
+  });
+
+  combobox.focus();
+  fireEvent.input(combobox, { target: { value: "mango" } });
+  fireEvent.keyDown(combobox, { key: "Tab" });
+  next.focus();
+
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+
+  expect(document.activeElement).toBe(next);
+  expect(screen.getByText("mango")).toBeTruthy();
 });

@@ -1,37 +1,16 @@
 // ** External Imports
 import { get, omit } from "es-toolkit/compat";
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-  type TransitionEvent,
-} from "react";
+import { useMemo } from "react";
 
 // ** Core Imports
 import {
-  acquireLayerStackOrder,
   countModalTransitionLayers,
-  getLayerFocusTrapGuards,
-  getLayerStackEntry,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
   hasModalTransition,
-  LAYER_STACK_BASE_Z_INDEX,
   MODAL_LEAVE_FALLBACK_MS,
-  pushLayerStack,
   resolveEffectiveModalTransition,
-  subscribeLayerStack,
-  type LayerStackHandle,
 } from "@bridge-ui/core/Layer";
-import {
-  createFocusTrap,
-  isModalBackdropClick,
-  requestAfterNextPaint,
-  type FocusTrap,
-} from "@bridge-ui/core/Runtime";
 import {
   modalAlignProps as alignProps,
   modalBlurProps as blurProps,
@@ -47,6 +26,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useModalBase } from "@/Components/Modal/hooks/useModalBase";
 import type { ModalOwnProps, ModalProps } from "@/Components/Modal/modal.types";
 import {
   derived,
@@ -140,29 +120,6 @@ export function useModal(
     componentName: "Modal",
   });
 
-  const [active, setActive] = useState(show);
-  const [mounted, setMounted] = useState(show);
-  const [stackZIndex, setStackZIndex] = useState(LAYER_STACK_BASE_Z_INDEX);
-
-  const [transitionState, setTransitionState] = useState<"open" | "closed">(
-    "closed",
-  );
-
-  const rootRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  const layerStackIdRef = useRef("");
-  const pendingLeaveRef = useRef(false);
-  const leaveTransitionEndsPendingRef = useRef(0);
-  const stackOrderRef = useRef<null | number>(null);
-  const focusTrapRef = useRef<null | FocusTrap>(null);
-  const stackHandleRef = useRef<null | LayerStackHandle>(null);
-  const enterPaintCancelRef = useRef<null | (() => void)>(null);
-
-  const leaveFallbackTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(
-    null,
-  );
-
   const customProps = derived(() => {
     return merged.customProps;
   });
@@ -192,18 +149,6 @@ export function useModal(
   const scrollMode = derived(() => {
     return merged.scroll ?? "body";
   });
-
-  const isHiddenWhileMounted = derived(() => {
-    return Boolean(merged.keepMounted && !active);
-  });
-
-  if (show && stackOrderRef.current === null) {
-    stackOrderRef.current = acquireLayerStackOrder();
-  }
-
-  if (!show && !mounted && stackOrderRef.current !== null) {
-    stackOrderRef.current = null;
-  }
 
   const alignClass = useMemo(() => {
     const classes = mergeBridgeUILayeredClasses(
@@ -238,301 +183,36 @@ export function useModal(
   const overlayTransitionClass =
     getModalOverlayTransitionClass(effectiveTransition);
 
-  function setShow(next: boolean) {
-    if (!next) {
-      onClose?.();
-    }
-
-    onShowChange?.(next);
-  }
-
-  function releaseFocusTrap() {
-    focusTrapRef.current?.release();
-    focusTrapRef.current = null;
-  }
-
-  function clearLeaveFallback() {
-    if (leaveFallbackTimeoutRef.current !== null) {
-      clearTimeout(leaveFallbackTimeoutRef.current);
-      leaveFallbackTimeoutRef.current = null;
-    }
-  }
-
-  function cancelEnterPaint() {
-    enterPaintCancelRef.current?.();
-    enterPaintCancelRef.current = null;
-  }
-
-  function finishLeave() {
-    if (!pendingLeaveRef.current) {
-      return;
-    }
-
-    pendingLeaveRef.current = false;
-    clearLeaveFallback();
-    leaveTransitionEndsPendingRef.current = 0;
-    setActive(false);
-    releaseFocusTrap();
-    setTransitionState("closed");
-
-    if (show) {
-      setShow(false);
-    } else {
-      onShowChange?.(false);
-    }
-
-    if (!merged.keepMounted) {
-      setMounted(false);
-    }
-  }
-
-  function startLeave() {
-    cancelEnterPaint();
-    stackHandleRef.current?.releaseScrollLock();
-    pendingLeaveRef.current = true;
-
-    if (!transitionEnabled) {
-      finishLeave();
-
-      return;
-    }
-
-    setTransitionState("closed");
-    leaveTransitionEndsPendingRef.current = countModalTransitionLayers(
-      effectiveTransition,
-      { hideBackdrop: merged.hideBackdrop },
-    );
-
-    if (leaveTransitionEndsPendingRef.current === 0) {
-      finishLeave();
-
-      return;
-    }
-
-    clearLeaveFallback();
-    leaveFallbackTimeoutRef.current = setTimeout(() => {
-      leaveFallbackTimeoutRef.current = null;
-
-      if (leaveTransitionEndsPendingRef.current > 0) {
-        finishLeave();
-      }
-    }, MODAL_LEAVE_FALLBACK_MS);
-  }
-
-  function scheduleOpen() {
-    // Reopened while leaving: the leave released the scroll lock.
-    stackHandleRef.current?.restoreScrollLock();
-    pendingLeaveRef.current = false;
-    clearLeaveFallback();
-    leaveTransitionEndsPendingRef.current = 0;
-
-    if (!transitionEnabled) {
-      setTransitionState("open");
-
-      return;
-    }
-
-    setTransitionState("closed");
-
-    cancelEnterPaint();
-    enterPaintCancelRef.current = requestAfterNextPaint(() => {
-      setTransitionState("open");
-    });
-  }
-
-  function handleShellTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
-    if (!pendingLeaveRef.current || !mounted || transitionState !== "closed") {
-      return;
-    }
-
-    const target = event.target as HTMLElement;
-
-    if (
-      target.dataset.modalPart !== "panel" &&
-      target.dataset.modalPart !== "overlay"
-    ) {
-      return;
-    }
-
-    if (event.propertyName === "none" || event.elapsedTime === 0) {
-      return;
-    }
-
-    leaveTransitionEndsPendingRef.current -= 1;
-
-    if (leaveTransitionEndsPendingRef.current <= 0) {
-      finishLeave();
-    }
-  }
-
-  function requestClose() {
-    if (merged.persistent) {
-      return;
-    }
-
-    if (!transitionEnabled) {
-      setShow(false);
-
-      return;
-    }
-
-    if (!mounted) {
-      return;
-    }
-
-    startLeave();
-  }
-
-  function handleOverlayClick() {
-    if (merged.closeOnOverlay === false || merged.persistent) {
-      return;
-    }
-
-    requestClose();
-  }
-
-  function handleWrapperClick(event: MouseEvent<HTMLDivElement>) {
-    if (!isModalBackdropClick(event)) {
-      return;
-    }
-
-    handleOverlayClick();
-  }
-
-  useLayoutEffect(() => {
-    if (show) {
-      setMounted(true);
-      setActive(true);
-      scheduleOpen();
-
-      return;
-    }
-
-    if (!mounted) {
-      return;
-    }
-
-    startLeave();
-  }, [show]);
-
-  /**
-   * Latest Escape handler and scroll-lock setting. The layer is pushed once
-   * per open (its origin is the element focused then) and only updated
-   * afterwards, so these are read from here instead of pushing it again.
-   */
-  const layerOptionsRef = useRef({
-    handleEscape: () => {},
-    lockScroll: merged.disableScrollLock !== true,
-  });
-
-  useLayoutEffect(() => {
-    layerOptionsRef.current = {
-      lockScroll: merged.disableScrollLock !== true,
-      handleEscape: () => {
-        if (!show || merged.closeOnEscape === false || merged.persistent) {
-          return;
-        }
-
-        requestClose();
-      },
-    };
-  });
-
-  useLayoutEffect(() => {
-    if (!active || stackOrderRef.current === null) {
-      stackHandleRef.current?.release();
-      stackHandleRef.current = null;
-      setStackZIndex(LAYER_STACK_BASE_Z_INDEX);
-
-      return;
-    }
-
-    const handle = pushLayerStack({
-      id: stackId,
-      trapsFocus: true,
-      order: stackOrderRef.current,
-      container: rootRef.current ?? undefined,
-      lockScroll: layerOptionsRef.current.lockScroll,
-      onEscape: () => {
-        layerOptionsRef.current.handleEscape();
-      },
-    });
-
-    stackHandleRef.current = handle;
-    layerStackIdRef.current = handle.id;
-    setStackZIndex((previous) => {
-      return previous === handle.zIndex ? previous : handle.zIndex;
-    });
-
-    return () => {
-      handle.release();
-      stackHandleRef.current = null;
-      layerStackIdRef.current = "";
-    };
-  }, [active, stackId]);
-
-  useLayoutEffect(() => {
-    stackHandleRef.current?.setLockScroll(merged.disableScrollLock !== true);
-  }, [merged.disableScrollLock]);
-
-  useLayoutEffect(() => {
-    if (!active || transitionState !== "open" || !panelRef.current) {
-      releaseFocusTrap();
-
-      return;
-    }
-
-    stackHandleRef.current?.setContainer(rootRef.current);
-    releaseFocusTrap();
-    focusTrapRef.current = createFocusTrap({
-      container: panelRef.current,
-      disableAutoFocus: !merged.autoFocus,
-      disableEnforceFocus: merged.disableEnforceFocus,
-      disableRestoreFocus: merged.disableRestoreFocus,
-      ...getLayerFocusTrapGuards(() => layerStackIdRef.current),
-    });
-
-    return releaseFocusTrap;
-  }, [
-    active,
+  const {
+    mounted,
+    rootRef,
+    panelRef,
+    stackZIndex,
     transitionState,
-    merged.autoFocus,
-    merged.disableEnforceFocus,
-    merged.disableRestoreFocus,
-  ]);
-
-  useEffect(() => {
-    return () => {
-      if (leaveFallbackTimeoutRef.current !== null) {
-        clearTimeout(leaveFallbackTimeoutRef.current);
-        leaveFallbackTimeoutRef.current = null;
-      }
-
-      enterPaintCancelRef.current?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-
-    function syncZIndex() {
-      const snapshot = getLayerStackEntry(layerStackIdRef.current);
-
-      if (!snapshot) {
-        return;
-      }
-
-      setStackZIndex((previous) => {
-        return previous === snapshot.zIndex ? previous : snapshot.zIndex;
-      });
-    }
-
-    syncZIndex();
-
-    return subscribeLayerStack(syncZIndex);
-  }, [active]);
+    handleOverlayClick,
+    handleWrapperClick,
+    isHiddenWhileMounted,
+    handleShellTransitionEnd,
+  } = useModalBase({
+    show,
+    onClose,
+    stackId,
+    onShowChange,
+    transitionEnabled,
+    partDataKey: "modalPart",
+    autoFocus: merged.autoFocus,
+    persistent: merged.persistent,
+    keepMounted: merged.keepMounted,
+    closeOnEscape: merged.closeOnEscape,
+    closeOnOverlay: merged.closeOnOverlay,
+    leaveFallbackMs: MODAL_LEAVE_FALLBACK_MS,
+    disableScrollLock: merged.disableScrollLock,
+    disableEnforceFocus: merged.disableEnforceFocus,
+    disableRestoreFocus: merged.disableRestoreFocus,
+    transitionLayers: countModalTransitionLayers(effectiveTransition, {
+      hideBackdrop: merged.hideBackdrop,
+    }),
+  });
 
   const rootBind = derived(() => {
     return mergePartBind(customProps?.root, rootInheritedAttrs, {

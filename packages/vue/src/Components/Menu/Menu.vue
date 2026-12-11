@@ -19,6 +19,8 @@ const emit = defineEmits<MenuEmits>();
 
 defineOptions({ inheritAttrs: false });
 
+const model = defineModel<boolean>({ default: false });
+
 const props = withDefaults(defineProps<MenuOwnProps>(), {
   offset: 4,
   shadow: "md",
@@ -34,8 +36,6 @@ const props = withDefaults(defineProps<MenuOwnProps>(), {
   disableScrollLock: true,
   placement: "bottom-start",
 });
-
-const model = defineModel<boolean>({ default: false });
 
 const {
   merged,

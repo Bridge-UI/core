@@ -1,13 +1,6 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
-import {
-  computed,
-  ref,
-  useAttrs,
-  useSlots,
-  type Ref,
-  type SetupContext,
-} from "vue";
+import { get, isNil } from "es-toolkit/compat";
+import { computed, ref, useAttrs, type Ref, type SetupContext } from "vue";
 
 // ** Core Imports
 import {
@@ -15,13 +8,10 @@ import {
   formatColor,
   normalizeColorValue,
   parseColor,
-  resolveFieldOverlay,
-  resolveFieldPickerClassName,
   toCssRgba,
   type ColorFormat,
 } from "@bridge-ui/core/Domain";
 import {
-  listboxColorProps,
   colorPickerRoundedProps as roundedProps,
   colorPickerSizeProps as sizeProps,
 } from "@bridge-ui/core/Tokens";
@@ -29,24 +19,11 @@ import { cn, splitComponentProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import type {
-  ColorFieldCustomProps,
   ColorFieldEmits,
   ColorFieldOwnProps,
 } from "@/Components/ColorField/colorField.types";
-import {
-  formFieldBridgeKeys,
-  useFormField,
-} from "@/Components/FormField/composables/useFormField";
-import type { FormFieldOwnProps } from "@/Components/FormField/formField.types";
-import {
-  callListener,
-  hasNamedSlot,
-  mergePartBind,
-  resolveFieldAdornmentIconSize,
-  useFieldShowFooter,
-  usePickerFill,
-} from "@/Utils";
-import { useBreakpoint } from "@/Utils/useBreakpoint";
+import { usePickerField } from "@/Components/FormField/composables/usePickerField";
+import { mergePartBind } from "@/Utils";
 
 const colorFieldBridgeKeys = [
   "fill",
@@ -89,11 +66,7 @@ export function useColorField(
   emit: SetupContext<ColorFieldEmits>["emit"],
 ) {
   const attrs = useAttrs();
-  const slots = useSlots();
-  const breakpoint = useBreakpoint();
 
-  const open = ref(false);
-  const containerRef = ref<null | HTMLElement>(null);
   const draftText = ref<null | string>(null);
 
   const split = computed(() => {
@@ -110,166 +83,18 @@ export function useColorField(
     return split.value.componentProps;
   });
 
-  const modelValue = computed(() => {
-    return model.value ?? null;
-  });
-
   const format = computed((): ColorFormat => {
     return colorOnly.value.format ?? DEFAULT_COLOR_FORMAT;
-  });
-
-  const clearable = computed(() => {
-    return colorOnly.value.clearable === true;
   });
 
   const showSwatch = computed(() => {
     return colorOnly.value.showSwatch !== false;
   });
 
-  const hasValue = computed(() => {
-    return !isNil(modelValue.value) && modelValue.value.length > 0;
-  });
-
-  const resolvedOverlay = computed(() => {
-    return resolveFieldOverlay(colorOnly.value.overlay, breakpoint.mobile);
-  });
-
-  const fill = usePickerFill({
-    chrome: "FormField",
-    overlay: resolvedOverlay,
-    componentName: "ColorField",
-    fill: () => colorOnly.value.fill,
-  });
-
-  const pickerClass = computed(() => {
-    return resolveFieldPickerClassName(fill.value, resolvedOverlay.value);
-  });
-
-  const handleContainerRef = (element: null | Element) => {
-    containerRef.value = element instanceof HTMLElement ? element : null;
-  };
-
-  function handleOpenChange(next: boolean) {
-    if (next && (props.disabled || props.readonly)) {
-      return;
-    }
-
-    if (open.value === next) {
-      return;
-    }
-
-    open.value = next;
-
-    if (next) {
-      emit("open");
-    } else {
-      emit("close");
-    }
-  }
-
-  const inherited = computed(() => {
-    return omit(split.value.inheritedAttrs, ["class"]);
-  });
-
-  const formFieldInput = computed((): Omit<FormFieldOwnProps, "field"> => {
-    const formFieldCustom = splitComponentProps<
-      Omit<FormFieldOwnProps, "field">,
-      typeof formFieldBridgeKeys
-    >({
-      bridgeKeys: formFieldBridgeKeys,
-      props: inherited.value as Omit<FormFieldOwnProps, "field">,
-    }).componentProps;
-
-    const endIcon =
-      formFieldCustom.endIcon ??
-      (hasNamedSlot(slots, "end") ? undefined : "palette");
-
-    const {
-      menu: _menu,
-      swatch: _swatch,
-      clearIcon: _clearIcon,
-      colorPicker: _colorPicker,
-      ...formFieldOnlyCustom
-    } = (colorOnly.value.customProps ?? {}) as ColorFieldCustomProps;
-
-    return {
-      ...attrs,
-      ...formFieldCustom,
-      endIcon,
-      classes: colorOnly.value.classes,
-      customProps: {
-        ...formFieldOnlyCustom,
-        container: mergePartBind(
-          formFieldOnlyCustom.container,
-          {},
-          {
-            ref: handleContainerRef,
-            class: cn({
-              "cursor-pointer": !props.disabled && !props.readonly,
-            }),
-            onClick: (event: MouseEvent) => {
-              if (props.disabled || props.readonly) {
-                return;
-              }
-
-              if ((event.target as HTMLElement).closest("[data-field-clear]")) {
-                return;
-              }
-
-              handleOpenChange(true);
-            },
-          },
-        ),
-      },
-    };
-  });
-
-  const formField = useFormField(
-    () => formFieldInput.value,
-    {
-      size: "md",
-      rounded: "md",
-      color: "primary",
-      variant: "outline",
-      showErrorIcon: true,
-    },
-    {
-      componentName: "ColorField",
-      formValues: () => (modelValue.value ? [modelValue.value] : []),
-    },
-  );
-
-  const showClearIcon = computed(() => {
-    return (
-      hasValue.value &&
-      clearable.value &&
-      !props.readonly &&
-      !formField.isDisabled.value
-    );
-  });
-
-  const displayText = computed(() => {
-    if (draftText.value !== null) {
-      return draftText.value;
-    }
-
-    return formatFieldValue(modelValue.value, format.value);
-  });
-
-  const parsedColor = computed(() => {
-    return parseColor(modelValue.value);
-  });
-
-  const cssColor = computed(() => {
-    return parsedColor.value ? toCssRgba(parsedColor.value) : undefined;
-  });
-
-  function commitValue(next: null | string) {
-    model.value = next;
-    draftText.value = null;
-    emit("change", next);
-  }
-
+  /**
+   * Commits the typed text: empty clears the value, an invalid color drops
+   * the draft and keeps the current value.
+   */
   function commitTypedText(raw: string) {
     const trimmed = raw.trim();
 
@@ -290,17 +115,79 @@ export function useColorField(
     commitValue(normalized);
   }
 
-  const showFooter = useFieldShowFooter({
-    chrome: "FormField",
-    overlay: resolvedOverlay,
+  const { commitValue, ...field } = usePickerField<string>({
+    model,
+    endIcon: "palette",
+    onOpen: () => emit("open"),
     componentName: "ColorField",
-    showFooter: () => colorOnly.value.showFooter,
+    onClose: () => emit("close"),
+    onClear: () => emit("clear"),
+    ownCustomProps: ["swatch", "colorPicker"],
+    onChange: (value) => emit("change", value),
+    inheritedAttrs: () => split.value.inheritedAttrs,
+    onCommit: () => {
+      draftText.value = null;
+    },
+    formValues: (value) => {
+      return value ? [value] : [];
+    },
+    hasValue: (value) => {
+      return !isNil(value) && value.length > 0;
+    },
+    config: () => {
+      return {
+        ...colorOnly.value,
+        disabled: props.disabled,
+        readonly: props.readonly,
+      };
+    },
+    displayText: (value) => {
+      if (draftText.value !== null) {
+        return draftText.value;
+      }
+
+      return formatFieldValue(value, format.value);
+    },
+    inputHandlers: {
+      onBlur: () => {
+        if (colorOnly.value.editable && draftText.value !== null) {
+          commitTypedText(draftText.value);
+        }
+      },
+      onInput: (event: Event) => {
+        if (colorOnly.value.editable) {
+          draftText.value = (event.target as HTMLInputElement).value;
+        }
+      },
+      onKeydown: (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          draftText.value = null;
+        }
+
+        if (
+          event.key === "Enter" &&
+          colorOnly.value.editable &&
+          draftText.value !== null
+        ) {
+          event.preventDefault();
+          commitTypedText(draftText.value);
+        }
+      },
+    },
+  });
+
+  const parsedColor = computed(() => {
+    return parseColor(field.modelValue.value);
+  });
+
+  const cssColor = computed(() => {
+    return parsedColor.value ? toCssRgba(parsedColor.value) : undefined;
   });
 
   function handlePickerChange(next: null | string) {
     commitValue(next);
 
-    if (showFooter.value) {
+    if (field.showFooter.value) {
       emit("apply");
     }
   }
@@ -309,134 +196,19 @@ export function useColorField(
     emit("cancel");
   }
 
-  function clearValue(event?: Event) {
-    event?.preventDefault();
-    event?.stopPropagation();
-
-    if (props.disabled || props.readonly) {
-      return;
-    }
-
-    commitValue(null);
-    emit("clear");
-    handleOpenChange(false);
-  }
-
-  function handleClearPointer(event: MouseEvent) {
-    event.preventDefault();
-  }
-
-  const inputBind = computed(() => {
-    return mergePartBind(
-      {
-        value: displayText.value,
-        readonly: colorOnly.value.editable
-          ? formField.inputBind.value.readonly
-          : true,
-        onFocus: (event: FocusEvent) => {
-          callListener(formField.inputBind.value.onFocus, event);
-          handleOpenChange(true);
-        },
-        onBlur: () => {
-          if (colorOnly.value.editable && draftText.value !== null) {
-            commitTypedText(draftText.value);
-          }
-        },
-        onInput: (event: Event) => {
-          if (colorOnly.value.editable) {
-            draftText.value = (event.target as HTMLInputElement).value;
-          }
-        },
-        onKeydown: (event: KeyboardEvent) => {
-          callListener(formField.inputBind.value.onKeydown, event);
-
-          if (event.key === "Escape") {
-            // Closing the picker handles the key: an overlay this field sits
-            // in (Popover, Menu, Modal) must not close with it.
-            if (open.value) {
-              event.preventDefault();
-            }
-
-            draftText.value = null;
-            handleOpenChange(false);
-          }
-
-          if (
-            event.key === "Enter" &&
-            colorOnly.value.editable &&
-            draftText.value !== null
-          ) {
-            event.preventDefault();
-            commitTypedText(draftText.value);
-          }
-        },
-      },
-      undefined,
-      formField.inputBind.value,
-    );
-  });
-
-  const overlay = computed(() => {
-    return colorOnly.value.overlay;
-  });
-
-  const overlayCustomProps = computed(() => {
-    return {
-      modal: colorOnly.value.customProps?.modal,
-      drawer: colorOnly.value.customProps?.drawer,
-      menu: {
-        anchorEl: containerRef.value,
-        placement: "bottom-start" as const,
-        ...colorOnly.value.customProps?.menu,
-      },
-    };
-  });
-
   const colorPickerCustomProps = computed(() => {
     return colorOnly.value.customProps?.colorPicker;
   });
 
-  const clearIconSize = computed(() => {
-    return resolveFieldAdornmentIconSize(formField.merged.value.size);
-  });
-
-  const clearTone = computed(() => {
-    return (
-      get(listboxColorProps, [
-        formField.merged.value.color ?? "primary",
-        "clear",
-      ]) ??
-      "text-dark-400 hover:text-dark-600 dark:text-dark-500 dark:hover:text-dark-300"
-    );
-  });
-
-  const clearBind = computed(() => {
-    return mergePartBind(
-      {},
-      {},
-      {
-        tabindex: 0,
-        role: "button",
-        "data-field-clear": true,
-        onMousedown: handleClearPointer,
-        class: cn({
-          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150": true,
-          [clearTone.value]: true,
-          [colorOnly.value.classes?.clear ?? ""]: true,
-        }),
-      },
-    );
-  });
-
   const swatchBind = computed(() => {
     const fieldSwatch = get(sizeProps, [
-      formField.merged.value.size ?? "md",
+      field.formField.merged.value.size ?? "md",
       "fieldSwatch",
     ]);
 
     const swatchRounded = get(
       roundedProps,
-      formField.merged.value.rounded ?? "md",
+      field.formField.merged.value.rounded ?? "md",
     );
 
     return mergePartBind(
@@ -462,30 +234,14 @@ export function useColorField(
   });
 
   return {
-    open,
-    fill,
+    ...field,
     format,
-    overlay,
-    hasValue,
     colorOnly,
-    formField,
-    inputBind,
-    clearable,
-    clearBind,
-    swatchBind,
-    clearValue,
-    modelValue,
-    showFooter,
     showSwatch,
-    pickerClass,
-    containerRef,
-    clearIconSize,
-    showClearIcon,
+    swatchBind,
     swatchFillBind,
-    handleOpenChange,
     handlePickerChange,
     handlePickerCancel,
-    overlayCustomProps,
     colorPickerCustomProps,
   };
 }
