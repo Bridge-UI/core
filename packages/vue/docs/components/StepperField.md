@@ -21,6 +21,14 @@ function stepHeight(delta: number) {
   height.value = Math.round((height.value + delta) * 100) / 100;
   text.value = formatHeight(height.value);
 }
+
+watch(text, (value) => {
+  const parsed = parseHeight(value);
+
+  if (parsed !== null) {
+    height.value = parsed;
+  }
+});
 </script>
 
 <template>
@@ -32,11 +40,12 @@ function stepHeight(delta: number) {
     :aria-valuenow="height"
     @increment="stepHeight(0.01)"
     @decrement="stepHeight(-0.01)"
+    @blur="text = formatHeight(height)"
   />
 </template>
 ```
 
-`formatHeight` turns the number into the text the field shows (`1,75`). Parse the text back when it changes or on blur. A bound `onIncrement` / `onDecrement` that returns `false` stops the repeat while a button is held.
+`formatHeight` turns the number into the text the field shows (`1,75`), and `parseHeight` reads the text back, returning `null` while it is not a number yet (`1,`). The typed text updates the number, so a step starts from it, and blur formats it again. A bound `onIncrement` / `onDecrement` that returns `false` stops the repeat while a button is held.
 
 ### Control variants
 

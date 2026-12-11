@@ -23,6 +23,16 @@ function stepHeight(delta: number) {
   setText(formatHeight(next));
 }
 
+function typeHeight(value: string) {
+  const parsed = parseHeight(value);
+
+  setText(value);
+
+  if (parsed !== null) {
+    setHeight(parsed);
+  }
+}
+
 <StepperField
   value={text}
   label="Height"
@@ -31,11 +41,12 @@ function stepHeight(delta: number) {
   aria-valuenow={height}
   onIncrement={() => stepHeight(0.01)}
   onDecrement={() => stepHeight(-0.01)}
-  onChange={(event) => setText(event.target.value)}
+  onBlur={() => setText(formatHeight(height))}
+  onChange={(event) => typeHeight(event.target.value)}
 />;
 ```
 
-`formatHeight` turns the number into the text the field shows (`1,75`). Parse the text back in `onChange` or on blur, and return `false` from `onIncrement` / `onDecrement` at a bound to stop the repeat while a button is held.
+`formatHeight` turns the number into the text the field shows (`1,75`), and `parseHeight` reads the text back, returning `null` while it is not a number yet (`1,`). The typed text updates the number, so a step starts from it, and blur formats it again. Return `false` from `onIncrement` / `onDecrement` at a bound to stop the repeat while a button is held.
 
 ### Control variants
 
