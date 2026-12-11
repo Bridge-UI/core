@@ -361,9 +361,10 @@ export function useListItem<T extends ElementType = "a">(
       customProps?.primary,
       {},
       cn({
-        "block truncate leading-normal font-medium": true,
+        "block truncate font-medium": true,
         [sizeClasses.primary]: !isListboxOption,
         [listboxContext?.sizeClasses?.primary ?? ""]: isListboxOption,
+        "leading-normal": true,
         [get(mergedClasses, "primary") ?? ""]: true,
       }),
     );
@@ -374,9 +375,10 @@ export function useListItem<T extends ElementType = "a">(
       customProps?.secondary,
       {},
       cn({
-        "mt-0.5 block truncate leading-normal text-dark-500 dark:text-dark-400": true,
+        "mt-0.5 block truncate text-dark-500 dark:text-dark-400": true,
         [sizeClasses.secondary]: !isListboxOption,
         [listboxContext?.sizeClasses?.secondary ?? ""]: isListboxOption,
+        "leading-normal": true,
         [get(mergedClasses, "secondary") ?? ""]: true,
       }),
     );

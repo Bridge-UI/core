@@ -92,10 +92,11 @@ export function useLabel(props: LabelProps, libDefaults: LabelLibDefaults) {
       {},
       rootInheritedAttrs,
       cn({
-        "inline-flex items-center gap-x-0.5 font-medium leading-none": true,
+        "inline-flex items-center gap-x-0.5 font-medium": true,
         "text-dark-700 dark:text-dark-300": !merged.error,
         "text-error-600 dark:text-error-400": merged.error,
         [sizeClass ?? ""]: true,
+        "leading-none": true,
         [mergedClasses.root ?? ""]: true,
       }),
     );
