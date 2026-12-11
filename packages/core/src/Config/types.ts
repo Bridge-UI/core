@@ -512,6 +512,7 @@ export interface SnackbarConfigOverrides {}
 export interface SpinnerConfigOverrides {}
 export interface StepConfigOverrides {}
 export interface StepperConfigOverrides {}
+export interface StepperFieldConfigOverrides {}
 export interface SwitchConfigOverrides {}
 export interface TabConfigOverrides {}
 export interface TabItemConfigOverrides {}
@@ -1628,6 +1629,23 @@ export interface StepperConfigBase {
   }>;
 }
 
+export interface StepperFieldConfigBase {
+  classes: object;
+  defaultProps: Partial<{
+    color: keyof FormFieldColor;
+    controlVariant: keyof NumberFieldControlVariant;
+    hideErrorMessage: boolean;
+    rounded: keyof FormFieldRounded;
+    showDescriptionOnError: boolean;
+    showErrorIcon: boolean;
+    size: keyof FormFieldSize;
+    variant: keyof FormFieldVariant;
+  }>;
+  tokens: Partial<{
+    controlVariant: Record<string, NumberFieldControlVariantItem>;
+  }>;
+}
+
 export interface SwitchConfigBase {
   classes: object;
   defaultProps: Partial<{
@@ -2022,6 +2040,9 @@ export interface BridgeUIComponentsRegistry {
   Spinner: Partial<Overwrite<SpinnerConfigBase, SpinnerConfigOverrides>>;
   Step: Partial<Overwrite<StepConfigBase, StepConfigOverrides>>;
   Stepper: Partial<Overwrite<StepperConfigBase, StepperConfigOverrides>>;
+  StepperField: Partial<
+    Overwrite<StepperFieldConfigBase, StepperFieldConfigOverrides>
+  >;
   Switch: Partial<Overwrite<SwitchConfigBase, SwitchConfigOverrides>>;
   Tab: Partial<Overwrite<TabConfigBase, TabConfigOverrides>>;
   TabItem: Partial<Overwrite<TabItemConfigBase, TabItemConfigOverrides>>;

@@ -104,6 +104,7 @@ export type {
   SpinnerConfigOverrides,
   StepConfigOverrides,
   StepperConfigOverrides,
+  StepperFieldConfigOverrides,
   SwitchConfigOverrides,
   TabConfigOverrides,
   TabItemConfigOverrides,

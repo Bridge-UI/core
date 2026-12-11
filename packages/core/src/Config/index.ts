@@ -153,6 +153,8 @@ export type {
   StepConfigOverrides,
   StepperConfigBase,
   StepperConfigOverrides,
+  StepperFieldConfigBase,
+  StepperFieldConfigOverrides,
   SwitchConfigBase,
   SwitchConfigOverrides,
   TabConfigBase,
