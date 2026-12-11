@@ -1,9 +1,12 @@
 // ** External Imports
 import { mount } from "@vue/test-utils";
 import { expect, test, vi } from "vitest";
+import { h } from "vue";
 
 // ** Local Imports
+import { NumberField } from "@/Components/NumberField";
 import { StepperField } from "@/Components/StepperField";
+import { createBridgeUI } from "@/Provider/createBridgeUI";
 
 test("it should render a text input with stepper buttons", () => {
   const wrapper = mount(StepperField);
@@ -94,4 +97,40 @@ test("it should place decrement before the input when split", () => {
   expect(input.compareDocumentPosition(increment)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+});
+
+test("it should read its own registry config apart from NumberField", () => {
+  const wrapper = mount(
+    {
+      render: () => [h(NumberField), h(StepperField)],
+    },
+    {
+      global: {
+        plugins: [
+          createBridgeUI({
+            components: {
+              NumberField: {
+                defaultProps: { controlVariant: "split" },
+                classes: { increment: "number-increment" },
+              },
+              StepperField: {
+                defaultProps: { controlVariant: "inline" },
+                classes: { increment: "stepper-increment" },
+              },
+            },
+          }),
+        ],
+      },
+    },
+  );
+
+  const [number, stepper] = wrapper.findAll(
+    'button[aria-label="Increment value"]',
+  );
+
+  expect(number.classes()).toContain("number-increment");
+  expect(number.find(".lucide-plus").exists()).toBe(true);
+  expect(stepper.classes()).toContain("stepper-increment");
+  expect(stepper.classes()).not.toContain("number-increment");
+  expect(stepper.find(".lucide-chevron-up").exists()).toBe(true);
 });

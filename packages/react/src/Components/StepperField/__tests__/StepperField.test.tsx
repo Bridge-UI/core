@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 // ** Local Imports
+import { NumberField } from "@/Components/NumberField";
 import { StepperField } from "@/Components/StepperField";
+import { BridgeUIProvider } from "@/Provider";
 
 afterEach(() => {
   cleanup();
@@ -117,4 +119,34 @@ test("it should place decrement before the input when split", () => {
   expect(input!.compareDocumentPosition(increment)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+});
+
+test("it should read its own registry config apart from NumberField", () => {
+  render(
+    <BridgeUIProvider
+      components={{
+        NumberField: {
+          defaultProps: { controlVariant: "split" },
+          classes: { increment: "number-increment" },
+        },
+        StepperField: {
+          defaultProps: { controlVariant: "inline" },
+          classes: { increment: "stepper-increment" },
+        },
+      }}
+    >
+      <NumberField />
+      <StepperField />
+    </BridgeUIProvider>,
+  );
+
+  const [number, stepper] = screen.getAllByRole("button", {
+    name: "Increment value",
+  });
+
+  expect(number.querySelector(".lucide-plus")).not.toBeNull();
+  expect(number.classList.contains("number-increment")).toBe(true);
+  expect(stepper.classList.contains("number-increment")).toBe(false);
+  expect(stepper.classList.contains("stepper-increment")).toBe(true);
+  expect(stepper.querySelector(".lucide-chevron-up")).not.toBeNull();
 });
