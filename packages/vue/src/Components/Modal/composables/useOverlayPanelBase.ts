@@ -1,0 +1,488 @@
+// ** External Imports
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  toValue,
+  watch,
+  type ComponentPublicInstance,
+  type MaybeRefOrGetter,
+  type Ref,
+} from "vue";
+
+// ** Core Imports
+import {
+  acquireLayerStackOrder,
+  getLayerFocusTrapGuards,
+  getLayerStackEntry,
+  LAYER_STACK_BASE_Z_INDEX,
+  pushLayerStack,
+  subscribeLayerStack,
+  type LayerStackHandle,
+} from "@bridge-ui/core/Layer";
+import {
+  createFocusTrap,
+  isModalBackdropClick,
+  requestAfterNextPaint,
+  type FocusTrap,
+} from "@bridge-ui/core/Runtime";
+
+// ** Local Imports
+import { resolveVnodeRefElement } from "@/Utils";
+
+/**
+ * Behavior settings read reactively by {@link useOverlayPanelBase}.
+ */
+export type OverlayPanelBaseConfig = {
+  /**
+   * Moves focus into the panel when it opens.
+   */
+  autoFocus?: boolean;
+
+  /**
+   * Whether Escape closes the panel (top-most layer only).
+   */
+  closeOnEscape?: boolean;
+
+  /**
+   * Whether a click on the overlay or the empty wrapper closes the panel.
+   */
+  closeOnOverlay?: boolean;
+
+  /**
+   * When true, focus may leave the panel while it is open.
+   */
+  disableEnforceFocus?: boolean;
+
+  /**
+   * When true, closing does not move focus back to where it was.
+   */
+  disableRestoreFocus?: boolean;
+
+  /**
+   * When true, body scroll stays enabled while open.
+   */
+  disableScrollLock?: boolean;
+
+  /**
+   * Keeps the panel mounted (hidden) after closing.
+   */
+  keepMounted?: boolean;
+
+  /**
+   * When true, Escape and overlay clicks do not close.
+   */
+  persistent?: boolean;
+};
+
+/**
+ * Options for {@link useOverlayPanelBase}.
+ */
+export type UseOverlayPanelBaseOptions = {
+  /**
+   * Behavior settings (usually the merged props).
+   */
+  config: MaybeRefOrGetter<OverlayPanelBaseConfig>;
+
+  /**
+   * Delay (ms) after which a leave finishes when `transitionend` never fires.
+   */
+  leaveFallbackMs: number;
+
+  /**
+   * Called when the panel requests to close.
+   */
+  onClose?: () => void;
+
+  /**
+   * Called when `show` should change (controlled state).
+   */
+  onShowChange?: (show: boolean) => void;
+
+  /**
+   * `data-*` key (camelCase) of the animated overlay / panel parts, whose
+   * `transitionend` counts toward the leave (`"modalPart"`).
+   */
+  partDataKey: string;
+
+  /**
+   * Whether the panel is open (`defineModel()` / `v-model`).
+   */
+  show?: Ref<boolean>;
+
+  /**
+   * Pre-assigned stack id. When omitted, the stack generates a UUID.
+   */
+  stackId?: string;
+
+  /**
+   * Whether the resolved transition animates.
+   */
+  transitionEnabled: MaybeRefOrGetter<boolean>;
+
+  /**
+   * How many parts fire `transitionend` on leave.
+   */
+  transitionLayers: MaybeRefOrGetter<number>;
+};
+
+/**
+ * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
+ * transitions, layer stack, scroll lock, focus trap and close requests.
+ */
+export function useOverlayPanelBase(options: UseOverlayPanelBaseOptions) {
+  const active = ref(false);
+  const mounted = ref(false);
+  const layerStackId = ref("");
+  const stackZIndex = ref(LAYER_STACK_BASE_Z_INDEX);
+  const transitionState = ref<"open" | "closed">("closed");
+
+  const rootRef = ref<null | HTMLElement>(null);
+  const panelRef = ref<null | HTMLElement>(null);
+
+  let pendingLeave = false;
+  let leaveTransitionEndsPending = 0;
+  let stackOrder: null | number = null;
+  let focusTrap: null | FocusTrap = null;
+  let stackHandle: null | LayerStackHandle = null;
+  let enterPaintCancel: null | (() => void) = null;
+  let unsubscribeLayerStack: null | (() => void) = null;
+  let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
+
+  const show = computed(() => {
+    return toValue(options.show ?? false);
+  });
+
+  const config = computed(() => {
+    return toValue(options.config);
+  });
+
+  const transitionEnabled = computed(() => {
+    return toValue(options.transitionEnabled);
+  });
+
+  const canClose = computed(() => {
+    return !config.value.persistent;
+  });
+
+  const isHiddenWhileMounted = computed(() => {
+    return config.value.keepMounted && !active.value;
+  });
+
+  function setShow(next: boolean) {
+    if (!next) {
+      options.onClose?.();
+    }
+
+    if (options.show) {
+      options.show.value = next;
+    }
+
+    options.onShowChange?.(next);
+  }
+
+  function releaseFocusTrap() {
+    focusTrap?.release();
+    focusTrap = null;
+  }
+
+  function syncFocusTrap() {
+    if (!active.value || transitionState.value !== "open" || !panelRef.value) {
+      releaseFocusTrap();
+
+      return;
+    }
+
+    stackHandle?.setContainer(rootRef.value);
+    releaseFocusTrap();
+    focusTrap = createFocusTrap({
+      container: panelRef.value,
+      disableAutoFocus: !config.value.autoFocus,
+      disableEnforceFocus: config.value.disableEnforceFocus,
+      disableRestoreFocus: config.value.disableRestoreFocus,
+      ...getLayerFocusTrapGuards(() => layerStackId.value),
+    });
+  }
+
+  function setRootRef(element: null | Element | ComponentPublicInstance) {
+    rootRef.value = resolveVnodeRefElement(element);
+    stackHandle?.setContainer(rootRef.value);
+  }
+
+  function setPanelRef(element: null | Element | ComponentPublicInstance) {
+    panelRef.value = resolveVnodeRefElement(element);
+    syncFocusTrap();
+  }
+
+  function clearLeaveFallback() {
+    if (leaveFallbackTimeout !== null) {
+      clearTimeout(leaveFallbackTimeout);
+      leaveFallbackTimeout = null;
+    }
+  }
+
+  function cancelEnterPaint() {
+    enterPaintCancel?.();
+    enterPaintCancel = null;
+  }
+
+  function finishLeave() {
+    if (!pendingLeave) {
+      return;
+    }
+
+    pendingLeave = false;
+    clearLeaveFallback();
+    leaveTransitionEndsPending = 0;
+    active.value = false;
+    releaseFocusTrap();
+
+    if (show.value) {
+      setShow(false);
+    } else {
+      options.onShowChange?.(false);
+    }
+
+    transitionState.value = "closed";
+
+    if (!config.value.keepMounted) {
+      mounted.value = false;
+    }
+  }
+
+  function startLeave() {
+    cancelEnterPaint();
+    stackHandle?.releaseScrollLock();
+    pendingLeave = true;
+
+    if (!transitionEnabled.value) {
+      finishLeave();
+
+      return;
+    }
+
+    transitionState.value = "closed";
+    leaveTransitionEndsPending = toValue(options.transitionLayers);
+
+    if (leaveTransitionEndsPending === 0) {
+      finishLeave();
+
+      return;
+    }
+
+    clearLeaveFallback();
+    leaveFallbackTimeout = setTimeout(() => {
+      leaveFallbackTimeout = null;
+
+      if (leaveTransitionEndsPending > 0) {
+        finishLeave();
+      }
+    }, options.leaveFallbackMs);
+  }
+
+  function scheduleOpen() {
+    // Reopened while leaving: the leave released the scroll lock.
+    stackHandle?.restoreScrollLock();
+    pendingLeave = false;
+    clearLeaveFallback();
+    leaveTransitionEndsPending = 0;
+
+    if (!transitionEnabled.value) {
+      transitionState.value = "open";
+
+      return;
+    }
+
+    transitionState.value = "closed";
+
+    cancelEnterPaint();
+    enterPaintCancel = requestAfterNextPaint(() => {
+      transitionState.value = "open";
+    });
+  }
+
+  function handleShellTransitionEnd(event: TransitionEvent) {
+    if (!pendingLeave || !mounted.value || transitionState.value !== "closed") {
+      return;
+    }
+
+    const target = event.target as null | HTMLElement;
+    const part = target?.dataset[options.partDataKey];
+
+    if (part !== "overlay" && part !== "panel") {
+      return;
+    }
+
+    if (event.propertyName === "none" || event.elapsedTime === 0) {
+      return;
+    }
+
+    leaveTransitionEndsPending -= 1;
+
+    if (leaveTransitionEndsPending <= 0) {
+      finishLeave();
+    }
+  }
+
+  function requestClose() {
+    if (!canClose.value) {
+      return;
+    }
+
+    if (!transitionEnabled.value) {
+      setShow(false);
+
+      return;
+    }
+
+    if (!mounted.value) {
+      return;
+    }
+
+    startLeave();
+  }
+
+  function handleOverlayClick() {
+    if (config.value.closeOnOverlay === false || !canClose.value) {
+      return;
+    }
+
+    requestClose();
+  }
+
+  function handleWrapperClick(event: MouseEvent) {
+    if (!isModalBackdropClick(event)) {
+      return;
+    }
+
+    handleOverlayClick();
+  }
+
+  function handleEscape() {
+    if (
+      !show.value ||
+      config.value.closeOnEscape === false ||
+      !canClose.value
+    ) {
+      return;
+    }
+
+    requestClose();
+  }
+
+  watch(
+    show,
+    (isShown) => {
+      if (isShown) {
+        mounted.value = true;
+        active.value = true;
+        scheduleOpen();
+
+        return;
+      }
+
+      if (!mounted.value) {
+        return;
+      }
+
+      startLeave();
+    },
+    { immediate: true },
+  );
+
+  watch(
+    [
+      active,
+      transitionState,
+      () => config.value.autoFocus,
+      () => config.value.disableEnforceFocus,
+      () => config.value.disableRestoreFocus,
+    ],
+    () => {
+      void nextTick(() => {
+        syncFocusTrap();
+      });
+    },
+  );
+
+  function syncZIndex() {
+    const snapshot = getLayerStackEntry(layerStackId.value);
+
+    if (snapshot) {
+      stackZIndex.value = snapshot.zIndex;
+    }
+  }
+
+  watch(
+    active,
+    (isActive) => {
+      if (isActive) {
+        if (stackOrder === null) {
+          stackOrder = acquireLayerStackOrder();
+        }
+
+        stackHandle = pushLayerStack({
+          trapsFocus: true,
+          order: stackOrder,
+          id: options.stackId,
+          onEscape: handleEscape,
+          container: rootRef.value ?? undefined,
+          lockScroll: config.value.disableScrollLock !== true,
+        });
+
+        layerStackId.value = stackHandle.id;
+        stackZIndex.value = stackHandle.zIndex;
+        syncZIndex();
+        unsubscribeLayerStack = subscribeLayerStack(syncZIndex);
+
+        return;
+      }
+
+      unsubscribeLayerStack?.();
+      unsubscribeLayerStack = null;
+      stackHandle?.release();
+      stackHandle = null;
+      layerStackId.value = "";
+      stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
+
+      if (!mounted.value) {
+        stackOrder = null;
+      }
+    },
+    { immediate: true },
+  );
+
+  // Updates the open layer: pushing it again would give it a new id and
+  // drop the layers nested in it.
+  watch(
+    () => config.value.disableScrollLock,
+    (disableScrollLock) => {
+      stackHandle?.setLockScroll(disableScrollLock !== true);
+    },
+  );
+
+  onBeforeUnmount(() => {
+    clearLeaveFallback();
+    cancelEnterPaint();
+    unsubscribeLayerStack?.();
+    unsubscribeLayerStack = null;
+    releaseFocusTrap();
+    stackHandle?.release();
+    stackHandle = null;
+    stackOrder = null;
+  });
+
+  return {
+    mounted,
+    setRootRef,
+    setPanelRef,
+    stackZIndex,
+    layerStackId,
+    transitionState,
+    handleOverlayClick,
+    handleWrapperClick,
+    isHiddenWhileMounted,
+    handleShellTransitionEnd,
+  };
+}
