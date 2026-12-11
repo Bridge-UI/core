@@ -1,7 +1,8 @@
 /**
- * Layout classes for NumberField increment and decrement controls.
+ * Layout classes for StepperField (and NumberField) increment and decrement
+ * controls.
  */
-export interface NumberFieldControlVariantItem {
+export interface StepperFieldControlVariantItem {
   /**
    * Classes for each stepper button.
    */
@@ -19,29 +20,29 @@ export interface NumberFieldControlVariantItem {
 }
 
 /**
- * Placement of NumberField increment and decrement controls.
+ * Placement of StepperField (and NumberField) increment and decrement controls.
  */
-export interface NumberFieldControlVariant {
+export interface StepperFieldControlVariant {
   /**
    * Decrement and increment in a row at the end of the field.
    */
-  "inline": NumberFieldControlVariantItem;
+  "inline": StepperFieldControlVariantItem;
 
   /**
    * Decrement at the start of the field and increment at the end.
    */
-  "split": NumberFieldControlVariantItem;
+  "split": StepperFieldControlVariantItem;
 
   /**
    * Increment stacked above decrement at the end of the field.
    */
-  "stacked": NumberFieldControlVariantItem;
+  "stacked": StepperFieldControlVariantItem;
 }
 
 /**
- * Default layout classes for NumberField stepper controls.
+ * Default layout classes for StepperField (and NumberField) stepper controls.
  */
-export const controlVariantProps: NumberFieldControlVariant = {
+export const controlVariantProps: StepperFieldControlVariant = {
   "stacked": {
     "startGroup": "",
     "button":

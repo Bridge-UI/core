@@ -4,10 +4,10 @@ import { computed, mergeProps, useAttrs } from "vue";
 
 // ** Core Imports
 import {
-  getNumberFieldStepper,
-  resolveNumberFieldStepperIconSize,
+  getStepperFieldControls,
+  resolveStepperFieldIconSize,
 } from "@bridge-ui/core/Domain";
-import { numberFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
+import { stepperFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
   mergeBridgeUILayeredClasses,
@@ -80,7 +80,7 @@ export function useStepperField(props: StepperFieldOwnProps) {
   });
 
   const stepper = computed(() => {
-    return getNumberFieldStepper(controlVariant.value);
+    return getStepperFieldControls(controlVariant.value);
   });
 
   const controlVariantItem = computed(() => {
@@ -126,7 +126,7 @@ export function useStepperField(props: StepperFieldOwnProps) {
   );
 
   const stepperIconSize = computed(() => {
-    return resolveNumberFieldStepperIconSize(
+    return resolveStepperFieldIconSize(
       formField.merged.value.size,
       controlVariant.value,
     );

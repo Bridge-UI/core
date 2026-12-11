@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 
 // ** Local Imports
-import { controlVariantProps } from "@/Tokens/NumberField/ControlVariant";
+import { controlVariantProps } from "@/Tokens/StepperField/ControlVariant";
 
 describe("controlVariantProps", () => {
   test("it should expose inline, split, and stacked layouts", () => {

@@ -2,7 +2,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes } from "react";
 
 // ** Core Imports
-import type { NumberFieldControlVariant } from "@bridge-ui/core/Tokens";
+import type { StepperFieldControlVariant } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
@@ -93,7 +93,7 @@ export interface StepperFieldOwnProps extends Omit<
    * @default "stacked"
    */
   controlVariant?: MergeProps<
-    NumberFieldControlVariant,
+    StepperFieldControlVariant,
     StepperFieldControlVariantOverrides
   >;
 

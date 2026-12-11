@@ -5,10 +5,10 @@ import { useCallback, useMemo } from "react";
 
 // ** Core Imports
 import {
-  getNumberFieldStepper,
-  resolveNumberFieldStepperIconSize,
+  getStepperFieldControls,
+  resolveStepperFieldIconSize,
 } from "@bridge-ui/core/Domain";
-import { numberFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
+import { stepperFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
   mergeBridgeUILayeredClasses,
@@ -99,7 +99,7 @@ export function useStepperField(props: StepperFieldProps) {
     );
   });
 
-  const stepper = getNumberFieldStepper(controlVariant);
+  const stepper = getStepperFieldControls(controlVariant);
 
   const steppersLocked = derived(() => {
     return Boolean(props.disabled || props.readonly);
@@ -162,7 +162,7 @@ export function useStepperField(props: StepperFieldProps) {
     },
   );
 
-  const stepperIconSize = resolveNumberFieldStepperIconSize(
+  const stepperIconSize = resolveStepperFieldIconSize(
     formField.merged.size,
     controlVariant,
   );

@@ -156,10 +156,6 @@ import type {
   ModalTransitionLayer,
 } from "@/Tokens/Modal";
 import type {
-  NumberFieldControlVariant,
-  NumberFieldControlVariantItem,
-} from "@/Tokens/NumberField";
-import type {
   OtpFieldColor,
   OtpFieldColorItem,
   OtpFieldRounded,
@@ -240,6 +236,10 @@ import type {
   StepperSize,
   StepperSizeItem,
 } from "@/Tokens/Stepper";
+import type {
+  StepperFieldControlVariant,
+  StepperFieldControlVariantItem,
+} from "@/Tokens/StepperField";
 import type {
   SwitchColor,
   SwitchColorItem,
@@ -1314,7 +1314,7 @@ export interface NumberFieldConfigBase {
   classes: object;
   defaultProps: Partial<{
     color: keyof FormFieldColor;
-    controlVariant: keyof NumberFieldControlVariant;
+    controlVariant: keyof StepperFieldControlVariant;
     hideErrorMessage: boolean;
     rounded: keyof FormFieldRounded;
     showDescriptionOnError: boolean;
@@ -1323,7 +1323,7 @@ export interface NumberFieldConfigBase {
     variant: keyof FormFieldVariant;
   }>;
   tokens: Partial<{
-    controlVariant: Record<string, NumberFieldControlVariantItem>;
+    controlVariant: Record<string, StepperFieldControlVariantItem>;
   }>;
 }
 
@@ -1633,7 +1633,7 @@ export interface StepperFieldConfigBase {
   classes: object;
   defaultProps: Partial<{
     color: keyof FormFieldColor;
-    controlVariant: keyof NumberFieldControlVariant;
+    controlVariant: keyof StepperFieldControlVariant;
     hideErrorMessage: boolean;
     rounded: keyof FormFieldRounded;
     showDescriptionOnError: boolean;
@@ -1642,7 +1642,7 @@ export interface StepperFieldConfigBase {
     variant: keyof FormFieldVariant;
   }>;
   tokens: Partial<{
-    controlVariant: Record<string, NumberFieldControlVariantItem>;
+    controlVariant: Record<string, StepperFieldControlVariantItem>;
   }>;
 }
 
