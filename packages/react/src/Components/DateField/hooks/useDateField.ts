@@ -1,40 +1,23 @@
 // ** External Imports
-import { get, isArray, isNil, omit } from "es-toolkit/compat";
-import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent } from "react";
-import { useCallback, useRef, useState } from "react";
+import { isArray, isNil } from "es-toolkit/compat";
 
 // ** Core Imports
 import {
   formatDatePickerModel,
   resolveDatePickerMode,
-  resolveFieldOverlay,
-  resolveFieldPickerClassName,
   toDateFormValues,
   type DatePickerModel,
 } from "@bridge-ui/core/Domain";
-import { listboxColorProps } from "@bridge-ui/core/Tokens";
-import { cn, splitComponentProps } from "@bridge-ui/core/Utils";
+import { splitComponentProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useDateAdapter } from "@/Adapters/Date";
 import type {
-  DateFieldCustomProps,
   DateFieldOwnProps,
   DateFieldProps,
 } from "@/Components/DateField/dateField.types";
-import type { FormFieldOwnProps } from "@/Components/FormField/formField.types";
-import {
-  formFieldBridgeKeys,
-  useFormField,
-} from "@/Components/FormField/hooks/useFormField";
-import {
-  derived,
-  mergePartBind,
-  resolveFieldAdornmentIconSize,
-  useBreakpoint,
-  useFieldShowFooter,
-  usePickerFill,
-} from "@/Utils";
+import { usePickerField } from "@/Components/FormField/hooks/usePickerField";
+import { derived } from "@/Utils";
 
 const dateFieldBridgeKeys = [
   "fill",
@@ -77,8 +60,6 @@ function hasDateFieldValue(value: DatePickerModel): boolean {
 
 export function useDateField(props: DateFieldProps) {
   const adapter = useDateAdapter();
-  const breakpoint = useBreakpoint();
-  const containerRef = useRef<null | HTMLElement>(null);
 
   const {
     slots,
@@ -95,12 +76,6 @@ export function useDateField(props: DateFieldProps) {
 
   const { day: daySlot, footer: footerSlot, ...formFieldSlots } = slots ?? {};
 
-  const openRef = useRef(false);
-  const [open, setOpen] = useState(false);
-  const [uncontrolledValue, setUncontrolledValue] = useState<DatePickerModel>(
-    () => defaultValue ?? null,
-  );
-
   const { inheritedAttrs, componentProps: dateOnly } = splitComponentProps<
     DateFieldProps,
     typeof dateFieldBridgeKeys
@@ -109,20 +84,12 @@ export function useDateField(props: DateFieldProps) {
     props: propsForSplit as DateFieldProps,
   });
 
-  const isControlled = derived(() => {
-    return valueProp !== undefined;
-  });
-
-  const modelValue = derived((): DatePickerModel => {
-    if (isControlled) {
-      return valueProp ?? null;
-    }
-
-    return uncontrolledValue;
-  });
-
   const timeZone = derived((): string | undefined => {
     return dateOnly.timeZone;
+  });
+
+  const granularity = derived(() => {
+    return dateOnly.granularity ?? "day";
   });
 
   const mode = derived(() => {
@@ -132,191 +99,47 @@ export function useDateField(props: DateFieldProps) {
     });
   });
 
-  const resolvedOverlay = derived(() => {
-    return resolveFieldOverlay(dateOnly.overlay, breakpoint.mobile);
-  });
-
-  const showFooter = useFieldShowFooter({
-    chrome: "FormField",
-    overlay: resolvedOverlay,
-    componentName: "DateField",
-    showFooter: dateOnly.showFooter,
-  });
-
-  const clearable = derived(() => {
-    return dateOnly.clearable === true;
-  });
-
-  const hasValue = derived(() => {
-    return hasDateFieldValue(modelValue);
-  });
-
-  const fill = usePickerFill({
+  const field = usePickerField<Exclude<DatePickerModel, null>>({
+    onOpen,
+    onClear,
+    onClose,
+    onChange,
+    defaultValue,
+    inheritedAttrs,
+    value: valueProp,
+    endIcon: "calendar",
     fill: dateOnly.fill,
-    chrome: "FormField",
-    overlay: resolvedOverlay,
+    slots: formFieldSlots,
+    disabled: props.disabled,
+    readonly: props.readonly,
+    classes: dateOnly.classes,
+    overlay: dateOnly.overlay,
     componentName: "DateField",
-  });
-
-  const pickerClassName = derived(() => {
-    return resolveFieldPickerClassName(fill, resolvedOverlay);
-  });
-
-  const handleContainerRef = useCallback((element: null | HTMLElement) => {
-    containerRef.current = element;
-  }, []);
-
-  const locked = derived(() => {
-    return Boolean(props.disabled || props.readonly);
-  });
-
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (next && locked) {
-        return;
-      }
-
-      if (openRef.current === next) {
-        return;
-      }
-
-      openRef.current = next;
-      setOpen(next);
-
-      if (next) {
-        onOpen?.();
-      } else {
-        onClose?.();
-      }
+    editable: dateOnly.editable,
+    hasValue: hasDateFieldValue,
+    clearable: dateOnly.clearable,
+    ownCustomProps: ["datePicker"],
+    showFooter: dateOnly.showFooter,
+    customProps: dateOnly.customProps,
+    formValues: (value) => {
+      return toDateFormValues(adapter, value, { timeZone, granularity });
     },
-    [locked, onOpen, onClose],
-  );
-
-  const inherited = derived(() => {
-    return omit(inheritedAttrs, ["onOpen", "onClear", "onClose", "onChange"]);
+    displayText: (value) => {
+      return formatDatePickerModel(value, adapter, timeZone, granularity);
+    },
   });
-
-  const { inheritedAttrs: formFieldAttrs, componentProps: formFieldCustom } =
-    splitComponentProps<
-      Omit<FormFieldOwnProps, "field">,
-      typeof formFieldBridgeKeys
-    >({
-      bridgeKeys: formFieldBridgeKeys,
-      props: inherited as Omit<FormFieldOwnProps, "field">,
-    });
-
-  const {
-    menu: _menu,
-    clearIcon: _clearIcon,
-    datePicker: _datePicker,
-    ...formFieldOnlyCustom
-  } = (dateOnly.customProps ?? {}) as DateFieldCustomProps;
-
-  const formField = useFormField(
-    {
-      ...formFieldAttrs,
-      ...formFieldCustom,
-      slots: formFieldSlots,
-      classes: dateOnly.classes,
-      endIcon: formFieldCustom.endIcon ?? (slots?.end ? undefined : "calendar"),
-      customProps: {
-        ...formFieldOnlyCustom,
-        container: mergePartBind(
-          formFieldOnlyCustom.container,
-          {},
-          {
-            ref: handleContainerRef,
-            className: cn({
-              "cursor-pointer": !props.disabled && !props.readonly,
-            }),
-            onClick: (event: MouseEvent<HTMLElement>) => {
-              if (props.disabled || props.readonly) {
-                return;
-              }
-
-              if ((event.target as HTMLElement).closest("[data-field-clear]")) {
-                return;
-              }
-
-              handleOpenChange(true);
-            },
-          },
-        ),
-      },
-    },
-    {
-      size: "md",
-      rounded: "md",
-      color: "primary",
-      variant: "outline",
-      showErrorIcon: true,
-    },
-    {
-      componentName: "DateField",
-      formValues: () => {
-        return toDateFormValues(adapter, modelValue, {
-          timeZone,
-          granularity: dateOnly.granularity ?? "day",
-        });
-      },
-    },
-  );
-
-  const showClearIcon = derived(() => {
-    return hasValue && clearable && !props.readonly && !formField.isDisabled;
-  });
-
-  const displayText = derived(() => {
-    return formatDatePickerModel(
-      modelValue,
-      adapter,
-      timeZone,
-      dateOnly.granularity ?? "day",
-    );
-  });
-
-  const commitValue = useCallback(
-    (next: DatePickerModel) => {
-      if (!isControlled) {
-        setUncontrolledValue(next);
-      }
-
-      onChange?.(next);
-    },
-    [isControlled, onChange],
-  );
-
-  const clearValue = useCallback(
-    (event?: { preventDefault: () => void; stopPropagation: () => void }) => {
-      event?.preventDefault();
-      event?.stopPropagation();
-
-      if (props.disabled || props.readonly) {
-        return;
-      }
-
-      commitValue(null);
-      onClear?.();
-      handleOpenChange(false);
-    },
-    [onClear, commitValue, handleOpenChange, props.disabled, props.readonly],
-  );
-
-  const handleClearPointer = useCallback((event: MouseEvent) => {
-    event.preventDefault();
-  }, []);
 
   const handlePickerChange = (next: DatePickerModel) => {
-    commitValue(next);
+    field.commitValue(next);
 
-    if (showFooter) {
+    if (field.showFooter) {
       onApply?.();
 
       return;
     }
 
     if (mode === "single") {
-      handleOpenChange(false);
+      field.handleOpenChange(false);
     }
   };
 
@@ -324,100 +147,30 @@ export function useDateField(props: DateFieldProps) {
     onCancel?.();
   };
 
-  const inputBind = derived(() => {
-    return mergePartBind(
-      {
-        value: displayText,
-        readOnly: dateOnly.editable ? formField.inputBind.readOnly : true,
-        onChange: (event: ChangeEvent<HTMLInputElement>) => {
-          formField.inputBind.onChange?.(event as never);
-        },
-        onFocus: (event: FocusEvent<HTMLInputElement>) => {
-          formField.inputBind.onFocus?.(event as never);
-          handleOpenChange(true);
-        },
-        onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-          formField.inputBind.onKeyDown?.(event as never);
-
-          if (event.key === "Escape") {
-            // Closing the picker handles the key: an overlay this field sits
-            // in (Popover, Menu, Modal) must not close with it.
-            if (open) {
-              event.preventDefault();
-            }
-
-            handleOpenChange(false);
-          }
-        },
-      },
-      undefined,
-      formField.inputBind,
-    );
-  });
-
-  const clearIconSize = resolveFieldAdornmentIconSize(formField.merged.size);
-
-  const clearTone = derived(() => {
-    return (
-      get(listboxColorProps, [formField.merged.color ?? "primary", "clear"]) ??
-      "text-dark-400 hover:text-dark-600 dark:text-dark-500 dark:hover:text-dark-300"
-    );
-  });
-
-  const clearBind = derived(() => {
-    return mergePartBind(
-      {},
-      {},
-      {
-        tabIndex: 0,
-        role: "button",
-        "data-field-clear": true,
-        onMouseDown: handleClearPointer,
-        className: cn({
-          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150": true,
-          [clearTone]: true,
-          [dateOnly.classes?.clear ?? ""]: true,
-        }),
-      },
-    );
-  });
-
-  const overlayCustomProps = derived(() => {
-    return {
-      modal: dateOnly.customProps?.modal,
-      drawer: dateOnly.customProps?.drawer,
-      menu: {
-        anchorEl: containerRef,
-        placement: "bottom-start" as const,
-        ...dateOnly.customProps?.menu,
-      },
-    };
-  });
-
   return {
-    open,
     mode,
-    fill,
     daySlot,
-    hasValue,
     dateOnly,
-    formField,
-    inputBind,
-    clearable,
-    clearBind,
     footerSlot,
-    clearValue,
-    modelValue,
-    showFooter,
-    containerRef,
-    clearIconSize,
-    showClearIcon,
-    pickerClassName,
-    handleOpenChange,
+    open: field.open,
+    fill: field.fill,
     handlePickerChange,
     handlePickerCancel,
-    overlayCustomProps,
+    hasValue: field.hasValue,
     overlay: dateOnly.overlay,
+    formField: field.formField,
+    inputBind: field.inputBind,
+    clearable: field.clearable,
+    clearBind: field.clearBind,
+    clearValue: field.clearValue,
+    modelValue: field.modelValue,
+    showFooter: field.showFooter,
+    containerRef: field.containerRef,
+    clearIconSize: field.clearIconSize,
+    showClearIcon: field.showClearIcon,
+    pickerClassName: field.pickerClassName,
+    handleOpenChange: field.handleOpenChange,
+    overlayCustomProps: field.overlayCustomProps,
     datePickerCustomProps: dateOnly.customProps?.datePicker,
   };
 }
