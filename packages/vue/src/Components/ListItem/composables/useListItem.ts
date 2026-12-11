@@ -431,10 +431,11 @@ export function useListItem<T extends LinkAsTag = "a">(
       customProps.value?.primary,
       {},
       cn({
-        "block truncate leading-normal font-medium": true,
+        "block truncate font-medium": true,
         [sizeClasses.value.primary]: !isListboxOption.value,
         [listboxContext.value?.sizeClasses?.primary ?? ""]:
           isListboxOption.value,
+        "leading-normal": true,
         [get(mergedClasses.value, "primary") ?? ""]: true,
       }),
     );
@@ -445,10 +446,11 @@ export function useListItem<T extends LinkAsTag = "a">(
       customProps.value?.secondary,
       {},
       cn({
-        "mt-0.5 block truncate leading-normal text-dark-500 dark:text-dark-400": true,
+        "mt-0.5 block truncate text-dark-500 dark:text-dark-400": true,
         [sizeClasses.value.secondary]: !isListboxOption.value,
         [listboxContext.value?.sizeClasses?.secondary ?? ""]:
           isListboxOption.value,
+        "leading-normal": true,
         [get(mergedClasses.value, "secondary") ?? ""]: true,
       }),
     );

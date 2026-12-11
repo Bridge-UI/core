@@ -84,10 +84,11 @@ export function useLabel(props: LabelOwnProps, libDefaults: LabelLibDefaults) {
       {},
       split.value.inheritedAttrs,
       cn({
-        "inline-flex items-center gap-x-0.5 font-medium leading-none": true,
+        "inline-flex items-center gap-x-0.5 font-medium": true,
         "text-dark-700 dark:text-dark-300": !merged.value.error,
         "text-error-600 dark:text-error-400": merged.value.error,
         [sizeClass.value ?? ""]: true,
+        "leading-none": true,
         [mergedClasses.value.root ?? ""]: true,
       }),
     );
