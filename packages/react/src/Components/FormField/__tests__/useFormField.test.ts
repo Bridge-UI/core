@@ -108,6 +108,41 @@ test("it should split the notched label background when disabled", () => {
   );
 });
 
+test("it should keep the input transparent while the browser autofills it", () => {
+  const { result } = renderUseFormField();
+
+  expect(result.current.inputBind.className).toContain(
+    "autofill:[transition:background-color_9999s,color_9999s]",
+  );
+});
+
+test("it should paint the autofill background on the container", () => {
+  const { result } = renderUseFormField();
+
+  expect(result.current.containerBind.className).toContain(
+    "has-[:autofill]:bg-primary-50",
+  );
+});
+
+test("it should skip the autofill background while invalid", () => {
+  const { result } = renderUseFormField({ error: true });
+
+  expect(result.current.containerBind.className).not.toContain(
+    "has-[:autofill]:bg-primary-50",
+  );
+});
+
+test("it should split the notched label background while autofilled", () => {
+  const { result } = renderUseFormField({ variant: "notched" });
+
+  expect(result.current.fieldLabelProps.classes?.root).toContain(
+    "group-has-[:autofill]/field:to-primary-50",
+  );
+  expect(result.current.fieldCornerProps.classes?.root).toContain(
+    "group-has-[:autofill]/field:to-primary-50",
+  );
+});
+
 test("it should be invalidated when error prop is true", () => {
   const { result } = renderUseFormField({ error: true });
 
