@@ -1,36 +1,15 @@
 // ** External Imports
-import { get, isNil } from "es-toolkit/compat";
+import { get } from "es-toolkit/compat";
 import type { FormEvent, KeyboardEvent, MouseEvent, RefObject } from "react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 // ** Core Imports
 import {
   commitFreeSoloValue,
-  createSelectAsyncSearch,
-  filterListboxEntries,
-  findSelectedListboxOptionIndex,
-  flattenListboxOptions,
-  handleSelectTriggerKeyDown,
-  mergeListboxOptionsByValue,
-  normalizeListboxEntries,
-  normalizeSelectOptions,
   resolveFieldOverlay,
-  resolveSelectAsyncDebounce,
-  resolveSelectAsyncOptions,
-  selectValuesEqual,
-  type ListboxEntry,
-  type SelectAsyncSearch,
 } from "@bridge-ui/core/Domain";
 import { listboxColorProps as colorProps } from "@bridge-ui/core/Tokens";
 import {
-  adjustAutosizeTextareaHeight,
   cn,
   getColorToken,
   mergeBridgeUILayeredClasses,
@@ -44,7 +23,6 @@ import type {
   AutocompleteCustomProps,
   AutocompleteOwnProps,
   AutocompleteProps,
-  SelectOption,
   SelectValue,
 } from "@/Components/Autocomplete/autocomplete.types";
 import type { FormFieldOwnProps } from "@/Components/FormField/formField.types";
@@ -52,8 +30,7 @@ import {
   formFieldBridgeKeys,
   useFormField,
 } from "@/Components/FormField/hooks/useFormField";
-import { collectComposedListboxOptions } from "@/Components/Listbox/collectComposedListboxOptions";
-import { useListboxNavigation } from "@/Components/Listbox/hooks/useListboxNavigation";
+import { useListboxBase } from "@/Components/Select/hooks/useListboxBase";
 import {
   derived,
   hasNamedSlot,
@@ -97,7 +74,6 @@ export function useAutocomplete(
   props: AutocompleteProps,
   triggerRef: RefObject<null | HTMLInputElement | HTMLTextAreaElement>,
 ) {
-  const listboxId = useId();
   const resolveMessage = useResolveMessage();
 
   const {
@@ -117,21 +93,8 @@ export function useAutocomplete(
   } = props;
 
   const breakpoint = useBreakpoint();
-  const [open, setOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+
   const containerRef = useRef<null | HTMLElement>(null);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [draftValues, setDraftValues] = useState<SelectValue[]>([]);
-
-  const [asyncLoading, setAsyncLoading] = useState(false);
-  const asyncSearchRef = useRef<null | SelectAsyncSearch>(null);
-  const [asyncOptions, setAsyncOptions] = useState<SelectOption[]>([]);
-  const [resolvedSelected, setResolvedSelected] = useState<SelectOption[]>([]);
-  const [uncontrolledValue, setUncontrolledValue] =
-    useState<AutocompleteProps["value"]>(defaultValue);
-
-  const isControlled = valueProp !== undefined;
-  const modelValue = isControlled ? valueProp : uncontrolledValue;
 
   const { inheritedAttrs, componentProps: autocompleteMerged } =
     splitComponentProps<AutocompleteOwnProps, typeof autocompleteBridgeKeys>({
@@ -155,125 +118,6 @@ export function useAutocomplete(
 
   const multiple = Boolean(autocompleteMerged.multiple);
 
-  const optionKeys = useMemo(() => {
-    return {
-      optionLabel: autocompleteMerged.optionLabel ?? "label",
-      optionValue: autocompleteMerged.optionValue ?? "value",
-      optionDescription: autocompleteMerged.optionDescription ?? "description",
-    };
-  }, [
-    autocompleteMerged.optionLabel,
-    autocompleteMerged.optionValue,
-    autocompleteMerged.optionDescription,
-  ]);
-
-  const staticEntries = useMemo(() => {
-    return normalizeListboxEntries(autocompleteMerged.options, optionKeys);
-  }, [optionKeys, autocompleteMerged.options]);
-
-  const staticOptions = useMemo(() => {
-    return flattenListboxOptions(staticEntries);
-  }, [staticEntries]);
-
-  const [registeredOptions, setRegisteredOptions] = useState<SelectOption[]>(
-    [],
-  );
-
-  const handleRegisteredOptionsChange = useCallback(
-    (options: SelectOption[]) => {
-      if (options.length === 0) {
-        return;
-      }
-
-      setRegisteredOptions((current) => {
-        if (
-          current.length === options.length &&
-          current.every((option, index) => {
-            const next = options[index];
-
-            return (
-              option.label === next?.label &&
-              option.description === next?.description &&
-              String(option.value) === String(next?.value) &&
-              Boolean(option.disabled) === Boolean(next?.disabled)
-            );
-          })
-        ) {
-          return current;
-        }
-
-        return options;
-      });
-    },
-    [],
-  );
-
-  const hasComposedChildren = !isNil(autocompleteMerged.children);
-
-  const composedOptionsFromChildren = useMemo(() => {
-    return collectComposedListboxOptions(autocompleteMerged.children);
-  }, [autocompleteMerged.children]);
-
-  const resolvedEntries = useMemo((): ListboxEntry[] => {
-    if (hasComposedChildren) {
-      return [];
-    }
-
-    if (asyncOptions.length > 0) {
-      const asyncEntries = normalizeListboxEntries(asyncOptions, optionKeys);
-
-      if (autocompleteMerged.flipOptions) {
-        return [...asyncEntries].reverse();
-      }
-
-      return asyncEntries;
-    }
-
-    if (autocompleteMerged.flipOptions) {
-      return [...staticEntries].reverse().map((entry) => {
-        if (entry.type === "section") {
-          return { ...entry, options: [...entry.options].reverse() };
-        }
-
-        return entry;
-      });
-    }
-
-    return staticEntries;
-  }, [
-    optionKeys,
-    asyncOptions,
-    staticEntries,
-    hasComposedChildren,
-    autocompleteMerged.flipOptions,
-  ]);
-
-  const resolvedOptions = useMemo(() => {
-    if (hasComposedChildren) {
-      return mergeListboxOptionsByValue(
-        registeredOptions,
-        composedOptionsFromChildren,
-      );
-    }
-
-    return flattenListboxOptions(resolvedEntries);
-  }, [
-    resolvedEntries,
-    registeredOptions,
-    hasComposedChildren,
-    composedOptionsFromChildren,
-  ]);
-
-  const selectedValues = useMemo((): SelectValue[] => {
-    const value = modelValue;
-
-    if (multiple) {
-      return Array.isArray(value) ? value : [];
-    }
-
-    return !isNil(value) && value !== "" ? [value as SelectValue] : [];
-  }, [multiple, modelValue]);
-
   const resolvedOverlay = derived(() => {
     return resolveFieldOverlay(autocompleteMerged.overlay, breakpoint.mobile);
   });
@@ -285,555 +129,78 @@ export function useAutocomplete(
     showFooter: autocompleteMerged.showFooter,
   });
 
-  const activeValues = derived(() => {
-    return showFooter ? draftValues : selectedValues;
-  });
+  const resolveFreeText = useCallback(
+    (query: string, selectedValues: SelectValue[], isMultiple: boolean) => {
+      if (autocompleteMerged.freeSolo === false) {
+        return null;
+      }
 
-  const selectedOptions = useMemo(() => {
-    const map = new Map<SelectValue, SelectOption>();
+      return commitFreeSoloValue(query, selectedValues, isMultiple);
+    },
+    [autocompleteMerged.freeSolo],
+  );
 
-    for (const option of [...resolvedOptions, ...resolvedSelected]) {
-      map.set(option.value, option);
-    }
-
-    return selectedValues.map((value) => {
-      return (
-        map.get(value) ?? {
-          value,
-          label: String(value),
-        }
-      );
-    });
-  }, [selectedValues, resolvedOptions, resolvedSelected]);
-
-  const hasValue = derived(() => {
-    return selectedValues.length > 0;
+  const {
+    open,
+    hasValue,
+    openMenu,
+    closeMenu,
+    listboxId,
+    isLoading,
+    navigation,
+    clearValue,
+    isSelected,
+    removeChip,
+    handleApply,
+    adjustHeight,
+    displayValue,
+    handleCancel,
+    selectOption,
+    isSearchActive,
+    visibleEntries,
+    visibleOptions,
+    selectedValues,
+    isSearchEnabled,
+    selectedOptions,
+    triggerReadonly,
+    handleOpenChange,
+    highlightedIndex,
+    handleTriggerInput,
+    handleTriggerKeyDown,
+    handleRegisteredOptionsChange,
+  } = useListboxBase({
+    onOpen,
+    onApply,
+    onClear,
+    onClose,
+    multiple,
+    onCancel,
+    onChange,
+    onSearch,
+    triggerRef,
+    onDeselect,
+    showFooter,
+    defaultValue,
+    resolveFreeText,
+    value: valueProp,
+    disabled: props.disabled,
+    readonly: props.readonly,
+    onSelect: onSelectCallback,
+    loading: autocompleteMerged.loading,
+    options: autocompleteMerged.options,
+    children: autocompleteMerged.children,
+    asyncData: autocompleteMerged.asyncData,
+    flipOptions: autocompleteMerged.flipOptions,
+    optionLabel: autocompleteMerged.optionLabel,
+    optionValue: autocompleteMerged.optionValue,
+    searchable: autocompleteMerged.searchable ?? true,
+    minItemsForSearch: autocompleteMerged.minItemsForSearch,
+    optionDescription: autocompleteMerged.optionDescription,
   });
 
   const clearable = derived(() => {
     return autocompleteMerged.clearable === true;
   });
-
-  const isAsync = derived(() => {
-    return Boolean(autocompleteMerged.asyncData);
-  });
-
-  const isSearchEnabled = derived(() => {
-    return (
-      isAsync ||
-      (autocompleteMerged.searchable ?? true) ||
-      staticOptions.length >= (autocompleteMerged.minItemsForSearch ?? 11)
-    );
-  });
-
-  const isSearchActive = derived(() => {
-    return open && isSearchEnabled;
-  });
-
-  const isLoading = derived(() => {
-    return Boolean(autocompleteMerged.loading) || asyncLoading;
-  });
-
-  const visibleEntries = useMemo(() => {
-    if (hasComposedChildren) {
-      return [];
-    }
-
-    if (!isSearchActive || !searchQuery.trim()) {
-      return resolvedEntries;
-    }
-
-    const query = searchQuery.trim().toLowerCase();
-
-    return filterListboxEntries(resolvedEntries, (option) => {
-      return option.label.toLowerCase().includes(query);
-    });
-  }, [searchQuery, isSearchActive, resolvedEntries, hasComposedChildren]);
-
-  const visibleOptions = useMemo(() => {
-    if (hasComposedChildren) {
-      return registeredOptions;
-    }
-
-    return flattenListboxOptions(visibleEntries);
-  }, [visibleEntries, registeredOptions, hasComposedChildren]);
-
-  const navigation = useListboxNavigation(
-    visibleOptions,
-    highlightedIndex,
-    setHighlightedIndex,
-    listboxId,
-  );
-
-  const triggerReadonly = derived(() => {
-    return props.readonly || props.disabled ? true : !isSearchActive;
-  });
-
-  const displayValue = useMemo(() => {
-    if (isSearchActive) {
-      return searchQuery;
-    }
-
-    if (multiple) {
-      return searchQuery;
-    }
-
-    return selectedOptions[0]?.label ?? "";
-  }, [multiple, searchQuery, isSearchActive, selectedOptions]);
-
-  const setModel = useCallback(
-    (next: AutocompleteProps["value"]) => {
-      if (!isControlled) {
-        setUncontrolledValue(next);
-      }
-    },
-    [isControlled],
-  );
-
-  const emitChange = useCallback(
-    (next: AutocompleteProps["value"]) => {
-      if (multiple) {
-        const value = Array.isArray(next) ? next : [];
-        onChange?.(value);
-
-        return;
-      }
-
-      const value = (next ?? "") as SelectValue;
-      onChange?.(value);
-    },
-    [multiple, onChange],
-  );
-
-  const isSelected = useCallback(
-    (value: SelectValue) => {
-      return activeValues.some((item) => selectValuesEqual(item, value));
-    },
-    [activeValues],
-  );
-
-  const adjustHeight = useCallback(
-    (element: null | HTMLTextAreaElement) => {
-      if (!element || !multiple) {
-        return;
-      }
-
-      adjustAutosizeTextareaHeight(element);
-    },
-    [multiple],
-  );
-
-  const fetchAsyncOptions = useCallback(
-    async (query: string) => {
-      const asyncData = autocompleteMerged.asyncData;
-
-      if (!asyncData) {
-        return;
-      }
-
-      setAsyncLoading(true);
-
-      try {
-        const { options, resolvedSelected: resolved } =
-          await resolveSelectAsyncOptions(
-            asyncData,
-            query,
-            selectedValues,
-            (items) => normalizeSelectOptions(items, optionKeys),
-          );
-
-        if (resolved.length > 0) {
-          setResolvedSelected(resolved);
-        }
-
-        setAsyncOptions(options);
-      } finally {
-        setAsyncLoading(false);
-      }
-    },
-    [optionKeys, selectedValues, autocompleteMerged.asyncData],
-  );
-
-  const closeMenu = useCallback(
-    (options?: { commitFreeSolo?: boolean }) => {
-      asyncSearchRef.current?.cancel();
-
-      if (
-        open &&
-        options?.commitFreeSolo &&
-        autocompleteMerged.freeSolo !== false
-      ) {
-        const next = commitFreeSoloValue(searchQuery, selectedValues, multiple);
-
-        if (next != null) {
-          setModel(next);
-          emitChange(next);
-
-          if (multiple) {
-            requestAnimationFrame(() => {
-              adjustHeight(triggerRef.current as HTMLTextAreaElement);
-              triggerRef.current?.focus({ preventScroll: true });
-            });
-          }
-        }
-      }
-
-      setOpen((current) => {
-        if (!current) {
-          return current;
-        }
-
-        onClose?.();
-
-        return false;
-      });
-      setSearchQuery("");
-      setHighlightedIndex(-1);
-    },
-    [
-      open,
-      multiple,
-      onClose,
-      setModel,
-      emitChange,
-      searchQuery,
-      triggerRef,
-      adjustHeight,
-      selectedValues,
-      autocompleteMerged.freeSolo,
-    ],
-  );
-
-  const openMenu = useCallback(() => {
-    if (props.disabled || props.readonly || open) {
-      return;
-    }
-
-    setDraftValues(selectedValues);
-    setOpen(true);
-    setSearchQuery("");
-    setHighlightedIndex(
-      findSelectedListboxOptionIndex(resolvedOptions, (value) =>
-        selectedValues.some((item) => selectValuesEqual(item, value)),
-      ),
-    );
-    onOpen?.();
-
-    if (isAsync && autocompleteMerged.asyncData) {
-      asyncSearchRef.current?.searchImmediate("");
-    }
-  }, [
-    open,
-    onOpen,
-    isAsync,
-    props.disabled,
-    props.readonly,
-    selectedValues,
-    resolvedOptions,
-    autocompleteMerged.asyncData,
-  ]);
-
-  const selectOption = useCallback(
-    (option: SelectOption) => {
-      if (option.disabled) {
-        return;
-      }
-
-      if (showFooter) {
-        if (multiple) {
-          const current = [...draftValues];
-          const index = current.findIndex((value) =>
-            selectValuesEqual(value, option.value),
-          );
-
-          if (index >= 0) {
-            current.splice(index, 1);
-            onDeselect?.(option);
-          } else {
-            current.push(option.value);
-            onSelectCallback?.(option);
-          }
-
-          setDraftValues(current);
-          setSearchQuery("");
-          setHighlightedIndex(-1);
-
-          requestAnimationFrame(() => {
-            triggerRef.current?.focus({ preventScroll: true });
-          });
-
-          return;
-        }
-
-        setDraftValues([option.value]);
-        onSelectCallback?.(option);
-        setSearchQuery("");
-        setHighlightedIndex(-1);
-
-        return;
-      }
-
-      if (multiple) {
-        const current = [...selectedValues];
-        const index = current.findIndex((value) =>
-          selectValuesEqual(value, option.value),
-        );
-
-        if (index >= 0) {
-          current.splice(index, 1);
-          onDeselect?.(option);
-        } else {
-          current.push(option.value);
-          onSelectCallback?.(option);
-        }
-
-        setModel(current);
-        emitChange(current);
-        setSearchQuery("");
-        setHighlightedIndex(-1);
-
-        requestAnimationFrame(() => {
-          adjustHeight(triggerRef.current as HTMLTextAreaElement);
-          triggerRef.current?.focus({ preventScroll: true });
-        });
-
-        return;
-      }
-
-      setModel(option.value);
-      emitChange(option.value);
-      onSelectCallback?.(option);
-      closeMenu();
-    },
-    [
-      multiple,
-      setModel,
-      closeMenu,
-      emitChange,
-      onDeselect,
-      triggerRef,
-      showFooter,
-      draftValues,
-      adjustHeight,
-      selectedValues,
-      onSelectCallback,
-    ],
-  );
-
-  const handleApply = useCallback(() => {
-    if (multiple) {
-      setModel(draftValues);
-      emitChange(draftValues);
-    } else {
-      const next = draftValues[0] ?? null;
-      setModel(next);
-      emitChange(next);
-    }
-
-    closeMenu();
-
-    onApply?.();
-  }, [onApply, multiple, setModel, closeMenu, emitChange, draftValues]);
-
-  const handleCancel = useCallback(() => {
-    setDraftValues(selectedValues);
-
-    closeMenu();
-
-    onCancel?.();
-  }, [onCancel, closeMenu, selectedValues]);
-
-  const commitFreeSolo = useCallback(() => {
-    if (autocompleteMerged.freeSolo === false) {
-      return false;
-    }
-
-    const next = commitFreeSoloValue(searchQuery, selectedValues, multiple);
-
-    if (next == null) {
-      return false;
-    }
-
-    setModel(next);
-    emitChange(next);
-    setSearchQuery("");
-    setHighlightedIndex(-1);
-
-    if (multiple) {
-      requestAnimationFrame(() => {
-        adjustHeight(triggerRef.current as HTMLTextAreaElement);
-        triggerRef.current?.focus({ preventScroll: true });
-      });
-
-      return true;
-    }
-
-    closeMenu();
-
-    return true;
-  }, [
-    multiple,
-    setModel,
-    closeMenu,
-    emitChange,
-    searchQuery,
-    triggerRef,
-    adjustHeight,
-    selectedValues,
-    autocompleteMerged.freeSolo,
-  ]);
-
-  const clearValue = useCallback(
-    (event?: { preventDefault: () => void; stopPropagation: () => void }) => {
-      event?.preventDefault();
-      event?.stopPropagation();
-
-      if (props.disabled || props.readonly) {
-        return;
-      }
-
-      if (multiple) {
-        setModel([]);
-        emitChange([]);
-      } else {
-        setModel(null);
-        emitChange(null);
-      }
-
-      onClear?.();
-      closeMenu();
-    },
-    [
-      onClear,
-      multiple,
-      setModel,
-      closeMenu,
-      emitChange,
-      props.disabled,
-      props.readonly,
-    ],
-  );
-
-  const removeChip = useCallback(
-    (
-      option: SelectOption,
-      event: { preventDefault: () => void; stopPropagation: () => void },
-    ) => {
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (!multiple || props.disabled || props.readonly) {
-        return;
-      }
-
-      const current = selectedValues.filter(
-        (value) => !selectValuesEqual(value, option.value),
-      );
-
-      setModel(current);
-      emitChange(current);
-      onDeselect?.(option);
-
-      requestAnimationFrame(() => {
-        adjustHeight(triggerRef.current as HTMLTextAreaElement);
-      });
-    },
-    [
-      multiple,
-      setModel,
-      emitChange,
-      onDeselect,
-      triggerRef,
-      adjustHeight,
-      props.disabled,
-      props.readonly,
-      selectedValues,
-    ],
-  );
-
-  const selectHighlighted = useCallback(() => {
-    const option = navigation.getHighlightedOption();
-
-    if (option) {
-      selectOption(option);
-
-      return true;
-    }
-
-    return false;
-  }, [navigation, selectOption]);
-
-  const handleTriggerInput = useCallback(
-    (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const target = event.currentTarget;
-
-      setSearchQuery(target.value);
-      onSearch?.(target.value);
-
-      if (!open) {
-        openMenu();
-      }
-
-      navigation.resetHighlight();
-
-      if (isAsync) {
-        asyncSearchRef.current?.searchDebounced(target.value);
-      }
-    },
-    [open, isAsync, onSearch, openMenu, navigation],
-  );
-
-  const handleTriggerKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (props.disabled || props.readonly) {
-        return;
-      }
-
-      handleSelectTriggerKeyDown(
-        event,
-        {
-          open: open,
-          multiple: multiple,
-          searchQuery: searchQuery,
-          selectedCount: selectedOptions.length,
-        },
-        {
-          open: openMenu,
-          dismiss: () => closeMenu(),
-          moveHighlight: navigation.moveHighlight,
-          highlightLast: navigation.highlightLast,
-          highlightFirst: navigation.highlightFirst,
-          tabOut: () => closeMenu({ commitFreeSolo: true }),
-          commitHighlighted: () => {
-            if (!selectHighlighted()) {
-              commitFreeSolo();
-            }
-          },
-          removeLastSelected: () => {
-            const last = selectedOptions.at(-1);
-
-            if (last) {
-              removeChip(last, event);
-            }
-          },
-        },
-      );
-    },
-    [
-      open,
-      multiple,
-      openMenu,
-      closeMenu,
-      navigation,
-      removeChip,
-      searchQuery,
-      props.disabled,
-      props.readonly,
-      selectedOptions,
-      commitFreeSolo,
-      selectHighlighted,
-    ],
-  );
 
   const handleClearPointer = useCallback((event: MouseEvent) => {
     event.preventDefault();
@@ -1084,62 +451,6 @@ export function useAutocomplete(
       },
     );
   }, [handleClearPointer, mergedClasses.clear, listboxPalette?.clear]);
-
-  const resolveSelectedOptions = useCallback(async () => {
-    const asyncData = autocompleteMerged.asyncData;
-
-    if (!asyncData?.resolve || selectedValues.length === 0) {
-      return;
-    }
-
-    setResolvedSelected(
-      normalizeSelectOptions(
-        await asyncData.resolve(selectedValues),
-        optionKeys,
-      ),
-    );
-  }, [optionKeys, selectedValues, autocompleteMerged.asyncData]);
-
-  useEffect(() => {
-    if (!isAsync || !autocompleteMerged.asyncData) {
-      asyncSearchRef.current?.cancel();
-      asyncSearchRef.current = null;
-      return;
-    }
-
-    const search = createSelectAsyncSearch(
-      (query) => void fetchAsyncOptions(query),
-      resolveSelectAsyncDebounce(autocompleteMerged.asyncData),
-    );
-
-    asyncSearchRef.current = search;
-
-    return () => search.cancel();
-  }, [isAsync, fetchAsyncOptions, autocompleteMerged.asyncData]);
-
-  useEffect(() => {
-    adjustHeight(triggerRef.current as null | HTMLTextAreaElement);
-  }, [open, multiple, triggerRef, adjustHeight]);
-
-  useEffect(() => {
-    void resolveSelectedOptions();
-  }, [resolveSelectedOptions]);
-
-  useEffect(() => {
-    setAsyncOptions([]);
-    void resolveSelectedOptions();
-  }, [resolveSelectedOptions, autocompleteMerged.asyncData]);
-
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (next) {
-        openMenu();
-      } else {
-        closeMenu({ commitFreeSolo: true });
-      }
-    },
-    [openMenu, closeMenu],
-  );
 
   const emptyMessage =
     autocompleteMerged.emptyMessage ?? resolveMessage("No options");
