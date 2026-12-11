@@ -8,26 +8,26 @@ import { useNumberField } from "@/Components/NumberField";
 test("it should return empty input value when no value is set", () => {
   const { result } = renderHook(() => useNumberField({}));
 
-  expect(result.current.isSplit).toBe(false);
-  expect(result.current.inputBind.value).toBe("");
-  expect(result.current.incrementFirst).toBe(true);
-});
-
-test("it should expose split stepper flags when controlVariant is split", () => {
-  const { result } = renderHook(() =>
-    useNumberField({ controlVariant: "split" }),
-  );
-
-  expect(result.current.isSplit).toBe(true);
-  expect(result.current.incrementFirst).toBe(false);
-  expect(result.current.incrementIcon).toBe("plus");
-  expect(result.current.decrementIcon).toBe("minus");
+  expect(result.current.stepperFieldProps.value).toBe("");
+  expect(result.current.stepperFieldProps.type).toBe("number");
+  expect(result.current.stepperFieldProps.registryName).toBe("NumberField");
 });
 
 test("it should reflect controlled value", () => {
   const { result } = renderHook(() => useNumberField({ value: 5 }));
 
-  expect(result.current.inputBind.value).toBe("5");
+  expect(result.current.stepperFieldProps.value).toBe("5");
+});
+
+test("it should forward min, max, step and the field props", () => {
+  const { result } = renderHook(() =>
+    useNumberField({ min: 0, max: 9, step: 2, label: "Items" }),
+  );
+
+  expect(result.current.stepperFieldProps.max).toBe(9);
+  expect(result.current.stepperFieldProps.min).toBe(0);
+  expect(result.current.stepperFieldProps.step).toBe(2);
+  expect(result.current.stepperFieldProps.label).toBe("Items");
 });
 
 test("it should increment by step", () => {
@@ -57,4 +57,17 @@ test("it should respect max when incrementing", () => {
 
   expect(didIncrement).toBe(false);
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("it should round decimal steps", () => {
+  const onChange = vi.fn();
+  const { result } = renderHook(() =>
+    useNumberField({ onChange, step: 0.1, value: 0.2 }),
+  );
+
+  act(() => {
+    result.current.increment();
+  });
+
+  expect(onChange).toHaveBeenCalledWith(0.3);
 });

@@ -1,62 +1,25 @@
 // ** External Imports
-import type { ButtonHTMLAttributes, InputHTMLAttributes } from "vue";
+import type { InputHTMLAttributes } from "vue";
 
 // ** Core Imports
-import type { NumberFieldControlVariant } from "@bridge-ui/core/Tokens";
+import type { StepperFieldControlVariant } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import type {
-  FormFieldClasses,
-  FormFieldCustomProps,
   FormFieldOwnProps,
   FormFieldSlots,
 } from "@/Components/FormField/formField.types";
-import type { IconProps } from "@/Components/Icon";
+import type {
+  StepperFieldClasses,
+  StepperFieldCustomProps,
+} from "@/Components/StepperField/stepperField.types";
 
 export interface NumberFieldControlVariantOverrides {}
 
-export interface NumberFieldClasses extends FormFieldClasses {
-  /**
-   * The classes to apply to the decrement button.
-   */
-  decrement?: string;
+export interface NumberFieldClasses extends StepperFieldClasses {}
 
-  /**
-   * The classes to apply to the increment button.
-   */
-  increment?: string;
-}
-
-export interface NumberFieldCustomProps extends FormFieldCustomProps {
-  /**
-   * Props forwarded to the decrement button.
-   *
-   * @default undefined
-   */
-  decrement?: ButtonHTMLAttributes;
-
-  /**
-   * Props forwarded to the decrement `Icon` (`icon` is set by the field).
-   *
-   * @default undefined
-   */
-  decrementIcon?: Partial<Omit<IconProps, "icon">>;
-
-  /**
-   * Props forwarded to the increment button.
-   *
-   * @default undefined
-   */
-  increment?: ButtonHTMLAttributes;
-
-  /**
-   * Props forwarded to the increment `Icon` (`icon` is set by the field).
-   *
-   * @default undefined
-   */
-  incrementIcon?: Partial<Omit<IconProps, "icon">>;
-}
+export interface NumberFieldCustomProps extends StepperFieldCustomProps {}
 
 export interface NumberFieldEmits {
   /**
@@ -90,7 +53,7 @@ export interface NumberFieldOwnProps extends Omit<
    * @default "stacked"
    */
   controlVariant?: MergeProps<
-    NumberFieldControlVariant,
+    StepperFieldControlVariant,
     NumberFieldControlVariantOverrides
   >;
 

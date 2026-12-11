@@ -1,55 +1,15 @@
 // ** External Imports
-import {
-  get,
-  isEmpty,
-  isNaN,
-  isNil,
-  isNumber,
-  isString,
-} from "es-toolkit/compat";
+import { isEmpty, isNaN, isNil, isNumber, isString } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 // ** Core Imports
-import {
-  getNumberFieldStepper,
-  resolveNumberFieldStepperIconSize,
-} from "@bridge-ui/core/Domain";
-import { numberFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
-import {
-  cn,
-  mergeBridgeUILayeredClasses,
-  type LibDefaultsShape,
-  type MergeLibDefaults,
-} from "@bridge-ui/core/Utils";
+import { stepNumberFieldValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { useFormField } from "@/Components/FormField/hooks/useFormField";
-import type {
-  NumberFieldClasses,
-  NumberFieldProps,
-} from "@/Components/NumberField/numberField.types";
-import {
-  derived,
-  mergePartBind,
-  useBridgeUIComponent,
-  useBridgeUIMergedRegistryClasses,
-} from "@/Utils";
-
-type NumberFieldRegistryProps = Pick<
-  NumberFieldProps,
-  "classes" | "controlVariant"
->;
-
-type NumberFieldLibDefaults = LibDefaultsShape<
-  NumberFieldRegistryProps,
-  "controlVariant"
->;
-
-type NumberFieldMerged = MergeLibDefaults<
-  NumberFieldRegistryProps,
-  NumberFieldLibDefaults
->;
+import type { NumberFieldProps } from "@/Components/NumberField/numberField.types";
+import type { StepperFieldProps } from "@/Components/StepperField/stepperField.types";
+import { derived } from "@/Utils";
 
 function toNumericValue(
   raw: NumberFieldProps["value"] | NumberFieldProps["defaultValue"],
@@ -76,63 +36,20 @@ function toNumericValue(
 }
 
 /**
- * Composes `NumberField` form chrome, input bind, registry classes, and stepper logic.
+ * Holds the `NumberField` value and steps it; the `StepperField` it renders
+ * owns the form chrome, the registry classes and the stepper controls.
  */
 export function useNumberField(props: NumberFieldProps) {
   const {
     min,
     max,
     value,
-    slots,
-    classes,
     onChange,
     step = 1,
-    customProps,
     defaultValue,
-    controlVariant: controlVariantProp,
-    ...formFieldProps
+    controlVariant,
+    ...stepperProps
   } = props;
-
-  const registryProps = useMemo((): NumberFieldRegistryProps => {
-    return {
-      classes,
-      controlVariant: controlVariantProp,
-    };
-  }, [classes, controlVariantProp]);
-
-  const { entry, merged: numberFieldMerged } = useBridgeUIComponent<
-    NumberFieldMerged,
-    "NumberField"
-  >({
-    chrome: "FormField",
-    props: registryProps,
-    componentName: "NumberField",
-    libDefaults: {
-      controlVariant: "stacked",
-    },
-  });
-
-  const mergedClasses = useBridgeUIMergedRegistryClasses<NumberFieldClasses>({
-    entry,
-    props: registryProps,
-  });
-
-  const controlVariant = numberFieldMerged.controlVariant ?? "stacked";
-
-  const controlVariantClasses = useMemo(() => {
-    return mergeBridgeUILayeredClasses(
-      controlVariantProps,
-      entry?.tokens?.controlVariant,
-    );
-  }, [entry?.tokens?.controlVariant]);
-
-  const controlVariantItem = derived(() => {
-    return (
-      get(controlVariantClasses, controlVariant) ?? controlVariantProps.stacked
-    );
-  });
-
-  const stepper = getNumberFieldStepper(controlVariant);
 
   const [internalValue, setInternalValue] = useState<number | undefined>(() => {
     return toNumericValue(defaultValue);
@@ -180,91 +97,54 @@ export function useNumberField(props: NumberFieldProps) {
     [setValue, controlledValue],
   );
 
-  const increment = useCallback((): boolean => {
-    const base = currentValueRef.current ?? min ?? 0;
-    const next = base + step;
-
-    if (!isNil(max) && next > max) {
-      return false;
-    }
-
-    setValue(next);
-
-    return true;
-  }, [max, min, step, setValue]);
-
-  const decrement = useCallback((): boolean => {
-    const base = currentValueRef.current ?? min ?? 0;
-    const next = base - step;
-
-    if (!isNil(min) && next < min) {
-      return false;
-    }
-
-    setValue(next);
-
-    return true;
-  }, [min, step, setValue]);
-
-  const formField = useFormField(
-    {
-      ...formFieldProps,
-      slots,
-      showErrorIcon: false,
-      classes: mergedClasses,
-    },
-    {
-      size: "md",
-      rounded: "md",
-      color: "primary",
-      variant: "outline",
-      showErrorIcon: false,
-    },
-    {
-      componentName: "NumberField",
-      reservedSlots: () => (stepper.isSplit ? ["start", "end"] : ["end"]),
-    },
-  );
-
-  const stepperIconSize = resolveNumberFieldStepperIconSize(
-    formField.merged.size,
-    controlVariant,
-  );
-
-  const steppersLocked = derived(() => {
-    return Boolean(props.disabled || props.readonly);
-  });
-
-  const inputBind = derived(() => {
-    return mergePartBind(
-      formField.inputBind,
-      {
+  const stepBy = useCallback(
+    (direction: 1 | -1): boolean => {
+      const next = stepNumberFieldValue({
         min,
         max,
         step,
-        type: "number",
-        onChange: handleChange,
-        value: isNil(currentValue) ? "" : String(currentValue),
-      },
-      cn({
-        "appearance:textfield [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none": true,
-        [customProps?.input?.className ?? ""]: true,
-      }),
-    );
+        direction,
+        value: currentValueRef.current,
+      });
+
+      if (isNil(next)) {
+        return false;
+      }
+
+      setValue(next);
+
+      return true;
+    },
+    [max, min, step, setValue],
+  );
+
+  const increment = useCallback((): boolean => {
+    return stepBy(1);
+  }, [stepBy]);
+
+  const decrement = useCallback((): boolean => {
+    return stepBy(-1);
+  }, [stepBy]);
+
+  const stepperFieldProps = derived((): StepperFieldProps => {
+    return {
+      ...stepperProps,
+      min,
+      max,
+      step,
+      type: "number",
+      onChange: handleChange,
+      onDecrement: decrement,
+      onIncrement: increment,
+      registryName: "NumberField",
+      value: isNil(currentValue) ? "" : String(currentValue),
+      controlVariant: controlVariant as StepperFieldProps["controlVariant"],
+    };
   });
 
   return {
     decrement,
-    formField,
     increment,
-    inputBind,
-    mergedClasses,
-    steppersLocked,
-    stepperIconSize,
-    controlVariantItem,
-    isSplit: stepper.isSplit,
-    decrementIcon: stepper.decrementIcon,
-    incrementIcon: stepper.incrementIcon,
-    incrementFirst: stepper.incrementFirst,
+    stepperFieldProps,
   };
 }

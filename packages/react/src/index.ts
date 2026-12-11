@@ -743,6 +743,16 @@ export type {
   StepperSizeOverrides,
   StepperStepMeta,
 } from "@/Components/Stepper";
+export { StepperField, useStepperField } from "@/Components/StepperField";
+export type {
+  StepperFieldCallbacks,
+  StepperFieldClasses,
+  StepperFieldControlVariantOverrides,
+  StepperFieldCustomProps,
+  StepperFieldOwnProps,
+  StepperFieldProps,
+  StepperFieldSlots,
+} from "@/Components/StepperField";
 export { Switch, useSwitch } from "@/Components/Switch";
 export type {
   SwitchClasses,

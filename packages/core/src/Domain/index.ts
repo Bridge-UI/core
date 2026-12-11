@@ -409,11 +409,8 @@ export {
   getListboxOptionId,
   moveListboxHighlight,
 } from "@/Domain/listbox";
-export {
-  getNumberFieldStepper,
-  resolveNumberFieldStepperIconSize,
-} from "@/Domain/numberField";
-export type { NumberFieldStepper } from "@/Domain/numberField";
+export { stepNumberFieldValue } from "@/Domain/numberField";
+export type { NumberFieldStepParams } from "@/Domain/numberField";
 export {
   DEFAULT_OTP_LENGTH,
   applyOtpInput,
@@ -640,6 +637,11 @@ export type {
   ResolveStepperStepStatusOptions,
   StepperStepStatus,
 } from "@/Domain/stepper";
+export {
+  getStepperFieldControls,
+  resolveStepperFieldIconSize,
+} from "@/Domain/stepperField";
+export type { StepperFieldControls } from "@/Domain/stepperField";
 export { getAdjacentTabValue, getTabId, getTabPanelId } from "@/Domain/tabs";
 export type { TabsActivation } from "@/Domain/tabs";
 export { DEFAULT_TEXT_SIZE, resolveDefaultTextSizeClass } from "@/Domain/text";

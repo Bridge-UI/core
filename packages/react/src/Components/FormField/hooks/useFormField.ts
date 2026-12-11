@@ -72,6 +72,7 @@ export type FormFieldOptions = {
     | "ColorField"
     | "NumberField"
     | "Autocomplete"
+    | "StepperField"
     | "DateTimeField"
     | "PasswordField"
     | "DateRangeField"

@@ -145,3 +145,24 @@ test("it should apply className and style to the root, not the input", () => {
   expect(control?.getAttribute("style")).toBeNull();
   expect(control?.classList.contains("field-root")).toBe(false);
 });
+
+test("it should forward customProps to the input and the root", () => {
+  const onFocus = vi.fn();
+
+  const { container } = render(
+    <NumberField
+      customProps={{
+        root: { "data-part": "root" },
+        input: { onFocus, className: "custom-input" },
+      }}
+    />,
+  );
+
+  const input = container.querySelector("input") as HTMLInputElement;
+
+  fireEvent.focus(input);
+
+  expect(onFocus).toHaveBeenCalledOnce();
+  expect(input.classList.contains("custom-input")).toBe(true);
+  expect(container.querySelector('[data-part="root"]')).not.toBeNull();
+});

@@ -89,6 +89,10 @@ import type { SkeletonClasses, SkeletonProps } from "@/Components/Skeleton";
 import type { SliderClasses, SliderProps } from "@/Components/Slider";
 import type { SnackbarClasses, SnackbarProps } from "@/Components/Snackbar";
 import type { SpinnerClasses, SpinnerProps } from "@/Components/Spinner";
+import type {
+  StepperFieldClasses,
+  StepperFieldProps,
+} from "@/Components/StepperField";
 import type { SwitchClasses, SwitchProps } from "@/Components/Switch";
 import type { TextClasses, TextProps } from "@/Components/Text";
 import type { TextareaClasses, TextareaProps } from "@/Components/Textarea";
@@ -562,6 +566,23 @@ declare module "@bridge-ui/core/Config" {
         | "thickness"
         | "enableTrack"
         | "disableShrink"
+      >
+    >;
+  }
+
+  interface StepperFieldConfigOverrides {
+    classes: StepperFieldClasses;
+    defaultProps: Partial<
+      Pick<
+        StepperFieldProps,
+        | "size"
+        | "color"
+        | "rounded"
+        | "variant"
+        | "showErrorIcon"
+        | "controlVariant"
+        | "hideErrorMessage"
+        | "showDescriptionOnError"
       >
     >;
   }

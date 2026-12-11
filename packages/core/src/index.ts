@@ -104,6 +104,7 @@ export type {
   SpinnerConfigOverrides,
   StepConfigOverrides,
   StepperConfigOverrides,
+  StepperFieldConfigOverrides,
   SwitchConfigOverrides,
   TabConfigOverrides,
   TabItemConfigOverrides,
@@ -269,7 +270,6 @@ export {
   getDataTableStickyInsets,
   getDataTableStickyPing,
   getFieldOverlayControlSize,
-  getNumberFieldStepper,
   getPaginationCursorAvailability,
   getPaginationItems,
   getQrCodeExcavation,
@@ -285,6 +285,7 @@ export {
   getSliderPointerClientX,
   getSliderPrecision,
   getSpinnerCircleGeometry,
+  getStepperFieldControls,
   getTabId,
   getTabPanelId,
   hexToHsva,
@@ -382,7 +383,6 @@ export {
   resolveFieldPickerClassName,
   resolveFieldShowFooter,
   resolveListSizeClasses,
-  resolveNumberFieldStepperIconSize,
   resolveOtpLength,
   resolvePickerFill,
   resolveQrCodeStatus,
@@ -398,6 +398,7 @@ export {
   resolveSliderBounds,
   resolveSliderDefaultValue,
   resolveStartOfWeek,
+  resolveStepperFieldIconSize,
   rgbaToHsva,
   richTextValuesEqual,
   roundChartPercents,
@@ -424,6 +425,7 @@ export {
   sortSliderRangeValue,
   sortTimeRangeValue,
   splitOtpValue,
+  stepNumberFieldValue,
   stepSliderValue,
   timeToMinutes,
   timeToSeconds,
@@ -543,7 +545,7 @@ export type {
   ListboxOptionsInput,
   ListboxRow,
   ListboxValue,
-  NumberFieldStepper,
+  NumberFieldStepParams,
   OtpDigitsUpdate,
   OtpInputType,
   PaginationCursor,
@@ -586,6 +588,7 @@ export type {
   SliderStopInput,
   SpinnerCircleGeometry,
   StartOfWeek,
+  StepperFieldControls,
   TabsActivation,
   TimeFormValueOptions,
   TimeInterval,
@@ -944,11 +947,6 @@ export type {
   ModalTransition,
   ModalTransitionLayer,
 } from "@/Tokens/Modal";
-export { controlVariantProps as numberFieldControlVariantProps } from "@/Tokens/NumberField";
-export type {
-  NumberFieldControlVariant,
-  NumberFieldControlVariantItem,
-} from "@/Tokens/NumberField";
 export {
   colorProps as otpFieldColorProps,
   roundedProps as otpFieldRoundedProps,
@@ -1088,6 +1086,11 @@ export type {
   StepperSize,
   StepperSizeItem,
 } from "@/Tokens/Stepper";
+export { controlVariantProps as stepperFieldControlVariantProps } from "@/Tokens/StepperField";
+export type {
+  StepperFieldControlVariant,
+  StepperFieldControlVariantItem,
+} from "@/Tokens/StepperField";
 export {
   colorProps as switchColorProps,
   roundedProps as switchRoundedProps,

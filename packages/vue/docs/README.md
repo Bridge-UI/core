@@ -72,6 +72,7 @@ Component reference for **Vue**. This folder ships with the npm package.
 - [Snackbar](./components/Snackbar.md)
 - [Spinner](./components/Spinner.md)
 - [Stepper](./components/Stepper.md)
+- [StepperField](./components/StepperField.md)
 - [Switch](./components/Switch.md)
 - [Table](./components/Table.md)
 - [Tabs](./components/Tabs.md)

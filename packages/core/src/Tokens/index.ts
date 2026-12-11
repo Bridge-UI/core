@@ -272,11 +272,6 @@ export type {
   ModalTransition,
   ModalTransitionLayer,
 } from "@/Tokens/Modal";
-export { controlVariantProps as numberFieldControlVariantProps } from "@/Tokens/NumberField";
-export type {
-  NumberFieldControlVariant,
-  NumberFieldControlVariantItem,
-} from "@/Tokens/NumberField";
 export {
   colorProps as otpFieldColorProps,
   roundedProps as otpFieldRoundedProps,
@@ -430,6 +425,11 @@ export type {
   StepperSize,
   StepperSizeItem,
 } from "@/Tokens/Stepper";
+export { controlVariantProps as stepperFieldControlVariantProps } from "@/Tokens/StepperField";
+export type {
+  StepperFieldControlVariant,
+  StepperFieldControlVariantItem,
+} from "@/Tokens/StepperField";
 export {
   colorProps as switchColorProps,
   roundedProps as switchRoundedProps,

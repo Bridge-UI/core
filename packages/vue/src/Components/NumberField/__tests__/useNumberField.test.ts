@@ -29,22 +29,27 @@ function mountUseNumberField(
 
 test("it should return an empty stringModel when no value is set", () => {
   const model = ref<null | number | undefined>(undefined);
-  const { isSplit, stringModel, incrementFirst } = mountUseNumberField(model);
+  const { stringModel, stepperFieldProps } = mountUseNumberField(model);
 
-  expect(isSplit.value).toBe(false);
   expect(stringModel.value).toBe("");
-  expect(incrementFirst.value).toBe(true);
+  expect(stepperFieldProps.value.type).toBe("number");
+  expect(stepperFieldProps.value.registryName).toBe("NumberField");
 });
 
-test("it should expose split stepper flags when controlVariant is split", () => {
+test("it should forward min, max, step and the field props", () => {
   const model = ref<null | number | undefined>(undefined);
-  const { isSplit, incrementIcon, decrementIcon, incrementFirst } =
-    mountUseNumberField(model, { controlVariant: "split" });
 
-  expect(isSplit.value).toBe(true);
-  expect(incrementFirst.value).toBe(false);
-  expect(incrementIcon.value).toBe("plus");
-  expect(decrementIcon.value).toBe("minus");
+  const { stepperFieldProps } = mountUseNumberField(model, {
+    min: 0,
+    max: 9,
+    step: 2,
+    label: "Items",
+  });
+
+  expect(stepperFieldProps.value.max).toBe(9);
+  expect(stepperFieldProps.value.min).toBe(0);
+  expect(stepperFieldProps.value.step).toBe(2);
+  expect(stepperFieldProps.value.label).toBe("Items");
 });
 
 test("it should reflect model value", () => {
@@ -97,4 +102,13 @@ test("it should respect min when decrementing", () => {
 
   expect(model.value).toBe(1);
   expect(decrement()).toBe(false);
+});
+
+test("it should round decimal steps", () => {
+  const model = ref(0.2);
+  const { increment } = mountUseNumberField(model, { step: 0.1 });
+
+  increment();
+
+  expect(model.value).toBe(0.3);
 });
