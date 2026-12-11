@@ -14,6 +14,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   getNumberFieldStepper,
   resolveNumberFieldStepperIconSize,
+  stepNumberFieldValue,
 } from "@bridge-ui/core/Domain";
 import { numberFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
 import {
@@ -180,31 +181,34 @@ export function useNumberField(props: NumberFieldProps) {
     [setValue, controlledValue],
   );
 
+  const stepBy = useCallback(
+    (direction: 1 | -1): boolean => {
+      const next = stepNumberFieldValue({
+        min,
+        max,
+        step,
+        direction,
+        value: currentValueRef.current,
+      });
+
+      if (isNil(next)) {
+        return false;
+      }
+
+      setValue(next);
+
+      return true;
+    },
+    [max, min, step, setValue],
+  );
+
   const increment = useCallback((): boolean => {
-    const base = currentValueRef.current ?? min ?? 0;
-    const next = base + step;
-
-    if (!isNil(max) && next > max) {
-      return false;
-    }
-
-    setValue(next);
-
-    return true;
-  }, [max, min, step, setValue]);
+    return stepBy(1);
+  }, [stepBy]);
 
   const decrement = useCallback((): boolean => {
-    const base = currentValueRef.current ?? min ?? 0;
-    const next = base - step;
-
-    if (!isNil(min) && next < min) {
-      return false;
-    }
-
-    setValue(next);
-
-    return true;
-  }, [min, step, setValue]);
+    return stepBy(-1);
+  }, [stepBy]);
 
   const formField = useFormField(
     {

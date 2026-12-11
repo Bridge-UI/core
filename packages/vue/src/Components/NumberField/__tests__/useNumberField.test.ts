@@ -98,3 +98,12 @@ test("it should respect min when decrementing", () => {
   expect(model.value).toBe(1);
   expect(decrement()).toBe(false);
 });
+
+test("it should round decimal steps", () => {
+  const model = ref(0.2);
+  const { increment } = mountUseNumberField(model, { step: 0.1 });
+
+  increment();
+
+  expect(model.value).toBe(0.3);
+});

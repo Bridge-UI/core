@@ -58,3 +58,16 @@ test("it should respect max when incrementing", () => {
   expect(didIncrement).toBe(false);
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test("it should round decimal steps", () => {
+  const onChange = vi.fn();
+  const { result } = renderHook(() =>
+    useNumberField({ onChange, step: 0.1, value: 0.2 }),
+  );
+
+  act(() => {
+    result.current.increment();
+  });
+
+  expect(onChange).toHaveBeenCalledWith(0.3);
+});

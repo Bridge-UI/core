@@ -6,6 +6,7 @@ import { computed, useAttrs, type Ref } from "vue";
 import {
   getNumberFieldStepper,
   resolveNumberFieldStepperIconSize,
+  stepNumberFieldValue,
 } from "@bridge-ui/core/Domain";
 import { numberFieldControlVariantProps as controlVariantProps } from "@bridge-ui/core/Tokens";
 import {
@@ -193,11 +194,16 @@ export function useNumberField(
     options.onChange?.(next);
   };
 
-  const increment = (): boolean => {
-    const base = currentValue.value ?? props.min ?? 0;
-    const next = base + step.value;
+  const stepBy = (direction: 1 | -1): boolean => {
+    const next = stepNumberFieldValue({
+      direction,
+      min: props.min,
+      max: props.max,
+      step: step.value,
+      value: currentValue.value,
+    });
 
-    if (!isNil(props.max) && next > props.max) {
+    if (isNil(next)) {
       return false;
     }
 
@@ -206,17 +212,12 @@ export function useNumberField(
     return true;
   };
 
+  const increment = (): boolean => {
+    return stepBy(1);
+  };
+
   const decrement = (): boolean => {
-    const base = currentValue.value ?? props.min ?? 0;
-    const next = base - step.value;
-
-    if (!isNil(props.min) && next < props.min) {
-      return false;
-    }
-
-    setValue(next);
-
-    return true;
+    return stepBy(-1);
   };
 
   return {

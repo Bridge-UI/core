@@ -412,8 +412,12 @@ export {
 export {
   getNumberFieldStepper,
   resolveNumberFieldStepperIconSize,
+  stepNumberFieldValue,
 } from "@/Domain/numberField";
-export type { NumberFieldStepper } from "@/Domain/numberField";
+export type {
+  NumberFieldStepParams,
+  NumberFieldStepper,
+} from "@/Domain/numberField";
 export {
   DEFAULT_OTP_LENGTH,
   applyOtpInput,
