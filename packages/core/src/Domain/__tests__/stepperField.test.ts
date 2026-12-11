@@ -46,8 +46,8 @@ describe("resolveStepperFieldIconSize", () => {
   });
 
   test("it should use sm icons for inline and split md fields", () => {
-    expect(resolveStepperFieldIconSize("md", "inline")).toBe("sm");
     expect(resolveStepperFieldIconSize("md", "split")).toBe("sm");
+    expect(resolveStepperFieldIconSize("md", "inline")).toBe("sm");
   });
 
   test("it should scale stacked icons with field size", () => {
