@@ -37,7 +37,7 @@ import {
   useFormField,
 } from "@/Components/FormField/composables/useFormField";
 import type { FormFieldOwnProps } from "@/Components/FormField/formField.types";
-import { useListboxBase } from "@/Components/Select/composables/useListboxBase";
+import { useSelectBase } from "@/Components/Select/composables/useSelectBase";
 import {
   callListener,
   hasNamedSlot,
@@ -180,7 +180,7 @@ export function useAutocomplete(
     handleTriggerInput,
     handleTriggerKeyDown,
     handleRegisteredOptionsChange,
-  } = useListboxBase({
+  } = useSelectBase({
     emit,
     model,
     showFooter,

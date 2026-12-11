@@ -31,7 +31,7 @@ import type {
   DrawerOwnProps,
   DrawerProps,
 } from "@/Components/Drawer/drawer.types";
-import { useOverlayPanelBase } from "@/Components/Modal/composables/useOverlayPanelBase";
+import { useModalBase } from "@/Components/Modal/composables/useModalBase";
 import {
   mergePartBind,
   useBridgeUIComponent,
@@ -208,7 +208,7 @@ export function useDrawer(
     handleWrapperClick,
     isHiddenWhileMounted,
     handleShellTransitionEnd,
-  } = useOverlayPanelBase({
+  } = useModalBase({
     config: merged,
     transitionEnabled,
     show: options.show,

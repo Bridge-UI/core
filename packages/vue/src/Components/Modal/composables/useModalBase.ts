@@ -32,9 +32,9 @@ import {
 import { resolveVnodeRefElement } from "@/Utils";
 
 /**
- * Behavior settings read reactively by {@link useOverlayPanelBase}.
+ * Behavior settings read reactively by {@link useModalBase}.
  */
-export type OverlayPanelBaseConfig = {
+export type ModalBaseConfig = {
   /**
    * Moves focus into the panel when it opens.
    */
@@ -77,13 +77,13 @@ export type OverlayPanelBaseConfig = {
 };
 
 /**
- * Options for {@link useOverlayPanelBase}.
+ * Options for {@link useModalBase}.
  */
-export type UseOverlayPanelBaseOptions = {
+export type UseModalBaseOptions = {
   /**
    * Behavior settings (usually the merged props).
    */
-  config: MaybeRefOrGetter<OverlayPanelBaseConfig>;
+  config: MaybeRefOrGetter<ModalBaseConfig>;
 
   /**
    * Delay (ms) after which a leave finishes when `transitionend` never fires.
@@ -131,7 +131,7 @@ export type UseOverlayPanelBaseOptions = {
  * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
  * transitions, layer stack, scroll lock, focus trap and close requests.
  */
-export function useOverlayPanelBase(options: UseOverlayPanelBaseOptions) {
+export function useModalBase(options: UseModalBaseOptions) {
   const active = ref(false);
   const mounted = ref(false);
   const layerStackId = ref("");

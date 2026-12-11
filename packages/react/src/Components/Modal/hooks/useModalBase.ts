@@ -29,9 +29,9 @@ import {
 import { derived } from "@/Utils";
 
 /**
- * Options for {@link useOverlayPanelBase}.
+ * Options for {@link useModalBase}.
  */
-export type UseOverlayPanelBaseOptions = {
+export type UseModalBaseOptions = {
   /**
    * Moves focus into the panel when it opens.
    */
@@ -118,7 +118,7 @@ export type UseOverlayPanelBaseOptions = {
  * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
  * transitions, layer stack, scroll lock, focus trap and close requests.
  */
-export function useOverlayPanelBase(options: UseOverlayPanelBaseOptions) {
+export function useModalBase(options: UseModalBaseOptions) {
   const {
     show,
     onClose,

@@ -30,7 +30,7 @@ import {
   formFieldBridgeKeys,
   useFormField,
 } from "@/Components/FormField/hooks/useFormField";
-import { useListboxBase } from "@/Components/Select/hooks/useListboxBase";
+import { useSelectBase } from "@/Components/Select/hooks/useSelectBase";
 import {
   derived,
   hasNamedSlot,
@@ -168,7 +168,7 @@ export function useAutocomplete(
     handleTriggerInput,
     handleTriggerKeyDown,
     handleRegisteredOptionsChange,
-  } = useListboxBase({
+  } = useSelectBase({
     onOpen,
     onApply,
     onClear,

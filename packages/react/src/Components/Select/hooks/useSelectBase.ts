@@ -43,12 +43,12 @@ import { derived } from "@/Utils";
 /**
  * Value held by a listbox field: one value, or a list when `multiple`.
  */
-export type ListboxBaseModel = SelectProps["value"];
+export type SelectBaseModel = SelectProps["value"];
 
 /**
- * Options for {@link useListboxBase}.
+ * Options for {@link useSelectBase}.
  */
-export type UseListboxBaseOptions = Pick<
+export type UseSelectBaseOptions = Pick<
   SelectCallbacks,
   | "onOpen"
   | "onApply"
@@ -77,7 +77,7 @@ export type UseListboxBaseOptions = Pick<
     /**
      * Uncontrolled initial value.
      */
-    defaultValue?: ListboxBaseModel;
+    defaultValue?: SelectBaseModel;
 
     /**
      * Whether several values can be selected.
@@ -93,7 +93,7 @@ export type UseListboxBaseOptions = Pick<
       query: string,
       selectedValues: SelectValue[],
       multiple: boolean,
-    ) => ListboxBaseModel;
+    ) => SelectBaseModel;
 
     /**
      * Whether the trigger filters the options while open, regardless of
@@ -114,7 +114,7 @@ export type UseListboxBaseOptions = Pick<
     /**
      * Controlled value. `undefined` means uncontrolled.
      */
-    value?: ListboxBaseModel;
+    value?: SelectBaseModel;
   };
 
 /**
@@ -122,7 +122,7 @@ export type UseListboxBaseOptions = Pick<
  * async, composed), selection, search, highlight, open / close, draft
  * values with Apply / Cancel, clear and chip removal.
  */
-export function useListboxBase(options: UseListboxBaseOptions) {
+export function useSelectBase(options: UseSelectBaseOptions) {
   const listboxId = useId();
 
   const {
@@ -168,7 +168,7 @@ export function useListboxBase(options: UseListboxBaseOptions) {
   );
 
   const [uncontrolledValue, setUncontrolledValue] =
-    useState<ListboxBaseModel>(defaultValue);
+    useState<SelectBaseModel>(defaultValue);
 
   const asyncSearchRef = useRef<null | SelectAsyncSearch>(null);
 
@@ -377,7 +377,7 @@ export function useListboxBase(options: UseListboxBaseOptions) {
   }, [multiple, searchQuery, isSearchActive, selectedOptions]);
 
   const setModel = useCallback(
-    (next: ListboxBaseModel) => {
+    (next: SelectBaseModel) => {
       if (!isControlled) {
         setUncontrolledValue(next);
       }
@@ -386,7 +386,7 @@ export function useListboxBase(options: UseListboxBaseOptions) {
   );
 
   const emitChange = useCallback(
-    (next: ListboxBaseModel) => {
+    (next: SelectBaseModel) => {
       if (multiple) {
         const value = Array.isArray(next) ? next : [];
         onChange?.(value);

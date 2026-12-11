@@ -48,12 +48,12 @@ import { hasNamedSlot } from "@/Utils";
 /**
  * Value held by a listbox field: one value, or a list when `multiple`.
  */
-export type ListboxBaseModel = null | undefined | SelectValue | SelectValue[];
+export type SelectBaseModel = null | undefined | SelectValue | SelectValue[];
 
 /**
- * Behavior settings read reactively by {@link useListboxBase}.
+ * Behavior settings read reactively by {@link useSelectBase}.
  */
-export type ListboxBaseConfig = Pick<
+export type SelectBaseConfig = Pick<
   SelectOwnProps,
   | "loading"
   | "options"
@@ -79,13 +79,13 @@ export type ListboxBaseConfig = Pick<
 };
 
 /**
- * Options for {@link useListboxBase}.
+ * Options for {@link useSelectBase}.
  */
-export type UseListboxBaseOptions = {
+export type UseSelectBaseOptions = {
   /**
    * Behavior settings (usually built from the merged props).
    */
-  config: MaybeRefOrGetter<ListboxBaseConfig>;
+  config: MaybeRefOrGetter<SelectBaseConfig>;
 
   /**
    * Options declared with option components in the default slot.
@@ -100,7 +100,7 @@ export type UseListboxBaseOptions = {
   /**
    * The bound value (`defineModel()`).
    */
-  model: Ref<ListboxBaseModel>;
+  model: Ref<SelectBaseModel>;
 
   /**
    * Name of the option component (`"SelectOption"`). Any other node in
@@ -117,7 +117,7 @@ export type UseListboxBaseOptions = {
     query: string,
     selectedValues: SelectValue[],
     multiple: boolean,
-  ) => ListboxBaseModel;
+  ) => SelectBaseModel;
 
   /**
    * Whether selections are drafted and committed with Apply / Cancel.
@@ -135,7 +135,7 @@ export type UseListboxBaseOptions = {
  * async, composed), selection, search, highlight, open / close, draft
  * values with Apply / Cancel, clear and chip removal.
  */
-export function useListboxBase(options: UseListboxBaseOptions) {
+export function useSelectBase(options: UseSelectBaseOptions) {
   const slots = useSlots();
   const listboxId = useId();
   const { emit, model, triggerRef, showFooter, declarativeOptions } = options;
@@ -419,7 +419,7 @@ export function useListboxBase(options: UseListboxBaseOptions) {
     return activeValues.value.some((item) => selectValuesEqual(item, value));
   }
 
-  function commitValue(next: ListboxBaseModel) {
+  function commitValue(next: SelectBaseModel) {
     if (multiple.value) {
       const value = Array.isArray(next) ? next : [];
       model.value = value;

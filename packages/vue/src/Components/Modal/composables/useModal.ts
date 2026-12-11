@@ -26,7 +26,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import { useOverlayPanelBase } from "@/Components/Modal/composables/useOverlayPanelBase";
+import { useModalBase } from "@/Components/Modal/composables/useModalBase";
 import type { ModalOwnProps, ModalProps } from "@/Components/Modal/modal.types";
 import {
   mergePartBind,
@@ -185,7 +185,7 @@ export function useModal(
     handleWrapperClick,
     isHiddenWhileMounted,
     handleShellTransitionEnd,
-  } = useOverlayPanelBase({
+  } = useModalBase({
     config: merged,
     transitionEnabled,
     show: options.show,

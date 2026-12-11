@@ -26,7 +26,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import { useOverlayPanelBase } from "@/Components/Modal/hooks/useOverlayPanelBase";
+import { useModalBase } from "@/Components/Modal/hooks/useModalBase";
 import type { ModalOwnProps, ModalProps } from "@/Components/Modal/modal.types";
 import {
   derived,
@@ -193,7 +193,7 @@ export function useModal(
     handleWrapperClick,
     isHiddenWhileMounted,
     handleShellTransitionEnd,
-  } = useOverlayPanelBase({
+  } = useModalBase({
     show,
     onClose,
     stackId,
