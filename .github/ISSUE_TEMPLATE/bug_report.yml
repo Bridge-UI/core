@@ -55,6 +55,7 @@ body:
         - Select
         - Snackbar
         - SnackbarAction
+        - StepperField
         - Switch
         - Textarea
         - TextField

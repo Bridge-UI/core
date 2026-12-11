@@ -2,7 +2,7 @@
 name: bridge-ui-forms
 description: >-
   Build forms with Bridge UI React — TextField, Textarea, PasswordField,
-  NumberField, OtpField, Select, Autocomplete, Slider, Checkbox, Radio,
+  NumberField, StepperField, OtpField, Select, Autocomplete, Slider, Checkbox, Radio,
   Rating, Switch, DateField, DatePicker, DateRangeField, DateRangePicker, TimeField,
   TimePicker, TimeRangeField, TimeRangePicker, DateTimeField, DateTimePicker,
   DateTimeRangeField, DateTimeRangePicker, ColorField, ColorPicker, FormField,
@@ -25,6 +25,7 @@ Controlled fields: **`value` + `onChange`**. Never Vue `v-model`.
 | Text input                | `.ai/docs/components/TextField.md`                                    |
 | Password                  | `.ai/docs/components/PasswordField.md`                                |
 | Number / OTP / textarea   | `.ai/docs/components/NumberField.md`, `OtpField.md`, `Textarea.md`    |
+| Stepper with custom text  | `.ai/docs/components/StepperField.md`                                 |
 | Slider / rating           | `.ai/docs/components/Slider.md`, `Rating.md`                          |
 | Select                    | `.ai/docs/components/Select.md`                                       |
 | Autocomplete              | `.ai/docs/components/Autocomplete.md`                                 |

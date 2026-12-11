@@ -1,6 +1,6 @@
 # NumberField
 
-Numeric input with increment/decrement controls. Extends FormField props.
+Numeric input with increment/decrement controls. Built on [StepperField](./StepperField.md), which takes any text (such as a decimal with a comma) when a number input does not fit. Extends FormField props.
 
 ## Import
 
@@ -88,4 +88,4 @@ See [FormField](./FormField.md).
 
 ## Related components
 
-TextField, FormField
+StepperField, TextField, FormField
