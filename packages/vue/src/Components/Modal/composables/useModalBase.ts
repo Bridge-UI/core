@@ -142,8 +142,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   const panelRef = ref<null | HTMLElement>(null);
 
   let pendingLeave = false;
+  let closeReported = false;
   let leaveTransitionEndsPending = 0;
-  let stackOrder: null | number = null;
   let focusTrap: null | FocusTrap = null;
   let stackHandle: null | LayerStackHandle = null;
   let enterPaintCancel: null | (() => void) = null;
@@ -172,6 +172,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function setShow(next: boolean) {
     if (!next) {
+      closeReported = true;
       options.onClose?.();
     }
 
@@ -238,9 +239,11 @@ export function useModalBase(options: UseModalBaseOptions) {
     active.value = false;
     releaseFocusTrap();
 
+    // A close request already reported `false`: the leave it caused must not
+    // report it again.
     if (show.value) {
       setShow(false);
-    } else {
+    } else if (!closeReported) {
       options.onShowChange?.(false);
     }
 
@@ -375,6 +378,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     show,
     (isShown) => {
       if (isShown) {
+        closeReported = false;
         mounted.value = true;
         active.value = true;
         scheduleOpen();
@@ -382,7 +386,9 @@ export function useModalBase(options: UseModalBaseOptions) {
         return;
       }
 
-      if (!mounted.value) {
+      // Already left (or never opened): a kept-mounted panel has nothing to
+      // leave again.
+      if (!active.value) {
         return;
       }
 
@@ -418,15 +424,13 @@ export function useModalBase(options: UseModalBaseOptions) {
     active,
     (isActive) => {
       if (isActive) {
-        if (stackOrder === null) {
-          stackOrder = acquireLayerStackOrder();
-        }
-
+        // Each open takes a new order, so a kept-mounted panel reopened above
+        // a newer layer does not keep the order of its first open.
         stackHandle = pushLayerStack({
           trapsFocus: true,
-          order: stackOrder,
           id: options.stackId,
           onEscape: handleEscape,
+          order: acquireLayerStackOrder(),
           container: rootRef.value ?? undefined,
           lockScroll: config.value.disableScrollLock !== true,
         });
@@ -445,10 +449,6 @@ export function useModalBase(options: UseModalBaseOptions) {
       stackHandle = null;
       layerStackId.value = "";
       stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
-
-      if (!mounted.value) {
-        stackOrder = null;
-      }
     },
     { immediate: true },
   );
@@ -470,7 +470,6 @@ export function useModalBase(options: UseModalBaseOptions) {
     releaseFocusTrap();
     stackHandle?.release();
     stackHandle = null;
-    stackOrder = null;
   });
 
   return {

@@ -195,3 +195,79 @@ test("it should not call onShowChange when persistent", () => {
 
   expect(onShowChange).not.toHaveBeenCalled();
 });
+
+test("it should call onShowChange once when the overlay closes the modal", () => {
+  const onShowChange = vi.fn();
+
+  const { result, rerender } = renderHook(
+    ({ show }) =>
+      useModal(
+        { transition: "none" },
+        libDefaults as Parameters<typeof useModal>[1],
+        { show, onShowChange },
+      ),
+    { initialProps: { show: true } },
+  );
+
+  act(() => {
+    result.current.handleOverlayClick();
+  });
+
+  rerender({ show: false });
+
+  expect(onShowChange).toHaveBeenCalledTimes(1);
+});
+
+test("it should call onShowChange once when a keepMounted modal leaves", () => {
+  vi.useFakeTimers();
+
+  const onShowChange = vi.fn();
+
+  const { result, rerender } = renderHook(
+    ({ show }) =>
+      useModal(
+        { keepMounted: true, transition: "fade" },
+        libDefaults as Parameters<typeof useModal>[1],
+        { show, onShowChange },
+      ),
+    { initialProps: { show: true } },
+  );
+
+  act(() => {
+    result.current.handleOverlayClick();
+    vi.advanceTimersByTime(1000);
+  });
+
+  rerender({ show: false });
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+
+  vi.useRealTimers();
+
+  expect(onShowChange).toHaveBeenCalledTimes(1);
+});
+
+test("it should stack a reopened keepMounted modal above a newer one", () => {
+  const first = renderHook(
+    ({ show }) =>
+      useModal(
+        { keepMounted: true, transition: "none" },
+        libDefaults as Parameters<typeof useModal>[1],
+        { show },
+      ),
+    { initialProps: { show: true } },
+  );
+
+  first.rerender({ show: false });
+
+  const second = renderUseModal({ transition: "none" }, { show: true });
+
+  first.rerender({ show: true });
+
+  const firstZIndex = Number(first.result.current.rootBind.style?.zIndex);
+  const secondZIndex = Number(second.result.current.rootBind.style?.zIndex);
+
+  expect(firstZIndex).toBeGreaterThan(secondZIndex);
+});

@@ -149,8 +149,10 @@ export function useModalBase(options: UseModalBaseOptions) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const lastShowRef = useRef(false);
   const layerStackIdRef = useRef("");
   const pendingLeaveRef = useRef(false);
+  const closeReportedRef = useRef(false);
   const leaveTransitionEndsPendingRef = useRef(0);
   const stackOrderRef = useRef<null | number>(null);
   const focusTrapRef = useRef<null | FocusTrap>(null);
@@ -165,9 +167,13 @@ export function useModalBase(options: UseModalBaseOptions) {
     return Boolean(keepMounted && !active);
   });
 
-  if (show && stackOrderRef.current === null) {
+  // Each open takes a new order, so a kept-mounted panel reopened above a
+  // newer layer does not keep the order of its first open.
+  if (show && !lastShowRef.current) {
     stackOrderRef.current = acquireLayerStackOrder();
   }
+
+  lastShowRef.current = show;
 
   if (!show && !mounted && stackOrderRef.current !== null) {
     stackOrderRef.current = null;
@@ -175,6 +181,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function setShow(next: boolean) {
     if (!next) {
+      closeReportedRef.current = true;
       onClose?.();
     }
 
@@ -210,9 +217,11 @@ export function useModalBase(options: UseModalBaseOptions) {
     releaseFocusTrap();
     setTransitionState("closed");
 
+    // A close request already reported `false`: the leave it caused must not
+    // report it again.
     if (show) {
       setShow(false);
-    } else {
+    } else if (!closeReportedRef.current) {
       onShowChange?.(false);
     }
 
@@ -333,6 +342,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   useLayoutEffect(() => {
     if (show) {
+      closeReportedRef.current = false;
       setMounted(true);
       setActive(true);
       scheduleOpen();
@@ -340,7 +350,9 @@ export function useModalBase(options: UseModalBaseOptions) {
       return;
     }
 
-    if (!mounted) {
+    // Already left (or never opened): a kept-mounted panel has nothing to
+    // leave again.
+    if (!active) {
       return;
     }
 
