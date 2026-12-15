@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isNil, isUndefined } from "es-toolkit/compat";
 import { computed, inject, ref, useAttrs } from "vue";
 
 // ** Core Imports
@@ -34,11 +34,11 @@ const model = defineModel<number | string>();
 const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 
 const isControlled = computed(() => {
-  return attrs["onUpdate:modelValue"] !== undefined || !isNil(model.value);
+  return !isUndefined(attrs["onUpdate:modelValue"]) || !isNil(model.value);
 });
 
 const modelRef = computed(() => {
-  if (group && props.value !== undefined) {
+  if (group && !isUndefined(props.value)) {
     return group.value.value ?? undefined;
   }
 
@@ -56,7 +56,7 @@ const modelRef = computed(() => {
 function getRadioProps() {
   const radioProps = { ...attrs, ...props };
 
-  if (!group || props.value === undefined) {
+  if (!group || isUndefined(props.value)) {
     return radioProps;
   }
 
@@ -116,7 +116,7 @@ const {
 );
 
 function onChange() {
-  if (group && props.value !== undefined) {
+  if (group && !isUndefined(props.value)) {
     if (!group.readonly.value && !group.disabled.value && !props.disabled) {
       group.onSelect(props.value);
     }

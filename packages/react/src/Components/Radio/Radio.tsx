@@ -1,4 +1,5 @@
 // ** External Imports
+import { isNull, isUndefined } from "es-toolkit/compat";
 import { useContext } from "react";
 
 // ** Core Imports
@@ -24,58 +25,62 @@ function Radio(props: RadioProps) {
   });
 
   const customProps = derived(() => {
-    return group
-      ? {
-          ...groupCustomProps,
-          ...props.customProps,
-          input: {
-            ...groupCustomProps?.input,
-            ...props.customProps?.input,
-            "aria-describedby": mergeControlGroupDescriptionIds(
-              group.ariaDescribedBy,
-              groupCustomProps?.input?.["aria-describedby"],
-              props.customProps?.input?.["aria-describedby"],
-            ),
-          },
-        }
-      : props.customProps;
+    if (group) {
+      return {
+        ...groupCustomProps,
+        ...props.customProps,
+        input: {
+          ...groupCustomProps?.input,
+          ...props.customProps?.input,
+          "aria-describedby": mergeControlGroupDescriptionIds(
+            group.ariaDescribedBy,
+            groupCustomProps?.input?.["aria-describedby"],
+            props.customProps?.input?.["aria-describedby"],
+          ),
+        },
+      };
+    }
+
+    return props.customProps;
   });
 
   const groupProps = derived<RadioProps>(() => {
-    return group
-      ? {
-          ...props,
-          customProps,
-          name: group.name,
-          hideErrorMessage: true,
-          size: props.size ?? group.size,
-          color: props.color ?? group.color,
-          error: props.error || group.error,
-          disabled: props.disabled || group.disabled,
-          readonly: props.readonly || group.readonly,
-          required: props.required || group.required,
-          className: cn(
-            getControlGroupOptionClass(group.variant, group.classes?.option),
-            props.className,
-          ),
-          checked:
-            props.value !== undefined &&
-            group.value !== null &&
-            selectValuesEqual(group.value, props.value),
-          onChange: (event) => {
-            props.onChange?.(event);
+    if (group) {
+      return {
+        ...props,
+        customProps,
+        name: group.name,
+        hideErrorMessage: true,
+        size: props.size ?? group.size,
+        color: props.color ?? group.color,
+        error: props.error || group.error,
+        disabled: props.disabled || group.disabled,
+        readonly: props.readonly || group.readonly,
+        required: props.required || group.required,
+        className: cn(
+          getControlGroupOptionClass(group.variant, group.classes?.option),
+          props.className,
+        ),
+        checked:
+          !isUndefined(props.value) &&
+          !isNull(group.value) &&
+          selectValuesEqual(group.value, props.value),
+        onChange: (event) => {
+          props.onChange?.(event);
 
-            if (
-              props.value !== undefined &&
-              !group.readonly &&
-              !group.disabled &&
-              !props.disabled
-            ) {
-              group.onSelect(props.value);
-            }
-          },
-        }
-      : props;
+          if (
+            !isUndefined(props.value) &&
+            !group.readonly &&
+            !group.disabled &&
+            !props.disabled
+          ) {
+            group.onSelect(props.value);
+          }
+        },
+      };
+    }
+
+    return props;
   });
 
   const { dotBind, fieldBind, inputBind, formControl, controlBind } = useRadio(
