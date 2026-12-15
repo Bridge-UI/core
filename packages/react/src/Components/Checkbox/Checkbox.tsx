@@ -1,6 +1,6 @@
 // ** External Imports
 import { isNumber, isString } from "es-toolkit";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 
 // ** Core Imports
 import type { SelectValue } from "@bridge-ui/core/Domain";
@@ -15,31 +15,53 @@ import {
   mergeControlGroupDescriptionIds,
 } from "@/Components/ControlGroup/controlGroup.utils";
 import { FormControl } from "@/Components/FormControl";
+import { derived } from "@/Utils";
 
 function Checkbox(props: CheckboxProps) {
   const group = useContext(CheckboxGroupContext);
-  const groupValue: undefined | SelectValue =
-    isNumber(props.value) || isString(props.value) ? props.value : undefined;
-  const isGrouped = group !== null && groupValue !== undefined;
-  const groupCustomProps = group?.customProps?.option;
-  const registerOption = group?.registerOption;
+
+  const unregisterOption = useRef<undefined | (() => void)>(undefined);
+
+  const groupValue = derived<undefined | SelectValue>(() => {
+    return isNumber(props.value) || isString(props.value)
+      ? props.value
+      : undefined;
+  });
+
+  const isGrouped = derived(() => {
+    return group !== null && groupValue !== undefined;
+  });
+
+  const groupCustomProps = derived(() => {
+    return group?.customProps?.option;
+  });
+
+  const registerOption = derived(() => {
+    return group?.registerOption;
+  });
 
   useEffect(() => {
-    if (isGrouped && groupValue !== undefined) {
-      return registerOption?.(groupValue, Boolean(props.disabled));
+    if (isGrouped && groupValue !== undefined && registerOption) {
+      return () => {
+        unregisterOption.current?.();
+        unregisterOption.current = undefined;
+      };
     }
 
     return undefined;
-  }, [groupValue, isGrouped, registerOption]);
+  }, [isGrouped, groupValue, registerOption]);
 
   useEffect(() => {
     if (isGrouped && groupValue !== undefined) {
-      registerOption?.(groupValue, Boolean(props.disabled));
+      unregisterOption.current = registerOption?.(
+        groupValue,
+        Boolean(props.disabled),
+      );
     }
-  }, [groupValue, isGrouped, props.disabled, registerOption]);
+  }, [isGrouped, groupValue, props.disabled, registerOption]);
 
-  const customProps =
-    isGrouped && group
+  const customProps = derived(() => {
+    return isGrouped && group
       ? {
           ...groupCustomProps,
           ...props.customProps,
@@ -54,8 +76,10 @@ function Checkbox(props: CheckboxProps) {
           },
         }
       : props.customProps;
-  const groupProps: CheckboxProps =
-    isGrouped && group && groupValue !== undefined
+  });
+
+  const groupProps = derived<CheckboxProps>(() => {
+    return isGrouped && group && groupValue !== undefined
       ? {
           ...props,
           customProps,
@@ -77,6 +101,8 @@ function Checkbox(props: CheckboxProps) {
           },
         }
       : props;
+  });
+
   const {
     checked,
     iconBind,

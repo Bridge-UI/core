@@ -22,6 +22,7 @@ import {
   mergeControlGroupDescriptionIds,
 } from "@/Components/ControlGroup/controlGroup.utils";
 import { ControlGroupFrame } from "@/Components/ControlGroup/ControlGroupFrame";
+import { derived } from "@/Utils";
 
 function CheckboxGroup(props: CheckboxGroupProps) {
   const groupId = useId();
@@ -60,23 +61,51 @@ function CheckboxGroup(props: CheckboxGroupProps) {
   const [registeredOptions, setRegisteredOptions] = useState<
     ControlGroupOption[]
   >([]);
-  const inputName = getControlGroupName(name, groupId);
-  const selected = currentValue;
-  const enabledOptions = registeredOptions.filter((option) => {
-    return !option.disabled;
+  const inputName = derived(() => {
+    return getControlGroupName(name, groupId);
   });
-  const enabledSelectedCount = enabledOptions.filter((option) => {
-    return isControlGroupValueSelected(selected, option.value);
-  }).length;
-  const allEnabledSelected =
-    enabledOptions.length > 0 && enabledSelectedCount === enabledOptions.length;
-  const partiallySelected = enabledSelectedCount > 0 && !allEnabledSelected;
-  const showDescription = Boolean(description || slots?.description) && !error;
-  const showError = Boolean(error && (errorMessage || slots?.errorMessage));
-  const ariaDescribedBy = mergeControlGroupDescriptionIds(
-    showDescription ? `${groupId}-description` : undefined,
-    showError ? `${groupId}-error` : undefined,
-  );
+
+  const selected = derived(() => {
+    return currentValue;
+  });
+
+  const enabledOptions = derived(() => {
+    return registeredOptions.filter((option) => {
+      return !option.disabled;
+    });
+  });
+
+  const enabledSelectedCount = derived(() => {
+    return enabledOptions.filter((option) => {
+      return isControlGroupValueSelected(selected, option.value);
+    }).length;
+  });
+
+  const allEnabledSelected = derived(() => {
+    return (
+      enabledOptions.length > 0 &&
+      enabledSelectedCount === enabledOptions.length
+    );
+  });
+
+  const partiallySelected = derived(() => {
+    return enabledSelectedCount > 0 && !allEnabledSelected;
+  });
+
+  const showDescription = derived(() => {
+    return Boolean(description || slots?.description) && !error;
+  });
+
+  const showError = derived(() => {
+    return Boolean(error && (errorMessage || slots?.errorMessage));
+  });
+
+  const ariaDescribedBy = derived(() => {
+    return mergeControlGroupDescriptionIds(
+      showDescription ? `${groupId}-description` : undefined,
+      showError ? `${groupId}-error` : undefined,
+    );
+  });
 
   const registerOption = useCallback(
     (optionValue: SelectValue, optionDisabled: boolean) => {
@@ -129,7 +158,7 @@ function CheckboxGroup(props: CheckboxGroupProps) {
         disabled || optionDisabled || (maxReached && !isSelected(optionValue))
       );
     },
-    [disabled, isSelected, max, selected.length],
+    [max, disabled, isSelected, selected.length],
   );
 
   const onToggle = useCallback(
@@ -150,14 +179,14 @@ function CheckboxGroup(props: CheckboxGroupProps) {
       );
     },
     [
-      disabled,
-      isOptionDisabled,
-      isSelected,
       max,
+      disabled,
       readonly,
-      registeredOptions,
       selected,
       setValue,
+      isSelected,
+      isOptionDisabled,
+      registeredOptions,
     ],
   );
 
@@ -182,23 +211,23 @@ function CheckboxGroup(props: CheckboxGroupProps) {
       isOptionDisabled,
     };
   }, [
-    ariaDescribedBy,
-    classes,
-    color,
-    customProps,
-    disabled,
-    error,
-    inputName,
-    isOptionDisabled,
-    isSelected,
     max,
+    size,
+    color,
+    error,
+    classes,
+    variant,
+    disabled,
     onToggle,
     readonly,
-    registerOption,
     required,
     selected,
-    size,
-    variant,
+    inputName,
+    isSelected,
+    customProps,
+    registerOption,
+    ariaDescribedBy,
+    isOptionDisabled,
   ]);
 
   return (

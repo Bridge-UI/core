@@ -93,6 +93,27 @@ test("it should preserve option order when a child becomes disabled", () => {
   expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
 });
 
+test("it should update disabled and removed options before selecting all", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <CheckboxGroup value={[]} onChange={onChange} selectAll="Select all">
+      <Checkbox value="first" endLabel="First" />
+      <Checkbox value="second" endLabel="Second" />
+      <Checkbox value="third" endLabel="Third" />
+    </CheckboxGroup>,
+  );
+
+  rerender(
+    <CheckboxGroup value={[]} onChange={onChange} selectAll="Select all">
+      <Checkbox disabled value="first" endLabel="First" />
+      <Checkbox value="third" endLabel="Third" />
+    </CheckboxGroup>,
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+
+  expect(onChange).toHaveBeenCalledWith(["third"]);
+});
+
 test("it should disable unchecked options at the maximum", () => {
   render(
     <CheckboxGroup max={1} value={["email"]}>
