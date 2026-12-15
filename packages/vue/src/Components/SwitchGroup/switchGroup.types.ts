@@ -7,12 +7,10 @@ import type { MergeHtmlProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import type {
-  ControlGroupClasses,
-  ControlGroupCustomProps,
   ControlGroupEmits,
   ControlGroupOwnProps,
   ControlGroupSlots,
-} from "@/Components/ControlGroup/controlGroup.types";
+} from "@/Components/FormControl/controlGroup.types";
 import type { SwitchProps } from "@/Components/Switch/switch.types";
 
 export type SwitchGroupEmits = ControlGroupEmits<SelectValue[]>;
@@ -24,11 +22,6 @@ export type SwitchGroupOwnProps = ControlGroupOwnProps & {
   color?: SwitchProps["color"];
 
   /**
-   * Extra props for the fieldset, messages, and option controls.
-   */
-  customProps?: SwitchGroupCustomProps;
-
-  /**
    * Initial selection when uncontrolled.
    */
   defaultValue?: SelectValue[];
@@ -38,15 +31,6 @@ export type SwitchGroupOwnProps = ControlGroupOwnProps & {
    */
   size?: SwitchProps["size"];
 };
-
-export type SwitchGroupClasses = ControlGroupClasses;
-
-export interface SwitchGroupCustomProps extends ControlGroupCustomProps {
-  /**
-   * Props forwarded to each control option.
-   */
-  option?: SwitchProps["customProps"];
-}
 
 export type SwitchGroupSlots = ControlGroupSlots;
 

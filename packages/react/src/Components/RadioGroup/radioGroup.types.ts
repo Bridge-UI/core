@@ -2,12 +2,7 @@
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import type {
-  ControlGroupClasses,
-  ControlGroupCustomProps,
-  ControlGroupOwnProps,
-  ControlGroupSlots,
-} from "@/Components/ControlGroup/controlGroup.types";
+import type { ControlGroupOwnProps } from "@/Components/FormControl/controlGroup.types";
 import type { RadioProps } from "@/Components/Radio/radio.types";
 
 export interface RadioGroupCallbacks {
@@ -25,11 +20,6 @@ export interface RadioGroupOwnProps
   color?: RadioProps["color"];
 
   /**
-   * Extra props for the fieldset, messages, and option controls.
-   */
-  customProps?: RadioGroupCustomProps;
-
-  /**
    * Initial selection when uncontrolled.
    */
   defaultValue?: null | SelectValue;
@@ -45,12 +35,4 @@ export interface RadioGroupOwnProps
   value?: null | SelectValue;
 }
 
-export type RadioGroupClasses = ControlGroupClasses;
-export interface RadioGroupCustomProps extends ControlGroupCustomProps {
-  /**
-   * Props forwarded to each control option.
-   */
-  option?: RadioProps["customProps"];
-}
-export type RadioGroupSlots = ControlGroupSlots;
 export type RadioGroupProps = RadioGroupOwnProps;

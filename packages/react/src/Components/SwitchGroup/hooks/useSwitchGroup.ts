@@ -2,7 +2,7 @@
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { useControlGroupState } from "@/Components/ControlGroup/useControlGroupState";
+import { useControlGroupState } from "@/Components/FormControl/hooks/useControlGroupState";
 
 export interface UseSwitchGroupOptions {
   defaultValue?: SelectValue[];

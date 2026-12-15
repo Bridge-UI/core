@@ -13,6 +13,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -41,6 +42,7 @@ const checkboxBridgeKeys = [
   "checked",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "indeterminate",
   "defaultChecked",
@@ -59,18 +61,6 @@ export function useCheckbox(
 ) {
   const iconAdapter = useIconAdapter();
 
-  const formControl = useFormControl(
-    props,
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Checkbox",
-    },
-  );
-
   const { componentProps } = splitComponentProps<
     CheckboxProps,
     typeof checkboxBridgeKeys
@@ -88,6 +78,19 @@ export function useCheckbox(
     chrome: "FormControl",
     componentName: "Checkbox",
   });
+
+  const formControl = useFormControl(
+    omit(props, ["variant"]),
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      variant: merged.variant,
+      componentName: "Checkbox",
+    },
+  );
 
   const customProps = derived(() => {
     return merged.customProps;
@@ -185,8 +188,13 @@ export function useCheckbox(
         ref: inputRef,
         type: "checkbox",
         onChange: handleChange,
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind["aria-describedby"],
+          customProps?.input?.["aria-describedby"],
+          inputInheritedAttrs["aria-describedby"],
+        ),
       },
-      inputInheritedAttrs,
+      omit(inputInheritedAttrs, ["aria-describedby"]),
       cn({
         "sr-only": true,
         [mergedClasses.input ?? ""]: true,
@@ -244,6 +252,7 @@ export function useCheckbox(
     inputBind,
     formControl,
     controlBind,
+    isCard: formControl.isCard,
     CheckIcon: resolveIconSource<IconElement>("check", iconAdapter)!,
   };
 }

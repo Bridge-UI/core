@@ -295,7 +295,10 @@ declare module "@bridge-ui/core/Config" {
   interface CheckboxConfigOverrides {
     classes: CheckboxClasses;
     defaultProps: Partial<
-      Pick<CheckboxProps, "size" | "color" | "rounded" | "hideErrorMessage">
+      Pick<
+        CheckboxProps,
+        "size" | "color" | "rounded" | "variant" | "hideErrorMessage"
+      >
     >;
   }
 
@@ -445,7 +448,10 @@ declare module "@bridge-ui/core/Config" {
   interface RadioConfigOverrides {
     classes: RadioClasses;
     defaultProps: Partial<
-      Pick<RadioProps, "size" | "color" | "rounded" | "hideErrorMessage">
+      Pick<
+        RadioProps,
+        "size" | "color" | "rounded" | "variant" | "hideErrorMessage"
+      >
     >;
   }
 
@@ -590,7 +596,10 @@ declare module "@bridge-ui/core/Config" {
   interface SwitchConfigOverrides {
     classes: SwitchClasses;
     defaultProps: Partial<
-      Pick<SwitchProps, "size" | "color" | "rounded" | "hideErrorMessage">
+      Pick<
+        SwitchProps,
+        "size" | "color" | "rounded" | "variant" | "hideErrorMessage"
+      >
     >;
   }
 

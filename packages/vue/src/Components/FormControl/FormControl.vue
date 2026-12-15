@@ -1,6 +1,10 @@
 <script setup lang="ts">
 // ** External Imports
+import { isFunction, omit } from "es-toolkit/compat";
 import { computed, useSlots } from "vue";
+
+// ** Core Imports
+import { activateControlCard } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
 import FormControlLabel from "@/Components/FormControl/FormControlLabel.vue";
@@ -17,6 +21,7 @@ const props = defineProps<{
 }>();
 
 const slots = useSlots();
+let activatingCard = false;
 
 const api = computed((): UseFormControlReturn => {
   return {
@@ -27,11 +32,42 @@ const api = computed((): UseFormControlReturn => {
     },
   };
 });
+
+function onClick(event: PointerEvent) {
+  if (activatingCard) {
+    return;
+  }
+
+  const rootBind = api.value.rootBind.value;
+  if ("onClick" in rootBind && isFunction(rootBind.onClick)) {
+    rootBind.onClick(event);
+  }
+
+  if (
+    api.value.isCard.value &&
+    !event.defaultPrevented &&
+    !api.value.isDisabled.value &&
+    !api.value.isReadonly.value &&
+    event.currentTarget instanceof HTMLElement
+  ) {
+    activatingCard = true;
+    try {
+      activateControlCard(
+        event.currentTarget,
+        event.target,
+        api.value.controlId.value,
+      );
+    } finally {
+      activatingCard = false;
+    }
+  }
+}
 </script>
 
 <template>
   <div
-    v-bind="api.rootBind.value"
+    v-on:click="onClick"
+    v-bind="omit(api.rootBind.value, ['onClick'])"
     :data-invalid="api.invalidated.value || undefined"
     :aria-disabled="api.isDisabled.value || undefined"
     :aria-readonly="api.isReadonly.value || undefined"

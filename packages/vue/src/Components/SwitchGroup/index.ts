@@ -1,8 +1,6 @@
 // ** Exports
 export { useSwitchGroup } from "@/Components/SwitchGroup/composables/useSwitchGroup";
 export type {
-  SwitchGroupClasses,
-  SwitchGroupCustomProps,
   SwitchGroupEmits,
   SwitchGroupOwnProps,
   SwitchGroupProps,

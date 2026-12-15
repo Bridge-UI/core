@@ -1,7 +1,7 @@
 // ** External Imports
 import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 
 // ** Local Imports
 import {
@@ -41,6 +41,39 @@ test("it should merge default size and error flags", () => {
   expect(merged.value.size).toBe("md");
   expect(merged.value.error).toBe(false);
   expect(merged.value.hideErrorMessage).toBe(false);
+});
+
+test("it should apply reactive card styling with custom class precedence", async () => {
+  const variant = ref<"card" | "default">("card");
+  let result!: ReturnType<typeof useFormControl>;
+  const Wrapper = defineComponent({
+    setup() {
+      result = useFormControl(
+        () => ({
+          class: "p-5",
+          classes: { root: "p-4" },
+          customProps: { root: { class: "shadow-lg" } },
+        }),
+        libDefaults,
+        { variant },
+      );
+
+      return () => h("div");
+    },
+  });
+
+  mount(Wrapper);
+
+  expect(result.isCard.value).toBe(true);
+  expect(result.rootBind.value.class).toContain("p-5");
+  expect(result.rootBind.value.class).toContain("border");
+  expect(result.rootBind.value.class).not.toContain("p-3");
+  expect(result.rootBind.value.class).not.toContain("p-4");
+  expect(result.rootBind.value.class).toContain("shadow-lg");
+  variant.value = "default";
+  await nextTick();
+  expect(result.isCard.value).toBe(false);
+  expect(result.rootBind.value.class).not.toContain("border");
 });
 
 test("it should override size when prop is passed", () => {

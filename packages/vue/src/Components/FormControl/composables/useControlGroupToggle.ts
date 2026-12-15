@@ -17,7 +17,7 @@ import type { SelectValue } from "@bridge-ui/core/Domain";
 import type {
   CheckboxGroupContextValue,
   SwitchGroupContextValue,
-} from "@/Components/ControlGroup/controlGroupInjectionKey";
+} from "@/Components/FormControl/controlGroupInjectionKey";
 
 export function useControlGroupToggle(
   group: null | SwitchGroupContextValue | CheckboxGroupContextValue,

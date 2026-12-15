@@ -46,16 +46,17 @@ import { Switch } from "@bridge-ui/vue/Components/Switch";
 
 ### Switch-specific
 
-| Prop          | Type                | Default   | Description                                                                                |
-| ------------- | ------------------- | --------- | ------------------------------------------------------------------------------------------ |
-| `checked`     | `boolean`           | —         | Whether the switch is on.                                                                  |
-| `classes`     | `SwitchClasses`     | —         | Classes for the form control chrome and the switch control.                                |
-| `color`       | `SwitchColor`       | "primary" | The color to apply to the switch.                                                          |
-| `customProps` | `SwitchCustomProps` | —         | Extra props for internal parts.                                                            |
-| `rounded`     | `SwitchRounded`     | "full"    | The roundedness of the switch track.                                                       |
-| `size`        | `SwitchSize`        | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
-| `slots`       | `SwitchSlots`       | —         | Chrome slots and the control slot.                                                         |
-| `value`       | `string \| number`  | —         | Native input value; also identifies this child inside a `SwitchGroup`.                     |
+| Prop          | Type                  | Default   | Description                                                                                |
+| ------------- | --------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `checked`     | `boolean`             | —         | Whether the switch is on.                                                                  |
+| `classes`     | `SwitchClasses`       | —         | Classes for the form control chrome and the switch control.                                |
+| `color`       | `SwitchColor`         | "primary" | The color to apply to the switch.                                                          |
+| `customProps` | `SwitchCustomProps`   | —         | Extra props for internal parts.                                                            |
+| `rounded`     | `SwitchRounded`       | "full"    | The roundedness of the switch track.                                                       |
+| `size`        | `SwitchSize`          | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
+| `variant`     | `"default" \| "card"` | "default" | Visual style; overrides the group variant when specified.                                  |
+| `slots`       | `SwitchSlots`         | —         | Chrome slots and the control slot.                                                         |
+| `value`       | `string \| number`    | —         | Native input value; also identifies this child inside a `SwitchGroup`.                     |
 
 ### v-model
 
@@ -67,6 +68,8 @@ import { Switch } from "@bridge-ui/vue/Components/Switch";
 ### Inherited from FormControl
 
 See [FormControl](./FormControl.md).
+
+`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Set it explicitly to override this behavior.
 
 ## Related components
 

@@ -5,6 +5,38 @@ import { expect, test } from "vitest";
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 
+test("it should use the variant default for error message visibility", async () => {
+  const wrapper = mount(Radio, {
+    props: { error: true, variant: "card", errorMessage: "Required" },
+  });
+
+  expect(wrapper.text()).not.toContain("Required");
+  await wrapper.setProps({ variant: "default" });
+  expect(wrapper.text()).toContain("Required");
+  await wrapper.setProps({ variant: "card", hideErrorMessage: false });
+  expect(wrapper.text()).toContain("Required");
+});
+
+test("it should apply the card variant outside a group", () => {
+  const wrapper = mount(Radio, { props: { variant: "card" } });
+
+  expect(wrapper.find(".group\\/form-control").classes()).toContain("border");
+  expect(
+    wrapper.find('input[type="radio"]').attributes("variant"),
+  ).toBeUndefined();
+});
+
+test("it should select from the card surface", async () => {
+  const wrapper = mount(Radio, {
+    attachTo: document.body,
+    props: { value: "a", modelValue: "b", variant: "card" },
+  });
+
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect(wrapper.emitted("update:modelValue")).toEqual([["a"]]);
+  wrapper.unmount();
+});
+
 test("it should render a radio control", () => {
   const wrapper = mount(Radio, {
     props: { value: "a", endLabel: "Option A" },

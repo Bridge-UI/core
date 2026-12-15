@@ -7,17 +7,15 @@ afterEach(() => {
 });
 
 // ** Local Imports
-import { mergeControlGroupOptionProps } from "@/Components/ControlGroup/controlGroup.utils";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
 import { Radio } from "@/Components/Radio";
 import { RadioGroup } from "@/Components/RadioGroup";
 
 test("it should render a fieldset with labeled native radio inputs", () => {
   render(
-    <RadioGroup
-      name="billing"
-      label="Billing"
-      description="Choose a billing period."
-    >
+    <RadioGroup name="billing" aria-describedby="billing-description">
+      <legend>Billing</legend>
+      <p id="billing-description">Choose a billing period.</p>
       <Radio value="monthly" endLabel="Monthly" />
       <Radio disabled value="yearly" endLabel="Yearly" />
     </RadioGroup>,

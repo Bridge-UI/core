@@ -1,5 +1,6 @@
 // ** External Imports
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => {
@@ -9,10 +10,118 @@ afterEach(() => {
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
 import { CheckboxGroup } from "@/Components/CheckboxGroup";
+import { BridgeUIProvider } from "@/Provider";
+
+test("it should use the checkbox registry variant when the group does not specify one", () => {
+  render(
+    <BridgeUIProvider
+      components={{
+        Checkbox: {
+          defaultProps: { variant: "card" },
+        },
+      }}
+    >
+      <CheckboxGroup>
+        <Checkbox value="email" endLabel="Email" />
+      </CheckboxGroup>
+    </BridgeUIProvider>,
+  );
+  const option = screen.getByRole("checkbox").closest(".group\\/form-control");
+
+  expect(option?.querySelector("p")).toBeNull();
+  expect(option?.classList.contains("border")).toBe(true);
+});
+
+test("it should resolve error message visibility from the variant and explicit props", () => {
+  const { rerender } = render(
+    <CheckboxGroup variant="default">
+      <Checkbox error endLabel="Default" errorMessage="Required" />
+      <Checkbox
+        error
+        endLabel="Shown"
+        errorMessage="Visible"
+        hideErrorMessage={false}
+      />
+      <Checkbox
+        error
+        hideErrorMessage
+        endLabel="Hidden"
+        errorMessage="Hidden error"
+      />
+    </CheckboxGroup>,
+  );
+
+  expect(screen.queryByText("Required")).toBeTruthy();
+  expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Hidden error")).toBeNull();
+  rerender(
+    <CheckboxGroup variant="card">
+      <Checkbox error endLabel="Default" errorMessage="Required" />
+      <Checkbox
+        error
+        endLabel="Shown"
+        errorMessage="Visible"
+        hideErrorMessage={false}
+      />
+      <Checkbox
+        error
+        hideErrorMessage
+        endLabel="Hidden"
+        errorMessage="Hidden error"
+      />
+    </CheckboxGroup>,
+  );
+  expect(screen.queryByText("Required")).toBeNull();
+  expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Hidden error")).toBeNull();
+});
+
+test("it should respect the configured checkbox error message visibility in a card", () => {
+  render(
+    <BridgeUIProvider
+      components={{ Checkbox: { defaultProps: { hideErrorMessage: false } } }}
+    >
+      <CheckboxGroup variant="card">
+        <Checkbox error endLabel="Email" errorMessage="Required" />
+      </CheckboxGroup>
+    </BridgeUIProvider>,
+  );
+
+  expect(screen.queryByText("Required")).toBeTruthy();
+});
+
+test("it should reserve error space according to each resolved variant", () => {
+  const { rerender } = render(
+    <CheckboxGroup variant="default">
+      <Checkbox endLabel="Inherited" />
+      <Checkbox variant="card" endLabel="Card" />
+    </CheckboxGroup>,
+  );
+  const inherited = screen.getByRole("checkbox", { name: "Inherited" });
+  const card = screen.getByRole("checkbox", { name: "Card" });
+
+  expect(
+    inherited.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeTruthy();
+  expect(card.closest(".group\\/form-control")?.querySelector("p")).toBeNull();
+  rerender(
+    <CheckboxGroup variant="card">
+      <Checkbox endLabel="Inherited" />
+      <Checkbox endLabel="Card" variant="default" />
+    </CheckboxGroup>,
+  );
+  expect(
+    inherited.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeNull();
+  expect(
+    card.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeTruthy();
+});
 
 test("it should render a labeled group and preserve the option order", () => {
   render(
-    <CheckboxGroup label="Channels" value={["sms", "email"]}>
+    <CheckboxGroup value={["sms", "email"]}>
+      <legend>Channels</legend>
       <Checkbox value="email" endLabel="Email" />
       <Checkbox value="sms" endLabel="SMS" />
       <Checkbox disabled value="push" endLabel="Push" />
@@ -26,34 +135,17 @@ test("it should render a labeled group and preserve the option order", () => {
   );
 });
 
-test("it should preserve custom class precedence when class values repeat", () => {
+test("it should apply layout classes to the fieldset", () => {
   render(
-    <CheckboxGroup
-      className="p-4"
-      label="Channels"
-      classes={{ root: "p-4" }}
-      customProps={{ fieldset: { className: "p-2" } }}
-    />,
+    <CheckboxGroup className="grid p-4">
+      <legend>Channels</legend>
+    </CheckboxGroup>,
   );
   const group = screen.getByRole("group", { name: "Channels" });
 
-  expect(group.classList.contains("p-2")).toBe(false);
+  expect(group.tagName).toBe("FIELDSET");
   expect(group.classList.contains("p-4")).toBe(true);
-});
-
-test("it should allow custom option classes to override the orientation", () => {
-  const { container } = render(
-    <CheckboxGroup
-      classes={{
-        options:
-          "grid grid-cols-1 sm:grid-cols-[repeat(var(--bridge-control-group-columns),minmax(0,1fr))]",
-      }}
-    />,
-  );
-  const options = container.querySelector("[data-variant]");
-
-  expect(options?.classList.contains("flex")).toBe(false);
-  expect(options?.classList.contains("grid")).toBe(true);
+  expect(group.classList.contains("grid")).toBe(true);
 });
 
 test("it should emit selected values in option order", () => {
@@ -91,27 +183,6 @@ test("it should preserve option order when a child becomes disabled", () => {
   fireEvent.click(screen.getByRole("checkbox", { name: "Second" }));
 
   expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
-});
-
-test("it should update disabled and removed options before selecting all", () => {
-  const onChange = vi.fn();
-  const { rerender } = render(
-    <CheckboxGroup value={[]} onChange={onChange} selectAll="Select all">
-      <Checkbox value="first" endLabel="First" />
-      <Checkbox value="second" endLabel="Second" />
-      <Checkbox value="third" endLabel="Third" />
-    </CheckboxGroup>,
-  );
-
-  rerender(
-    <CheckboxGroup value={[]} onChange={onChange} selectAll="Select all">
-      <Checkbox disabled value="first" endLabel="First" />
-      <Checkbox value="third" endLabel="Third" />
-    </CheckboxGroup>,
-  );
-  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-
-  expect(onChange).toHaveBeenCalledWith(["third"]);
 });
 
 test("it should disable unchecked options at the maximum", () => {
@@ -155,22 +226,78 @@ test("it should inherit group size and color unless a child overrides them", () 
   );
 });
 
-test("it should select all enabled options from the select-all checkbox", () => {
-  render(
-    <CheckboxGroup defaultValue={[]} selectAll="Select all">
-      <Checkbox value="email" endLabel="Email" />
-      <Checkbox value="sms" endLabel="SMS" />
-      <Checkbox disabled value="push" endLabel="Push" />
+test("it should allow a controlled checkbox without a value to select all", () => {
+  function Example() {
+    const [selected, setSelected] = useState<(number | string)[]>(["email"]);
+
+    return (
+      <CheckboxGroup value={selected} onChange={setSelected}>
+        <Checkbox
+          endLabel="Select all"
+          checked={selected.length === 2}
+          indeterminate={selected.length === 1}
+          onChange={(event) => {
+            setSelected(event.target.checked ? ["email", "sms"] : []);
+          }}
+        />
+        <Checkbox value="email" endLabel="Email" />
+        <Checkbox value="sms" endLabel="SMS" />
+      </CheckboxGroup>
+    );
+  }
+
+  render(<Example />);
+  const selectAll = screen.getByRole("checkbox", { name: "Select all" });
+  const sms = screen.getByRole("checkbox", { name: "SMS" });
+
+  expect((selectAll as HTMLInputElement).indeterminate).toBe(true);
+  fireEvent.click(selectAll);
+  expect((sms as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(selectAll);
+  expect((sms as HTMLInputElement).checked).toBe(false);
+});
+
+test("it should inherit group state and variant without adding a valueless checkbox to selection", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <CheckboxGroup
+      error
+      variant="card"
+      onChange={onChange}
+      aria-describedby="hint"
+    >
+      <legend>Channels</legend>
+      <p id="hint">Choose a channel</p>
+      <Checkbox
+        endLabel="All"
+        customProps={{ input: { "aria-describedby": "extra" } }}
+      />
+      <Checkbox value="email" endLabel="Email" variant="default" />
     </CheckboxGroup>,
   );
-  fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+  const all = screen.getByRole("checkbox", { name: "All" });
+  const email = screen.getByRole("checkbox", { name: "Email" });
+  const option = all.closest(".group\\/form-control");
 
+  expect(all.getAttribute("aria-invalid")).toBe("true");
+  expect(option?.classList.contains("border")).toBe(true);
+  expect(all.getAttribute("aria-describedby")).toContain("hint");
+  expect(all.getAttribute("aria-describedby")).toContain("extra");
   expect(
-    (screen.getByRole("checkbox", { name: "Email" }) as HTMLInputElement)
-      .checked,
-  ).toBe(true);
+    email.closest(".group\\/form-control")?.classList.contains("border"),
+  ).toBe(false);
+  fireEvent.click(all);
+  expect(onChange).not.toHaveBeenCalled();
+
+  rerender(
+    <CheckboxGroup variant="default">
+      <Checkbox endLabel="All" />
+    </CheckboxGroup>,
+  );
   expect(
-    (screen.getByRole("checkbox", { name: "Push" }) as HTMLInputElement)
-      .checked,
+    screen
+      .getByRole("checkbox", { name: "All" })
+      .closest(".group\\/form-control")
+      ?.classList.contains("border"),
   ).toBe(false);
 });

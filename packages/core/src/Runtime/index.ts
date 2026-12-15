@@ -25,6 +25,7 @@ export {
 } from "@/Runtime/color";
 export { hasDocument, hasWindow, requestAfterNextPaint } from "@/Runtime/env";
 export {
+  activateControlCard,
   createFocusTrap,
   createFocusable,
   getFocusableElements,

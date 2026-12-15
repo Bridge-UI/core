@@ -10,7 +10,7 @@ import type { SelectValue } from "@bridge-ui/core/Domain";
 import type {
   CheckboxGroupContextValue,
   SwitchGroupContextValue,
-} from "@/Components/ControlGroup/controlGroup.context";
+} from "@/Components/FormControl/controlGroup.context";
 import { derived } from "@/Utils";
 
 export function useControlGroupToggle(

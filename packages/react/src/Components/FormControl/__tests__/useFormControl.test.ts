@@ -26,6 +26,32 @@ test("it should merge default size and error flags", () => {
   expect(result.current.merged.hideErrorMessage).toBe(false);
 });
 
+test("it should apply reactive card styling with custom class precedence", () => {
+  const { result, rerender } = renderHook(
+    ({ variant }) =>
+      useFormControl(
+        {
+          className: "p-5",
+          classes: { root: "p-4" },
+          customProps: { root: { className: "shadow-lg" } },
+        },
+        libDefaults,
+        { variant },
+      ),
+    { initialProps: { variant: "card" as "card" | "default" } },
+  );
+
+  expect(result.current.isCard).toBe(true);
+  expect(result.current.rootBind.className).toContain("p-5");
+  expect(result.current.rootBind.className).toContain("border");
+  expect(result.current.rootBind.className).not.toContain("p-3");
+  expect(result.current.rootBind.className).not.toContain("p-4");
+  expect(result.current.rootBind.className).toContain("shadow-lg");
+  rerender({ variant: "default" });
+  expect(result.current.isCard).toBe(false);
+  expect(result.current.rootBind.className).not.toContain("border");
+});
+
 test("it should override size when prop is passed", () => {
   const { result } = renderUseFormControl({ size: "lg" });
 

@@ -11,6 +11,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -37,6 +38,7 @@ const switchBridgeKeys = [
   "color",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "defaultChecked",
 ] as const satisfies readonly (keyof SwitchOwnProps)[];
@@ -55,20 +57,6 @@ export function useSwitch(
 ) {
   const attrs = useAttrs();
 
-  const formControl = useFormControl(
-    () => {
-      return { ...attrs, ...toValue(props) };
-    },
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Switch",
-    },
-  );
-
   const split = computed(() => {
     return splitComponentProps<SwitchOwnProps, typeof switchBridgeKeys>({
       bridgeKeys: switchBridgeKeys,
@@ -85,6 +73,22 @@ export function useSwitch(
     componentName: "Switch",
     props: () => split.value.componentProps,
   });
+
+  const formControl = useFormControl(
+    () => {
+      const currentProps = { ...attrs, ...toValue(props) };
+      return omit(currentProps, ["variant"]);
+    },
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      componentName: "Switch",
+      variant: () => merged.value.variant,
+    },
+  );
 
   const customProps = computed(() => {
     return merged.value.customProps;
@@ -137,10 +141,15 @@ export function useSwitch(
         ...formControl.controlBind.value,
         role: "switch",
         type: "checkbox",
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind.value["aria-describedby"],
+          customProps.value?.input?.["aria-describedby"],
+        ),
       },
       omit(split.value.inheritedAttrs, [
         "class",
         "style",
+        "aria-describedby",
         ...formControlBridgeKeys,
       ]),
       cn({
@@ -194,6 +203,7 @@ export function useSwitch(
   });
 
   return {
+    merged,
     fieldBind,
     inputBind,
     isChecked,

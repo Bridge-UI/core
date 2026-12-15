@@ -12,7 +12,8 @@ import { SwitchGroup } from "@/Components/SwitchGroup";
 
 test("it should render setting switches and their descriptions", () => {
   render(
-    <SwitchGroup label="Notifications">
+    <SwitchGroup>
+      <legend>Notifications</legend>
       <Switch value="orders" endLabel="Orders" description="Order updates" />
       <Switch disabled value="stock" endLabel="Stock" />
     </SwitchGroup>,
@@ -21,6 +22,60 @@ test("it should render setting switches and their descriptions", () => {
   expect(screen.getByText("Order updates")).toBeTruthy();
   expect(screen.getByRole("switch", { name: "Orders" })).toBeTruthy();
   expect(screen.getByRole("group", { name: "Notifications" })).toBeTruthy();
+});
+
+test("it should preserve label placement and omit dividers in both variants", () => {
+  const { rerender } = render(
+    <SwitchGroup>
+      <Switch value="start" startLabel="Start" />
+      <Switch value="end" endLabel="End" />
+    </SwitchGroup>,
+  );
+  const end = screen.getByRole("switch", { name: "End" });
+  const start = screen.getByRole("switch", { name: "Start" });
+
+  const endRow = end.parentElement?.parentElement;
+  const startRow = start.parentElement?.parentElement;
+
+  const options = [startRow?.parentElement, endRow?.parentElement];
+
+  expect(endRow?.lastElementChild?.textContent).toBe("End");
+  expect(startRow?.firstElementChild?.textContent).toBe("Start");
+  expect(endRow?.classList.contains("justify-between")).toBe(false);
+  expect(startRow?.classList.contains("justify-between")).toBe(false);
+
+  for (const option of options) {
+    expect(option?.classList.contains("border-b")).toBe(false);
+    expect(option?.classList.contains("last:border-b-0")).toBe(false);
+  }
+
+  rerender(
+    <SwitchGroup variant="card">
+      <Switch value="start" startLabel="Start" />
+      <Switch value="end" endLabel="End" />
+    </SwitchGroup>,
+  );
+
+  for (const option of options) {
+    expect(option?.classList.contains("border")).toBe(true);
+    expect(option?.classList.contains("last:border-b-0")).toBe(false);
+  }
+});
+
+test("it should apply child row customization", () => {
+  render(
+    <SwitchGroup>
+      <Switch
+        value="orders"
+        endLabel="Orders"
+        customProps={{ row: { className: "justify-end" } }}
+      />
+    </SwitchGroup>,
+  );
+
+  const row = screen.getByRole("switch").parentElement?.parentElement;
+
+  expect(row?.classList.contains("justify-end")).toBe(true);
 });
 
 test("it should emit enabled switch values in option order", () => {

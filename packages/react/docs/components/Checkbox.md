@@ -83,6 +83,7 @@ import { Checkbox } from "@bridge-ui/react/Components/Checkbox";
 | `indeterminate` | `boolean`             | `false`   | Whether the checkbox is in an indeterminate state.                                         |
 | `rounded`       | `CheckboxRounded`     | "sm"      | The roundedness of the checkbox control.                                                   |
 | `size`          | `CheckboxSize`        | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
+| `variant`       | `"default" \| "card"` | "default" | Visual style; overrides the group variant when specified.                                  |
 | `slots`         | `CheckboxSlots`       | —         | Chrome slots and the control slot.                                                         |
 | `value`         | `string \| number`    | —         | Native input value; also identifies this child inside a `CheckboxGroup`.                   |
 
@@ -96,6 +97,8 @@ import { Checkbox } from "@bridge-ui/react/Components/Checkbox";
 ### Inherited from FormControl
 
 See [FormControl](./FormControl.md).
+
+`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Set it explicitly to override this behavior.
 
 ## Related components
 

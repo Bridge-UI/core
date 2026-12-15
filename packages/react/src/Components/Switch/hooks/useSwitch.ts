@@ -12,6 +12,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -38,6 +39,7 @@ const switchBridgeKeys = [
   "checked",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "defaultChecked",
 ] as const satisfies readonly (keyof SwitchProps)[];
@@ -50,18 +52,6 @@ type SwitchLibDefaults = LibDefaultsShape<
 type SwitchMerged = MergeLibDefaults<SwitchOwnProps, SwitchLibDefaults>;
 
 export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
-  const formControl = useFormControl(
-    props,
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Switch",
-    },
-  );
-
   const { componentProps } = splitComponentProps<
     SwitchProps,
     typeof switchBridgeKeys
@@ -79,6 +69,19 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     chrome: "FormControl",
     componentName: "Switch",
   });
+
+  const formControl = useFormControl(
+    omit(props, ["variant"]),
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      componentName: "Switch",
+      variant: merged.variant,
+    },
+  );
 
   const customProps = derived(() => {
     return merged.customProps;
@@ -167,8 +170,13 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
         role: "switch",
         type: "checkbox",
         onChange: handleChange,
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind["aria-describedby"],
+          customProps?.input?.["aria-describedby"],
+          inputInheritedAttrs["aria-describedby"],
+        ),
       },
-      inputInheritedAttrs,
+      omit(inputInheritedAttrs, ["aria-describedby"]),
       cn({
         "sr-only": true,
         [mergedClasses.input ?? ""]: true,
@@ -226,5 +234,6 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     trackBind,
     fieldBind,
     formControl,
+    isCard: formControl.isCard,
   };
 }
