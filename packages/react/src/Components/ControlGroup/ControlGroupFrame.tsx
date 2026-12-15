@@ -14,6 +14,7 @@ import {
   getControlGroupOptionsClass,
   getControlGroupOptionsStyle,
 } from "@/Components/ControlGroup/controlGroup.utils";
+import { derived } from "@/Utils";
 
 interface ControlGroupFrameProps extends Omit<
   ControlGroupOwnProps,
@@ -43,27 +44,44 @@ export function ControlGroupFrame({
   orientation = "vertical",
   ...fieldsetProps
 }: ControlGroupFrameProps) {
-  const showDescription = Boolean(description || slots?.description) && !error;
-  const showError = Boolean(error && (errorMessage || slots?.errorMessage));
-  const descriptionId = `${groupId}-description`;
-  const errorMessageId = `${groupId}-error`;
-  const describedBy = [
-    fieldsetProps["aria-describedby"],
-    customProps?.fieldset?.["aria-describedby"],
-    showDescription ? descriptionId : undefined,
-    showError ? errorMessageId : undefined,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const optionStyle = getControlGroupOptionsStyle(
-    columns,
-    customProps?.options?.style,
-  );
-  const optionsClass = getControlGroupOptionsClass(
-    orientation,
-    columns,
-    customProps?.options?.className ?? classes?.options,
-  );
+  const showDescription = derived(() => {
+    return Boolean(description || slots?.description) && !error;
+  });
+
+  const showError = derived(() => {
+    return Boolean(error && (errorMessage || slots?.errorMessage));
+  });
+
+  const descriptionId = derived(() => {
+    return `${groupId}-description`;
+  });
+
+  const errorMessageId = derived(() => {
+    return `${groupId}-error`;
+  });
+
+  const describedBy = derived(() => {
+    return [
+      fieldsetProps["aria-describedby"],
+      customProps?.fieldset?.["aria-describedby"],
+      showDescription ? descriptionId : undefined,
+      showError ? errorMessageId : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  });
+
+  const optionStyle = derived(() => {
+    return getControlGroupOptionsStyle(columns, customProps?.options?.style);
+  });
+
+  const optionsClass = derived(() => {
+    return getControlGroupOptionsClass(
+      orientation,
+      columns,
+      customProps?.options?.className ?? classes?.options,
+    );
+  });
 
   return (
     <fieldset

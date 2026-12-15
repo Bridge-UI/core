@@ -18,7 +18,7 @@ export function useControlGroupState<TValue>(
 
       onChange?.(nextValue);
     },
-    [controlled, onChange],
+    [onChange, controlled],
   );
 
   return { setValue, currentValue };
