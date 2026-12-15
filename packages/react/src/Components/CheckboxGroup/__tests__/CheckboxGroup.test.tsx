@@ -28,7 +28,94 @@ test("it should use the checkbox registry variant when the group does not specif
   );
   const option = screen.getByRole("checkbox").closest(".group\\/form-control");
 
+  expect(option?.querySelector("p")).toBeNull();
   expect(option?.classList.contains("border")).toBe(true);
+});
+
+test("it should resolve error message visibility from the variant and explicit props", () => {
+  const { rerender } = render(
+    <CheckboxGroup variant="default">
+      <Checkbox error endLabel="Default" errorMessage="Required" />
+      <Checkbox
+        error
+        endLabel="Shown"
+        errorMessage="Visible"
+        hideErrorMessage={false}
+      />
+      <Checkbox
+        error
+        hideErrorMessage
+        endLabel="Hidden"
+        errorMessage="Hidden error"
+      />
+    </CheckboxGroup>,
+  );
+
+  expect(screen.queryByText("Required")).toBeTruthy();
+  expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Hidden error")).toBeNull();
+  rerender(
+    <CheckboxGroup variant="card">
+      <Checkbox error endLabel="Default" errorMessage="Required" />
+      <Checkbox
+        error
+        endLabel="Shown"
+        errorMessage="Visible"
+        hideErrorMessage={false}
+      />
+      <Checkbox
+        error
+        hideErrorMessage
+        endLabel="Hidden"
+        errorMessage="Hidden error"
+      />
+    </CheckboxGroup>,
+  );
+  expect(screen.queryByText("Required")).toBeNull();
+  expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Hidden error")).toBeNull();
+});
+
+test("it should respect the configured checkbox error message visibility in a card", () => {
+  render(
+    <BridgeUIProvider
+      components={{ Checkbox: { defaultProps: { hideErrorMessage: false } } }}
+    >
+      <CheckboxGroup variant="card">
+        <Checkbox error endLabel="Email" errorMessage="Required" />
+      </CheckboxGroup>
+    </BridgeUIProvider>,
+  );
+
+  expect(screen.queryByText("Required")).toBeTruthy();
+});
+
+test("it should reserve error space according to each resolved variant", () => {
+  const { rerender } = render(
+    <CheckboxGroup variant="default">
+      <Checkbox endLabel="Inherited" />
+      <Checkbox variant="card" endLabel="Card" />
+    </CheckboxGroup>,
+  );
+  const inherited = screen.getByRole("checkbox", { name: "Inherited" });
+  const card = screen.getByRole("checkbox", { name: "Card" });
+
+  expect(
+    inherited.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeTruthy();
+  expect(card.closest(".group\\/form-control")?.querySelector("p")).toBeNull();
+  rerender(
+    <CheckboxGroup variant="card">
+      <Checkbox endLabel="Inherited" />
+      <Checkbox endLabel="Card" variant="default" />
+    </CheckboxGroup>,
+  );
+  expect(
+    inherited.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeNull();
+  expect(
+    card.closest(".group\\/form-control")?.querySelector("p"),
+  ).toBeTruthy();
 });
 
 test("it should render a labeled group and preserve the option order", () => {

@@ -26,7 +26,9 @@ defineSlots<SwitchSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<SwitchOwnProps>();
+const props = withDefaults(defineProps<SwitchOwnProps>(), {
+  hideErrorMessage: undefined,
+});
 
 const model = defineModel<boolean | undefined>({ default: undefined });
 
@@ -51,7 +53,6 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
         size: props.size ?? group.size.value,
         color: props.color ?? group.color.value,
         variant: props.variant ?? group.variant.value,
-        hideErrorMessage: props.hideErrorMessage ?? true,
         error: Boolean(props.error || group.error.value),
         disabled: Boolean(props.disabled || group.disabled.value),
         readonly: Boolean(props.readonly || group.readonly.value),

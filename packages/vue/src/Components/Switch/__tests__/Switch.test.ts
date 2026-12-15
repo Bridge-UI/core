@@ -5,6 +5,18 @@ import { expect, test } from "vitest";
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
 
+test("it should use the variant default for error message visibility", async () => {
+  const wrapper = mount(Switch, {
+    props: { error: true, variant: "card", errorMessage: "Required" },
+  });
+
+  expect(wrapper.text()).not.toContain("Required");
+  await wrapper.setProps({ variant: "default" });
+  expect(wrapper.text()).toContain("Required");
+  await wrapper.setProps({ variant: "card", hideErrorMessage: false });
+  expect(wrapper.text()).toContain("Required");
+});
+
 test("it should apply the card variant outside a group", () => {
   const wrapper = mount(Switch, {
     props: { variant: "card", modelValue: false },

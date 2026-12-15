@@ -146,9 +146,9 @@ export interface FormControlOwnProps {
   field?: UseFormControlReturn;
 
   /**
-   * When `true`, does not reserve space below the row for error messages.
+   * When `true`, hides the error message and does not reserve space for it.
    *
-   * @default false
+   * @default false (true for Checkbox, Radio and Switch with the card variant)
    */
   hideErrorMessage?: boolean;
 

@@ -31,7 +31,6 @@ function Switch(props: SwitchProps) {
         variant: props.variant ?? group.variant,
         disabled: props.disabled || group.disabled,
         readonly: props.readonly || group.readonly,
-        hideErrorMessage: props.hideErrorMessage ?? true,
         customProps: mergeControlGroupOptionProps(
           undefined,
           props.customProps,

@@ -22,7 +22,9 @@ defineSlots<RadioSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<RadioOwnProps>();
+const props = withDefaults(defineProps<RadioOwnProps>(), {
+  hideErrorMessage: undefined,
+});
 
 const model = defineModel<number | string>();
 
@@ -67,7 +69,6 @@ function getRadioProps() {
     size: props.size ?? group.size.value,
     color: props.color ?? group.color.value,
     variant: props.variant ?? group.variant.value,
-    hideErrorMessage: props.hideErrorMessage ?? true,
     error: Boolean(props.error || group.error.value),
     disabled: Boolean(props.disabled || group.disabled.value),
     readonly: Boolean(props.readonly || group.readonly.value),

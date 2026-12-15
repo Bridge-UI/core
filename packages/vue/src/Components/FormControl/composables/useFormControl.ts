@@ -112,10 +112,16 @@ export function useFormControl(
     NonNullable<FormControlOptions["componentName"]>
   >({
     chrome,
-    libDefaults,
     componentName: registryName,
     props: () => {
       return split.value.componentProps;
+    },
+    libDefaults: {
+      ...libDefaults,
+      get hideErrorMessage() {
+        const variant = toValue(options.variant);
+        return variant ? variant === "card" : libDefaults.hideErrorMessage;
+      },
     },
   });
 

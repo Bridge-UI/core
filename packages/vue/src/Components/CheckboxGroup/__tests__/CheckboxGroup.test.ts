@@ -27,6 +27,81 @@ test("it should use the checkbox registry variant when the group does not specif
   const option = wrapper.find(".group\\/form-control");
 
   expect(option.classes()).toContain("border");
+  expect(option.find("p").exists()).toBe(false);
+});
+
+test("it should resolve error message visibility from the variant and explicit props", async () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { variant: "default" },
+    slots: {
+      default: () => [
+        h(Checkbox, {
+          error: true,
+          endLabel: "Default",
+          errorMessage: "Required",
+        }),
+        h(Checkbox, {
+          error: true,
+          endLabel: "Shown",
+          errorMessage: "Visible",
+          hideErrorMessage: false,
+        }),
+        h(Checkbox, {
+          error: true,
+          endLabel: "Hidden",
+          hideErrorMessage: true,
+          errorMessage: "Hidden error",
+        }),
+      ],
+    },
+  });
+
+  expect(wrapper.text()).toContain("Required");
+  expect(wrapper.text()).toContain("Visible");
+  expect(wrapper.text()).not.toContain("Hidden error");
+  await wrapper.setProps({ variant: "card" });
+  expect(wrapper.text()).not.toContain("Required");
+  expect(wrapper.text()).toContain("Visible");
+  expect(wrapper.text()).not.toContain("Hidden error");
+  await wrapper.setProps({ variant: "default" });
+  expect(wrapper.text()).toContain("Required");
+});
+
+test("it should respect the configured checkbox error message visibility in a card", () => {
+  const wrapper = mount(BridgeUIProvider, {
+    props: {
+      components: {
+        Checkbox: { defaultProps: { hideErrorMessage: false } },
+      },
+    },
+    slots: {
+      default: () =>
+        h(CheckboxGroup, { variant: "card" }, () =>
+          h(Checkbox, { error: true, errorMessage: "Required" }),
+        ),
+    },
+  });
+
+  expect(wrapper.text()).toContain("Required");
+});
+
+test("it should reserve error space according to each resolved variant", async () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { variant: "default" },
+    slots: {
+      default: () => [
+        h(Checkbox, { endLabel: "Inherited" }),
+        h(Checkbox, { variant: "card", endLabel: "Card" }),
+      ],
+    },
+  });
+  const controls = wrapper.findAll(".group\\/form-control");
+
+  expect(controls[0]?.find("p").exists()).toBe(true);
+  expect(controls[1]?.find("p").exists()).toBe(false);
+  await wrapper.setProps({ variant: "card" });
+  expect(controls[0]?.find("p").exists()).toBe(false);
+  expect(controls[1]?.find("p").exists()).toBe(false);
 });
 
 test("it should manage child selection and disable unchecked children at max", async () => {

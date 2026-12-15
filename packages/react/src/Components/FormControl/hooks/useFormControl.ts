@@ -102,9 +102,12 @@ export function useFormControl(
     NonNullable<FormControlOptions["componentName"]>
   >({
     chrome,
-    libDefaults,
     props: componentProps,
     componentName: registryName,
+    libDefaults: {
+      ...libDefaults,
+      hideErrorMessage: options.variant ? isCard : libDefaults.hideErrorMessage,
+    },
   });
 
   const slots = derived(() => {

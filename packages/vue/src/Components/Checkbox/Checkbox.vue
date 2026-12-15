@@ -30,7 +30,9 @@ defineSlots<CheckboxSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<CheckboxOwnProps>();
+const props = withDefaults(defineProps<CheckboxOwnProps>(), {
+  hideErrorMessage: undefined,
+});
 
 const model = defineModel<boolean | undefined>({ default: undefined });
 
@@ -76,7 +78,6 @@ const {
       size: props.size ?? group.size.value,
       color: props.color ?? group.color.value,
       variant: props.variant ?? group.variant.value,
-      hideErrorMessage: props.hideErrorMessage ?? true,
       error: Boolean(props.error || group.error.value),
       disabled: Boolean(props.disabled || group.disabled.value),
       readonly: Boolean(props.readonly || group.readonly.value),

@@ -40,7 +40,6 @@ function Radio(props: RadioProps) {
         disabled: props.disabled || group.disabled,
         readonly: props.readonly || group.readonly,
         required: props.required || group.required,
-        hideErrorMessage: props.hideErrorMessage ?? true,
       };
 
       if (isUndefined(props.value)) {
