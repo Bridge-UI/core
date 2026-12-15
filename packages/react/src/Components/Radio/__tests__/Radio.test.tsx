@@ -9,6 +9,28 @@ afterEach(() => {
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 
+test("it should apply the card variant outside a group", () => {
+  const { container } = render(<Radio variant="card" endLabel="Plan" />);
+
+  expect(screen.getByRole("radio").hasAttribute("variant")).toBe(false);
+  expect(
+    container
+      .querySelector(".group\\/form-control")
+      ?.classList.contains("border"),
+  ).toBe(true);
+});
+
+test("it should select from the card surface", () => {
+  const onChange = vi.fn();
+  const { container } = render(
+    <Radio variant="card" endLabel="Plan" onChange={onChange} />,
+  );
+
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect((screen.getByRole("radio") as HTMLInputElement).checked).toBe(true);
+});
+
 test("it should render a radio control", () => {
   render(<Radio value="a" endLabel="Option A" />);
 

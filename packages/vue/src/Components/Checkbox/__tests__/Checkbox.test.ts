@@ -1,9 +1,73 @@
 // ** External Imports
 import { mount } from "@vue/test-utils";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
+
+test("it should apply the card variant outside a group", () => {
+  const wrapper = mount(Checkbox, { props: { variant: "card" } });
+
+  expect(wrapper.find(".group\\/form-control").classes()).toContain("border");
+  expect(
+    wrapper.find('input[type="checkbox"]').attributes("variant"),
+  ).toBeUndefined();
+});
+
+test("it should toggle from the card surface but not interactive content", async () => {
+  const wrapper = mount(Checkbox, {
+    attachTo: document.body,
+    slots: { description: '<a href="#help">Help</a>' },
+    props: { variant: "card", modelValue: false, endLabel: "Email" },
+  });
+  const input = wrapper.find('input[type="checkbox"]');
+
+  await wrapper.find("a").trigger("click");
+  expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect((input.element as HTMLInputElement).checked).toBe(true);
+  expect(wrapper.emitted("update:modelValue")).toEqual([[true]]);
+  await wrapper.setProps({ modelValue: true });
+  await wrapper.find("label").trigger("click");
+  expect((input.element as HTMLInputElement).checked).toBe(false);
+  expect(wrapper.emitted("update:modelValue")).toEqual([[true], [false]]);
+  wrapper.unmount();
+});
+
+test("it should not toggle a disabled or readonly card", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { disabled: true, variant: "card" },
+  });
+
+  const input = wrapper.find('input[type="checkbox"]');
+
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect((input.element as HTMLInputElement).checked).toBe(false);
+  await wrapper.setProps({ readonly: true, disabled: false });
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect((input.element as HTMLInputElement).checked).toBe(false);
+});
+
+test("it should call the card root handler once and honor preventDefault", async () => {
+  const onClick = vi.fn();
+  const wrapper = mount(Checkbox, {
+    attachTo: document.body,
+    props: { variant: "card", customProps: { root: { onClick } } },
+  });
+  const input = wrapper.find('input[type="checkbox"]');
+
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect((input.element as HTMLInputElement).checked).toBe(true);
+  await wrapper.setProps({
+    customProps: {
+      root: { onClick: (event: Event) => event.preventDefault() },
+    },
+  });
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect((input.element as HTMLInputElement).checked).toBe(true);
+  wrapper.unmount();
+});
 
 test("it should render a checkbox control", () => {
   const wrapper = mount(Checkbox, {

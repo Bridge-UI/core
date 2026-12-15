@@ -14,16 +14,13 @@ import type {
   CheckboxSlots,
 } from "@/Components/Checkbox/checkbox.types";
 import { useCheckbox } from "@/Components/Checkbox/composables/useCheckbox";
-import { useControlGroupToggle } from "@/Components/ControlGroup/composables/useControlGroupToggle";
-import {
-  getControlGroupOptionClass,
-  mergeControlGroupOptionProps,
-} from "@/Components/ControlGroup/controlGroup.utils";
-import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
 } from "@/Components/FormControl";
+import { useControlGroupToggle } from "@/Components/FormControl/composables/useControlGroupToggle";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
+import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { presentSlotNames } from "@/Utils";
 
 const attrs = useAttrs();
@@ -63,34 +60,36 @@ const {
   () => {
     const checkboxProps = { ...attrs, ...props };
 
-    if (!group || isUndefined(groupValue.value)) {
+    if (!group) {
       return checkboxProps;
     }
 
-    const groupCustomProps = group.customProps.value?.option;
     const customProps = mergeControlGroupOptionProps(
-      groupCustomProps,
+      undefined,
       props.customProps,
       group.ariaDescribedBy.value,
     );
 
-    return {
+    const inheritedProps = {
       ...checkboxProps,
       customProps,
-      hideErrorMessage: true,
-      name: group.name.value,
       size: props.size ?? group.size.value,
       color: props.color ?? group.color.value,
+      variant: props.variant ?? group.variant.value,
+      hideErrorMessage: props.hideErrorMessage ?? true,
       error: Boolean(props.error || group.error.value),
+      disabled: Boolean(props.disabled || group.disabled.value),
       readonly: Boolean(props.readonly || group.readonly.value),
+    };
+
+    if (isUndefined(groupValue.value)) {
+      return inheritedProps;
+    }
+
+    return {
+      ...inheritedProps,
+      name: group.name.value,
       disabled: group.isOptionDisabled(groupValue.value, props.disabled),
-      class: cn(
-        getControlGroupOptionClass(
-          group.variant.value,
-          group.classes.value?.option,
-        ),
-        attrs.class,
-      ),
     };
   },
   {

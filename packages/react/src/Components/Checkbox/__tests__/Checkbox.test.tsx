@@ -9,6 +9,71 @@ afterEach(() => {
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
 
+test("it should apply the card variant outside a group", () => {
+  const { container } = render(<Checkbox variant="card" endLabel="Email" />);
+
+  expect(screen.getByRole("checkbox").hasAttribute("variant")).toBe(false);
+  expect(
+    container
+      .querySelector(".group\\/form-control")
+      ?.classList.contains("border"),
+  ).toBe(true);
+});
+
+test("it should toggle from the card surface but not interactive content", () => {
+  const onChange = vi.fn();
+  const { container } = render(
+    <Checkbox
+      variant="card"
+      endLabel="Email"
+      onChange={onChange}
+      slots={{ description: <a href="#help">Help</a> }}
+    />,
+  );
+  const input = screen.getByRole("checkbox") as HTMLInputElement;
+  const card = container.querySelector(".group\\/form-control")!;
+
+  fireEvent.click(screen.getByText("Help"));
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(card);
+  expect(input.checked).toBe(true);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Email"));
+  expect(input.checked).toBe(false);
+  expect(onChange).toHaveBeenCalledTimes(2);
+});
+
+test("it should not toggle a disabled or readonly card", () => {
+  const { rerender, container } = render(<Checkbox disabled variant="card" />);
+  const input = screen.getByRole("checkbox") as HTMLInputElement;
+
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(input.checked).toBe(false);
+  rerender(<Checkbox readonly variant="card" />);
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(input.checked).toBe(false);
+});
+
+test("it should call the card root handler once and honor preventDefault", () => {
+  const onClick = vi.fn();
+  const { rerender, container } = render(
+    <Checkbox variant="card" customProps={{ root: { onClick } }} />,
+  );
+  const input = screen.getByRole("checkbox") as HTMLInputElement;
+
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(input.checked).toBe(true);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  rerender(
+    <Checkbox
+      variant="card"
+      customProps={{ root: { onClick: (event) => event.preventDefault() } }}
+    />,
+  );
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(input.checked).toBe(true);
+});
+
 test("it should render a checkbox control", () => {
   render(<Checkbox endLabel="Accept terms" />);
 

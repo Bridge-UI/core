@@ -12,6 +12,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -39,6 +40,7 @@ const radioBridgeKeys = [
   "checked",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "defaultChecked",
 ] as const satisfies readonly (keyof RadioProps)[];
@@ -51,18 +53,6 @@ type RadioLibDefaults = LibDefaultsShape<
 type RadioMerged = MergeLibDefaults<RadioOwnProps, RadioLibDefaults>;
 
 export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
-  const formControl = useFormControl(
-    props,
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Radio",
-    },
-  );
-
   const { componentProps } = splitComponentProps<
     RadioProps,
     typeof radioBridgeKeys
@@ -80,6 +70,19 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     chrome: "FormControl",
     componentName: "Radio",
   });
+
+  const formControl = useFormControl(
+    omit(props, ["variant"]),
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      componentName: "Radio",
+      variant: merged.variant,
+    },
+  );
 
   const customProps = derived(() => {
     return merged.customProps;
@@ -169,8 +172,13 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
         type: "radio",
         value: merged.value,
         onChange: handleChange,
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind["aria-describedby"],
+          customProps?.input?.["aria-describedby"],
+          inputInheritedAttrs["aria-describedby"],
+        ),
       },
-      inputInheritedAttrs,
+      omit(inputInheritedAttrs, ["aria-describedby"]),
       cn({
         "sr-only": true,
         [mergedClasses.input ?? ""]: true,
@@ -230,5 +238,6 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     inputBind,
     formControl,
     controlBind,
+    isCard: formControl.isCard,
   };
 }

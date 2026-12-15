@@ -10,6 +10,7 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlCustomProps,
@@ -113,6 +114,13 @@ export interface SwitchOwnProps extends Omit<
    * Value submitted by the switch and used by a parent `SwitchGroup`.
    */
   value?: number | string;
+
+  /**
+   * Visual style of the control and its label.
+   *
+   * @default "default"
+   */
+  variant?: ControlGroupVariant;
 }
 
 export interface SwitchSlots extends FormControlSlots {}

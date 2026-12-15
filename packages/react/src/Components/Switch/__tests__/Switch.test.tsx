@@ -9,6 +9,28 @@ afterEach(() => {
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
 
+test("it should apply the card variant outside a group", () => {
+  const { container } = render(<Switch variant="card" endLabel="Updates" />);
+
+  expect(screen.getByRole("switch").hasAttribute("variant")).toBe(false);
+  expect(
+    container
+      .querySelector(".group\\/form-control")
+      ?.classList.contains("border"),
+  ).toBe(true);
+});
+
+test("it should toggle from the card surface", () => {
+  const onChange = vi.fn();
+  const { container } = render(
+    <Switch variant="card" endLabel="Updates" onChange={onChange} />,
+  );
+
+  fireEvent.click(container.querySelector(".group\\/form-control")!);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect((screen.getByRole("switch") as HTMLInputElement).checked).toBe(true);
+});
+
 test("it should render a switch control", () => {
   render(<Switch endLabel="Notifications" />);
 

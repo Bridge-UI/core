@@ -14,6 +14,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlOwnProps,
@@ -65,6 +66,11 @@ export type FormControlOptions = {
    * so chrome cascades (`FormControl` → parent).
    */
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
+
+  /**
+   * Visual style of the control.
+   */
+  variant?: ControlGroupVariant;
 };
 
 export function useFormControl(
@@ -85,6 +91,7 @@ export function useFormControl(
   const registryName = options.componentName ?? "FormControl";
 
   const chrome = registryName === "FormControl" ? undefined : "FormControl";
+  const isCard = options.variant === "card";
 
   const {
     merged,
@@ -186,11 +193,17 @@ export function useFormControl(
         className: cn(inheritedAttrs.className),
         ...pick(inheritedAttrs, ["style"]),
       },
-      cn({
-        "group/form-control relative w-full": true,
-        "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
-        [mergedClasses.root ?? ""]: true,
-      }),
+      cn(
+        {
+          "group/form-control relative w-full": true,
+          "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
+          [mergedClasses.root ?? ""]: true,
+        },
+        {
+          "cursor-pointer rounded-md border border-dark-200 p-3 transition has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500/30 dark:border-dark-700 dark:has-[:checked]:bg-primary-950":
+            isCard,
+        },
+      ),
     );
   });
 
@@ -267,6 +280,7 @@ export function useFormControl(
   return {
     slots,
     merged,
+    isCard,
     rowBind,
     rootBind,
     controlId,

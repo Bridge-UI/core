@@ -8,13 +8,10 @@ import { cn } from "@bridge-ui/core/Utils";
 // ** Local Imports
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
 import { useCheckbox } from "@/Components/Checkbox/hooks/useCheckbox";
-import { CheckboxGroupContext } from "@/Components/ControlGroup/controlGroup.context";
-import {
-  getControlGroupOptionClass,
-  mergeControlGroupOptionProps,
-} from "@/Components/ControlGroup/controlGroup.utils";
-import { useControlGroupToggle } from "@/Components/ControlGroup/useControlGroupToggle";
 import { FormControl } from "@/Components/FormControl";
+import { CheckboxGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
+import { useControlGroupToggle } from "@/Components/FormControl/hooks/useControlGroupToggle";
 import { derived } from "@/Utils";
 
 function Checkbox(props: CheckboxProps) {
@@ -26,39 +23,33 @@ function Checkbox(props: CheckboxProps) {
     props.disabled,
   );
 
-  const groupCustomProps = derived(() => {
-    return group?.customProps?.option;
-  });
-
-  const customProps = derived(() => {
-    if (isGrouped && group) {
-      return mergeControlGroupOptionProps(
-        groupCustomProps,
-        props.customProps,
-        group.ariaDescribedBy,
-      );
-    }
-
-    return props.customProps;
-  });
-
   const groupProps = derived<CheckboxProps>(() => {
-    if (isGrouped && group && !isUndefined(groupValue)) {
-      return {
+    if (group) {
+      const inheritedProps: CheckboxProps = {
         ...props,
-        customProps,
-        name: group.name,
-        hideErrorMessage: true,
         size: props.size ?? group.size,
         color: props.color ?? group.color,
         error: props.error || group.error,
-        checked: group.isSelected(groupValue),
+        variant: props.variant ?? group.variant,
+        disabled: props.disabled || group.disabled,
         readonly: props.readonly || group.readonly,
-        disabled: group.isOptionDisabled(groupValue, props.disabled),
-        className: cn(
-          getControlGroupOptionClass(group.variant, group.classes?.option),
-          props.className,
+        hideErrorMessage: props.hideErrorMessage ?? true,
+        customProps: mergeControlGroupOptionProps(
+          undefined,
+          props.customProps,
+          group.ariaDescribedBy,
         ),
+      };
+
+      if (!isGrouped || isUndefined(groupValue)) {
+        return inheritedProps;
+      }
+
+      return {
+        ...inheritedProps,
+        name: group.name,
+        checked: group.isSelected(groupValue),
+        disabled: group.isOptionDisabled(groupValue, props.disabled),
         onChange: (event) => {
           props.onChange?.(event);
           group.onToggle(groupValue, event.target.checked);

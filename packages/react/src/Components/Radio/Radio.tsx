@@ -4,15 +4,11 @@ import { useContext } from "react";
 
 // ** Core Imports
 import { selectValuesEqual } from "@bridge-ui/core/Domain";
-import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import { RadioGroupContext } from "@/Components/ControlGroup/controlGroup.context";
-import {
-  getControlGroupOptionClass,
-  mergeControlGroupOptionProps,
-} from "@/Components/ControlGroup/controlGroup.utils";
 import { FormControl } from "@/Components/FormControl";
+import { RadioGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
 import { useRadio } from "@/Components/Radio/hooks/useRadio";
 import type { RadioProps } from "@/Components/Radio/radio.types";
 import { derived } from "@/Utils";
@@ -20,14 +16,10 @@ import { derived } from "@/Utils";
 function Radio(props: RadioProps) {
   const group = useContext(RadioGroupContext);
 
-  const groupCustomProps = derived(() => {
-    return group?.customProps?.option;
-  });
-
   const customProps = derived(() => {
     if (group) {
       return mergeControlGroupOptionProps(
-        groupCustomProps,
+        undefined,
         props.customProps,
         group.ariaDescribedBy,
       );
@@ -38,25 +30,28 @@ function Radio(props: RadioProps) {
 
   const groupProps = derived<RadioProps>(() => {
     if (group) {
-      return {
+      const inheritedProps: RadioProps = {
         ...props,
         customProps,
-        name: group.name,
-        hideErrorMessage: true,
         size: props.size ?? group.size,
         color: props.color ?? group.color,
         error: props.error || group.error,
+        variant: props.variant ?? group.variant,
         disabled: props.disabled || group.disabled,
         readonly: props.readonly || group.readonly,
         required: props.required || group.required,
-        className: cn(
-          getControlGroupOptionClass(group.variant, group.classes?.option),
-          props.className,
-        ),
+        hideErrorMessage: props.hideErrorMessage ?? true,
+      };
+
+      if (isUndefined(props.value)) {
+        return inheritedProps;
+      }
+
+      return {
+        ...inheritedProps,
+        name: group.name,
         checked:
-          !isNull(group.value) &&
-          !isUndefined(props.value) &&
-          selectValuesEqual(group.value, props.value),
+          !isNull(group.value) && selectValuesEqual(group.value, props.value),
         onChange: (event) => {
           props.onChange?.(event);
 

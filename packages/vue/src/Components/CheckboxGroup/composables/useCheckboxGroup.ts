@@ -5,7 +5,7 @@ import type { Ref } from "vue";
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { useControlGroupState } from "@/Components/ControlGroup/composables/useControlGroupState";
+import { useControlGroupState } from "@/Components/FormControl/composables/useControlGroupState";
 
 export function useCheckboxGroup(
   model: Ref<undefined | SelectValue[]>,

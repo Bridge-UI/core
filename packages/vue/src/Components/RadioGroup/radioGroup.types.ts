@@ -7,12 +7,10 @@ import type { MergeHtmlProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import type {
-  ControlGroupClasses,
-  ControlGroupCustomProps,
   ControlGroupEmits,
   ControlGroupOwnProps,
   ControlGroupSlots,
-} from "@/Components/ControlGroup/controlGroup.types";
+} from "@/Components/FormControl/controlGroup.types";
 import type { RadioProps } from "@/Components/Radio/radio.types";
 
 export interface RadioGroupEmits extends ControlGroupEmits<null | SelectValue> {}
@@ -24,11 +22,6 @@ export type RadioGroupOwnProps = ControlGroupOwnProps & {
   color?: RadioProps["color"];
 
   /**
-   * Extra props for the fieldset, messages, and option controls.
-   */
-  customProps?: RadioGroupCustomProps;
-
-  /**
    * Initial selection when uncontrolled.
    */
   defaultValue?: null | SelectValue;
@@ -38,15 +31,6 @@ export type RadioGroupOwnProps = ControlGroupOwnProps & {
    */
   size?: RadioProps["size"];
 };
-
-export type RadioGroupClasses = ControlGroupClasses;
-
-export interface RadioGroupCustomProps extends ControlGroupCustomProps {
-  /**
-   * Props forwarded to each control option.
-   */
-  option?: RadioProps["customProps"];
-}
 
 export type RadioGroupSlots = ControlGroupSlots;
 

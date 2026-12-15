@@ -4,19 +4,14 @@ import { isUndefined } from "es-toolkit/compat";
 import { inject, useAttrs } from "vue";
 
 // ** Core Imports
-import { cn } from "@bridge-ui/core/Utils";
-
 // ** Local Imports
-import { useControlGroupToggle } from "@/Components/ControlGroup/composables/useControlGroupToggle";
-import {
-  getControlGroupOptionClass,
-  mergeControlGroupOptionProps,
-} from "@/Components/ControlGroup/controlGroup.utils";
-import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
 } from "@/Components/FormControl";
+import { useControlGroupToggle } from "@/Components/FormControl/composables/useControlGroupToggle";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
+import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { useSwitch } from "@/Components/Switch/composables/useSwitch";
 import type {
   SwitchOwnProps,
@@ -47,49 +42,34 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
     () => {
       const switchProps = { ...attrs, ...props };
 
-      if (!group || isUndefined(groupValue.value)) {
+      if (!group) {
         return switchProps;
       }
 
-      const groupCustomProps = group.customProps.value?.option;
-      const customProps = {
-        ...mergeControlGroupOptionProps(
-          groupCustomProps,
+      const inheritedProps = {
+        ...switchProps,
+        size: props.size ?? group.size.value,
+        color: props.color ?? group.color.value,
+        variant: props.variant ?? group.variant.value,
+        hideErrorMessage: props.hideErrorMessage ?? true,
+        error: Boolean(props.error || group.error.value),
+        disabled: Boolean(props.disabled || group.disabled.value),
+        readonly: Boolean(props.readonly || group.readonly.value),
+        customProps: mergeControlGroupOptionProps(
+          undefined,
           props.customProps,
           group.ariaDescribedBy.value,
         ),
-        row: {
-          ...groupCustomProps?.row,
-          ...props.customProps?.row,
-          class: cn(
-            "w-full items-center justify-between",
-            groupCustomProps?.row?.class,
-            props.customProps?.row?.class,
-          ),
-        },
       };
 
+      if (isUndefined(groupValue.value)) {
+        return inheritedProps;
+      }
+
       return {
-        ...switchProps,
-        customProps,
-        hideErrorMessage: true,
+        ...inheritedProps,
         name: group.name.value,
-        size: props.size ?? group.size.value,
-        color: props.color ?? group.color.value,
-        error: Boolean(props.error || group.error.value),
-        readonly: Boolean(props.readonly || group.readonly.value),
         disabled: group.isOptionDisabled(groupValue.value, props.disabled),
-        class: cn(
-          getControlGroupOptionClass(
-            group.variant.value,
-            group.classes.value?.option,
-          ),
-          {
-            "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700": true,
-            "w-full": true,
-          },
-          attrs.class,
-        ),
       };
     },
     {

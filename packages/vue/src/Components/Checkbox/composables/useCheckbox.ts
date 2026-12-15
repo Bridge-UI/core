@@ -18,6 +18,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -44,6 +45,7 @@ const checkboxBridgeKeys = [
   "color",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "indeterminate",
   "defaultChecked",
@@ -64,20 +66,6 @@ export function useCheckbox(
   const attrs = useAttrs();
   const inputRef = ref<null | HTMLInputElement>(null);
 
-  const formControl = useFormControl(
-    () => {
-      return { ...attrs, ...toValue(props) };
-    },
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Checkbox",
-    },
-  );
-
   const split = computed(() => {
     return splitComponentProps<CheckboxOwnProps, typeof checkboxBridgeKeys>({
       bridgeKeys: checkboxBridgeKeys,
@@ -94,6 +82,22 @@ export function useCheckbox(
     componentName: "Checkbox",
     props: () => split.value.componentProps,
   });
+
+  const formControl = useFormControl(
+    () => {
+      const currentProps = { ...attrs, ...toValue(props) };
+      return omit(currentProps, ["variant"]);
+    },
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      componentName: "Checkbox",
+      variant: () => merged.value.variant,
+    },
+  );
 
   const customProps = computed(() => {
     return merged.value.customProps;
@@ -151,10 +155,15 @@ export function useCheckbox(
         ...customProps.value?.input,
         ...formControl.controlBind.value,
         type: "checkbox",
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind.value["aria-describedby"],
+          customProps.value?.input?.["aria-describedby"],
+        ),
       },
       omit(split.value.inheritedAttrs, [
         "class",
         "style",
+        "aria-describedby",
         ...formControlBridgeKeys,
       ]),
       cn({

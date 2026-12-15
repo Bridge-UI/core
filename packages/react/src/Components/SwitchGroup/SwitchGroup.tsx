@@ -10,72 +10,52 @@ import {
 } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { ControlGroupFrame } from "@/Components/ControlGroup/ControlGroupFrame";
-import { SwitchGroupContext } from "@/Components/ControlGroup/controlGroup.context";
-import type { ControlGroupSlots } from "@/Components/ControlGroup/controlGroup.types";
-import { getControlGroupName } from "@/Components/ControlGroup/controlGroup.utils";
+import { ControlGroupFrame } from "@/Components/FormControl/ControlGroupFrame";
+import { SwitchGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { getControlGroupName } from "@/Components/FormControl/controlGroup.utils";
 import { useSwitchGroup } from "@/Components/SwitchGroup/hooks/useSwitchGroup";
 import type { SwitchGroupProps } from "@/Components/SwitchGroup/switchGroup.types";
 import { derived } from "@/Utils";
 
 function SwitchGroup(props: SwitchGroupProps) {
   const groupId = useId();
+
   const {
-    id,
     name,
     color,
-    label,
-    slots,
     value,
-    classes,
-    columns,
+    variant,
     children,
     onChange,
-    customProps,
-    description,
     size = "md",
     defaultValue,
-    errorMessage,
     error = false,
     disabled = false,
     readonly = false,
     required = false,
-    variant = "default",
-    hideErrorMessage = false,
-    orientation = "vertical",
     ...fieldsetAttrs
   } = props;
+
   const { setValue, currentValue } = useSwitchGroup({
     value,
     onChange,
     defaultValue,
   });
+
   const [registeredOptions, setRegisteredOptions] = useState<
     ControlGroupOption[]
   >([]);
-  const inputName = derived(() => {
-    return getControlGroupName(name, groupId);
-  });
 
   const selected = derived(() => {
     return currentValue;
   });
 
-  const showDescription = derived(() => {
-    return Boolean(description || slots?.description) && !error;
-  });
-
-  const showError = derived(() => {
-    return Boolean(error && (errorMessage || slots?.errorMessage));
+  const inputName = derived(() => {
+    return getControlGroupName(name, groupId);
   });
 
   const ariaDescribedBy = derived(() => {
-    return [
-      showDescription ? `${groupId}-description` : undefined,
-      showError ? `${groupId}-error` : undefined,
-    ]
-      .filter(Boolean)
-      .join(" ");
+    return fieldsetAttrs["aria-describedby"];
   });
 
   const registerOption = useCallback(
@@ -111,7 +91,7 @@ function SwitchGroup(props: SwitchGroupProps) {
         });
       };
     },
-    [],
+    [setRegisteredOptions],
   );
 
   const isSelected = useCallback(
@@ -146,14 +126,12 @@ function SwitchGroup(props: SwitchGroupProps) {
       size,
       color,
       error,
-      classes,
       variant,
       disabled,
       onToggle,
       readonly,
       required,
       isSelected,
-      customProps,
       registerOption,
       ariaDescribedBy,
       name: inputName,
@@ -164,7 +142,6 @@ function SwitchGroup(props: SwitchGroupProps) {
     size,
     color,
     error,
-    classes,
     variant,
     disabled,
     onToggle,
@@ -173,7 +150,6 @@ function SwitchGroup(props: SwitchGroupProps) {
     selected,
     inputName,
     isSelected,
-    customProps,
     registerOption,
     ariaDescribedBy,
     isOptionDisabled,
@@ -181,22 +157,10 @@ function SwitchGroup(props: SwitchGroupProps) {
 
   return (
     <ControlGroupFrame
-      id={id}
       error={error}
-      label={label}
-      classes={classes}
-      columns={columns}
-      groupId={groupId}
-      variant={variant}
       disabled={disabled}
       readonly={readonly}
       required={required}
-      customProps={customProps}
-      description={description}
-      orientation={orientation}
-      errorMessage={errorMessage}
-      slots={slots as ControlGroupSlots}
-      hideErrorMessage={hideErrorMessage}
       {...fieldsetAttrs}
     >
       <SwitchGroupContext.Provider value={contextValue}>

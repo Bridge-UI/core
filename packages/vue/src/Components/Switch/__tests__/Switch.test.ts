@@ -5,6 +5,28 @@ import { expect, test } from "vitest";
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
 
+test("it should apply the card variant outside a group", () => {
+  const wrapper = mount(Switch, {
+    props: { variant: "card", modelValue: false },
+  });
+
+  expect(wrapper.find(".group\\/form-control").classes()).toContain("border");
+  expect(
+    wrapper.find('input[type="checkbox"]').attributes("variant"),
+  ).toBeUndefined();
+});
+
+test("it should toggle from the card surface", async () => {
+  const wrapper = mount(Switch, {
+    attachTo: document.body,
+    props: { variant: "card", modelValue: false },
+  });
+
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect(wrapper.emitted("update:modelValue")).toEqual([[true]]);
+  wrapper.unmount();
+});
+
 test("it should render a switch control", () => {
   const wrapper = mount(Switch, {
     props: { endLabel: "Notifications" },

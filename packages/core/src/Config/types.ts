@@ -856,6 +856,7 @@ export interface CheckboxConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof CheckboxRounded;
     size: keyof CheckboxSize;
+    variant: "card" | "default";
   }>;
   tokens: Partial<{
     color: Record<string, CheckboxColorItem>;
@@ -1433,6 +1434,7 @@ export interface RadioConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof RadioRounded;
     size: keyof RadioSize;
+    variant: "card" | "default";
   }>;
   tokens: Partial<{
     color: Record<string, RadioColorItem>;
@@ -1653,6 +1655,7 @@ export interface SwitchConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof SwitchRounded;
     size: keyof SwitchSize;
+    variant: "card" | "default";
   }>;
   tokens: Partial<{
     color: Record<string, SwitchColorItem>;

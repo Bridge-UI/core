@@ -10,6 +10,7 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlCustomProps,
@@ -122,6 +123,13 @@ export interface RadioOwnProps extends Omit<
    * @default undefined
    */
   value?: number | string;
+
+  /**
+   * Visual style of the control and its label.
+   *
+   * @default "default"
+   */
+  variant?: ControlGroupVariant;
 }
 
 export interface RadioSlots extends FormControlSlots {}

@@ -5,107 +5,59 @@ import { useCallback, useId, useMemo, useState } from "react";
 // ** Core Imports
 import {
   isControlGroupValueSelected,
-  toggleAllControlGroupValues,
   toggleControlGroupValue,
   type ControlGroupOption,
   type SelectValue,
 } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { Checkbox } from "@/Components/Checkbox";
 import type { CheckboxGroupProps } from "@/Components/CheckboxGroup/checkboxGroup.types";
 import { useCheckboxGroup } from "@/Components/CheckboxGroup/hooks/useCheckboxGroup";
-import { CheckboxGroupContext } from "@/Components/ControlGroup/controlGroup.context";
-import type { ControlGroupSlots } from "@/Components/ControlGroup/controlGroup.types";
-import {
-  getControlGroupName,
-  getControlGroupOptionClass,
-  mergeControlGroupDescriptionIds,
-} from "@/Components/ControlGroup/controlGroup.utils";
-import { ControlGroupFrame } from "@/Components/ControlGroup/ControlGroupFrame";
+import { CheckboxGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { getControlGroupName } from "@/Components/FormControl/controlGroup.utils";
+import { ControlGroupFrame } from "@/Components/FormControl/ControlGroupFrame";
 import { derived } from "@/Utils";
 
 function CheckboxGroup(props: CheckboxGroupProps) {
   const groupId = useId();
+
   const {
-    id,
     max,
     name,
     color,
-    label,
-    slots,
     value,
-    classes,
-    columns,
+    variant,
     children,
     onChange,
-    selectAll,
-    customProps,
-    description,
     size = "md",
     defaultValue,
-    errorMessage,
     error = false,
     disabled = false,
     readonly = false,
     required = false,
-    variant = "default",
-    hideErrorMessage = false,
-    orientation = "vertical",
     ...fieldsetAttrs
   } = props;
+
   const { setValue, currentValue } = useCheckboxGroup({
     value,
     onChange,
     defaultValue,
   });
+
   const [registeredOptions, setRegisteredOptions] = useState<
     ControlGroupOption[]
   >([]);
-  const inputName = derived(() => {
-    return getControlGroupName(name, groupId);
-  });
 
   const selected = derived(() => {
     return currentValue;
   });
 
-  const enabledOptions = derived(() => {
-    return registeredOptions.filter((option) => {
-      return !option.disabled;
-    });
-  });
-
-  const enabledSelectedCount = derived(() => {
-    return enabledOptions.filter((option) => {
-      return isControlGroupValueSelected(selected, option.value);
-    }).length;
-  });
-
-  const allEnabledSelected = derived(() => {
-    return (
-      enabledOptions.length > 0 &&
-      enabledSelectedCount === enabledOptions.length
-    );
-  });
-
-  const partiallySelected = derived(() => {
-    return enabledSelectedCount > 0 && !allEnabledSelected;
-  });
-
-  const showDescription = derived(() => {
-    return Boolean(description || slots?.description) && !error;
-  });
-
-  const showError = derived(() => {
-    return Boolean(error && (errorMessage || slots?.errorMessage));
+  const inputName = derived(() => {
+    return getControlGroupName(name, groupId);
   });
 
   const ariaDescribedBy = derived(() => {
-    return mergeControlGroupDescriptionIds(
-      showDescription ? `${groupId}-description` : undefined,
-      showError ? `${groupId}-error` : undefined,
-    );
+    return fieldsetAttrs["aria-describedby"];
   });
 
   const registerOption = useCallback(
@@ -141,7 +93,7 @@ function CheckboxGroup(props: CheckboxGroupProps) {
         });
       };
     },
-    [],
+    [setRegisteredOptions],
   );
 
   const isSelected = useCallback(
@@ -197,14 +149,12 @@ function CheckboxGroup(props: CheckboxGroupProps) {
       size,
       color,
       error,
-      classes,
       variant,
       disabled,
       onToggle,
       readonly,
       required,
       isSelected,
-      customProps,
       registerOption,
       ariaDescribedBy,
       name: inputName,
@@ -216,7 +166,6 @@ function CheckboxGroup(props: CheckboxGroupProps) {
     size,
     color,
     error,
-    classes,
     variant,
     disabled,
     onToggle,
@@ -225,7 +174,6 @@ function CheckboxGroup(props: CheckboxGroupProps) {
     selected,
     inputName,
     isSelected,
-    customProps,
     registerOption,
     ariaDescribedBy,
     isOptionDisabled,
@@ -233,54 +181,12 @@ function CheckboxGroup(props: CheckboxGroupProps) {
 
   return (
     <ControlGroupFrame
-      id={id}
       error={error}
-      label={label}
-      classes={classes}
-      columns={columns}
-      groupId={groupId}
-      variant={variant}
       disabled={disabled}
       readonly={readonly}
       required={required}
-      customProps={customProps}
-      description={description}
-      orientation={orientation}
-      errorMessage={errorMessage}
-      slots={slots as ControlGroupSlots}
-      hideErrorMessage={hideErrorMessage}
       {...fieldsetAttrs}
     >
-      {!isUndefined(selectAll) && (
-        <Checkbox
-          size={size}
-          color={color}
-          error={error}
-          hideErrorMessage
-          checked={allEnabledSelected}
-          indeterminate={partiallySelected}
-          slots={{ startLabel: selectAll }}
-          disabled={disabled || enabledOptions.length === 0}
-          className={getControlGroupOptionClass(variant, classes?.option)}
-          onChange={() => {
-            if (!disabled && !readonly) {
-              setValue(
-                toggleAllControlGroupValues(selected, registeredOptions, max),
-              );
-            }
-          }}
-          customProps={{
-            ...customProps?.option,
-            input: {
-              ...customProps?.option?.input,
-              "aria-describedby": mergeControlGroupDescriptionIds(
-                ariaDescribedBy,
-                customProps?.option?.input?.["aria-describedby"],
-              ),
-            },
-          }}
-        />
-      )}
       <CheckboxGroupContext.Provider value={contextValue}>
         {children}
       </CheckboxGroupContext.Provider>

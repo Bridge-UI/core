@@ -4,13 +4,13 @@ import { expect, test } from "vitest";
 import { h } from "vue";
 
 // ** Local Imports
-import { mergeControlGroupOptionProps } from "@/Components/ControlGroup/controlGroup.utils";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
 import { Radio } from "@/Components/Radio";
 import { RadioGroup } from "@/Components/RadioGroup";
 
 test("it should share the group name and update selection from child radios", async () => {
   const wrapper = mount(RadioGroup, {
-    props: { name: "billing", label: "Billing", modelValue: null },
+    props: { name: "billing", modelValue: null },
     slots: {
       default: () => [
         h(Radio, { value: "monthly", endLabel: "Monthly" }),
@@ -39,4 +39,18 @@ test("it should merge option props and deduplicate matching descriptions", () =>
   expect(result.input["aria-describedby"]).toBe(
     "group-description shared group child",
   );
+});
+
+test("it should apply card and custom classes to grouped radios", () => {
+  const wrapper = mount(RadioGroup, {
+    props: { variant: "card" },
+    slots: {
+      default: () =>
+        h(Radio, { value: "monthly", class: "shadow-lg", endLabel: "Monthly" }),
+    },
+  });
+  const option = wrapper.find(".group\\/form-control");
+
+  expect(option.classes()).toContain("border");
+  expect(option.classes()).toContain("shadow-lg");
 });

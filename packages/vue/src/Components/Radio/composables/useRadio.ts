@@ -11,6 +11,7 @@ import {
 import {
   cn,
   getColorToken,
+  joinIdRefs,
   mergeBridgeUILayeredClasses,
   splitComponentProps,
   type LibDefaultsShape,
@@ -39,6 +40,7 @@ const radioBridgeKeys = [
   "value",
   "classes",
   "rounded",
+  "variant",
   "customProps",
   "defaultChecked",
 ] as const satisfies readonly (keyof RadioOwnProps)[];
@@ -57,20 +59,6 @@ export function useRadio(
 ) {
   const attrs = useAttrs();
 
-  const formControl = useFormControl(
-    () => {
-      return { ...attrs, ...toValue(props) };
-    },
-    {
-      error: false,
-      hideErrorMessage: false,
-      size: libDefaults.size ?? "sm",
-    },
-    {
-      componentName: "Radio",
-    },
-  );
-
   const split = computed(() => {
     return splitComponentProps<RadioOwnProps, typeof radioBridgeKeys>({
       bridgeKeys: radioBridgeKeys,
@@ -87,6 +75,22 @@ export function useRadio(
     componentName: "Radio",
     props: () => split.value.componentProps,
   });
+
+  const formControl = useFormControl(
+    () => {
+      const currentProps = { ...attrs, ...toValue(props) };
+      return omit(currentProps, ["variant"]);
+    },
+    {
+      error: false,
+      hideErrorMessage: false,
+      size: libDefaults.size ?? "sm",
+    },
+    {
+      componentName: "Radio",
+      variant: () => merged.value.variant,
+    },
+  );
 
   const customProps = computed(() => {
     return merged.value.customProps;
@@ -142,10 +146,15 @@ export function useRadio(
         type: "radio",
         name: merged.value.name,
         value: merged.value.value,
+        "aria-describedby": joinIdRefs(
+          formControl.controlBind.value["aria-describedby"],
+          customProps.value?.input?.["aria-describedby"],
+        ),
       },
       omit(split.value.inheritedAttrs, [
         "class",
         "style",
+        "aria-describedby",
         ...formControlBridgeKeys,
       ]),
       cn({

@@ -247,8 +247,6 @@ export type {
 } from "@/Components/Checkbox";
 export { CheckboxGroup, useCheckboxGroup } from "@/Components/CheckboxGroup";
 export type {
-  CheckboxGroupClasses,
-  CheckboxGroupCustomProps,
   CheckboxGroupEmits,
   CheckboxGroupOwnProps,
   CheckboxGroupProps,
@@ -640,8 +638,6 @@ export type {
 } from "@/Components/Radio";
 export { RadioGroup, useRadioGroup } from "@/Components/RadioGroup";
 export type {
-  RadioGroupClasses,
-  RadioGroupCustomProps,
   RadioGroupEmits,
   RadioGroupOwnProps,
   RadioGroupProps,
@@ -837,8 +833,6 @@ export type {
 } from "@/Components/Switch";
 export { SwitchGroup, useSwitchGroup } from "@/Components/SwitchGroup";
 export type {
-  SwitchGroupClasses,
-  SwitchGroupCustomProps,
   SwitchGroupEmits,
   SwitchGroupOwnProps,
   SwitchGroupProps,

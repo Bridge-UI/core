@@ -1,7 +1,5 @@
 // ** Exports
 export type {
-  CheckboxGroupClasses,
-  CheckboxGroupCustomProps,
   CheckboxGroupEmits,
   CheckboxGroupOwnProps,
   CheckboxGroupProps,

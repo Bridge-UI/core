@@ -1,88 +1,65 @@
 // ** External Imports
-import type { ComputedRef, InjectionKey } from "vue";
+import { createContext } from "react";
 
 // ** Core Imports
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
-import type {
-  ControlGroupClasses,
-  ControlGroupCustomProps,
-  ControlGroupVariant,
-} from "@/Components/ControlGroup/controlGroup.types";
+import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type { RadioProps } from "@/Components/Radio/radio.types";
 import type { SwitchProps } from "@/Components/Switch/switch.types";
 
-interface ControlGroupContextBase<TColor, TSize, TOptionProps> {
+interface ControlGroupContextBase<TColor, TSize> {
   /**
-   * The ID of the element that describes the control group, used for accessibility.
+   * The IDs of elements that describe the control group.
    */
-  ariaDescribedBy: ComputedRef<string | undefined>;
-
-  /**
-   * The CSS classes applied to the control group.
-   */
-  classes: ComputedRef<undefined | ControlGroupClasses>;
+  ariaDescribedBy?: string;
 
   /**
    * The color of the control group.
    */
-  color: ComputedRef<TColor | undefined>;
-
-  /**
-   * Props forwarded to group parts and child options.
-   */
-  customProps: ComputedRef<
-    | undefined
-    | (ControlGroupCustomProps & {
-        /**
-         * Props forwarded to each child option.
-         */
-        option?: TOptionProps;
-      })
-  >;
+  color?: TColor;
 
   /**
    * Whether the group is disabled.
    */
-  disabled: ComputedRef<boolean>;
+  disabled: boolean;
 
   /**
    * Whether the group is invalid.
    */
-  error: ComputedRef<boolean>;
+  error: boolean;
 
   /**
    * The name shared by the child inputs.
    */
-  name: ComputedRef<string>;
+  name: string;
 
   /**
    * Whether the group value is read-only.
    */
-  readonly: ComputedRef<boolean>;
+  readonly: boolean;
 
   /**
    * Whether the group is required.
    */
-  required: ComputedRef<boolean>;
+  required: boolean;
 
   /**
    * The size inherited by child controls.
    */
-  size: ComputedRef<TSize | undefined>;
+  size?: TSize;
 
   /**
    * The visual variant applied to child options.
    */
-  variant: ComputedRef<ControlGroupVariant>;
+  variant?: ControlGroupVariant;
 }
 
 export interface RadioGroupContextValue extends ControlGroupContextBase<
   RadioProps["color"],
-  RadioProps["size"],
-  RadioProps["customProps"]
+  RadioProps["size"]
 > {
   /**
    * Selects a radio option by value.
@@ -92,13 +69,12 @@ export interface RadioGroupContextValue extends ControlGroupContextBase<
   /**
    * The currently selected value.
    */
-  value: ComputedRef<null | SelectValue>;
+  value: null | SelectValue;
 }
 
 export interface CheckboxGroupContextValue extends ControlGroupContextBase<
   CheckboxProps["color"],
-  CheckboxProps["size"],
-  CheckboxProps["customProps"]
+  CheckboxProps["size"]
 > {
   /**
    * Checks whether an option is disabled, including group constraints.
@@ -113,7 +89,7 @@ export interface CheckboxGroupContextValue extends ControlGroupContextBase<
   /**
    * The maximum number of selected options, if set.
    */
-  max: ComputedRef<number | undefined>;
+  max?: number;
 
   /**
    * Updates an option's selected state.
@@ -128,13 +104,12 @@ export interface CheckboxGroupContextValue extends ControlGroupContextBase<
   /**
    * The currently selected values.
    */
-  value: ComputedRef<SelectValue[]>;
+  value: SelectValue[];
 }
 
 export interface SwitchGroupContextValue extends ControlGroupContextBase<
   SwitchProps["color"],
-  SwitchProps["size"],
-  SwitchProps["customProps"]
+  SwitchProps["size"]
 > {
   /**
    * Checks whether an option is disabled, including group constraints.
@@ -159,14 +134,16 @@ export interface SwitchGroupContextValue extends ControlGroupContextBase<
   /**
    * The currently selected values.
    */
-  value: ComputedRef<SelectValue[]>;
+  value: SelectValue[];
 }
 
-export const RADIO_GROUP_INJECTION_KEY: InjectionKey<RadioGroupContextValue> =
-  Symbol("RadioGroup");
+export const RadioGroupContext = createContext<null | RadioGroupContextValue>(
+  null,
+);
 
-export const CHECKBOX_GROUP_INJECTION_KEY: InjectionKey<CheckboxGroupContextValue> =
-  Symbol("CheckboxGroup");
+export const CheckboxGroupContext =
+  createContext<null | CheckboxGroupContextValue>(null);
 
-export const SWITCH_GROUP_INJECTION_KEY: InjectionKey<SwitchGroupContextValue> =
-  Symbol("SwitchGroup");
+export const SwitchGroupContext = createContext<null | SwitchGroupContextValue>(
+  null,
+);

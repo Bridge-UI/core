@@ -4,18 +4,13 @@ import { isNil, isUndefined } from "es-toolkit/compat";
 import { computed, inject, ref, useAttrs } from "vue";
 
 // ** Core Imports
-import { cn } from "@bridge-ui/core/Utils";
-
 // ** Local Imports
-import {
-  getControlGroupOptionClass,
-  mergeControlGroupOptionProps,
-} from "@/Components/ControlGroup/controlGroup.utils";
-import { RADIO_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
 } from "@/Components/FormControl";
+import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
+import { RADIO_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { useRadio } from "@/Components/Radio/composables/useRadio";
 import type { RadioOwnProps, RadioSlots } from "@/Components/Radio/radio.types";
 import { presentSlotNames } from "@/Utils";
@@ -56,36 +51,37 @@ const modelRef = computed(() => {
 function getRadioProps() {
   const radioProps = { ...attrs, ...props };
 
-  if (!group || isUndefined(props.value)) {
+  if (!group) {
     return radioProps;
   }
 
-  const groupCustomProps = group.customProps.value?.option;
   const customProps = mergeControlGroupOptionProps(
-    groupCustomProps,
+    undefined,
     props.customProps,
     group.ariaDescribedBy.value,
   );
 
-  return {
+  const inheritedProps = {
     ...radioProps,
     customProps,
-    defaultChecked: false,
-    hideErrorMessage: true,
-    name: group.name.value,
     size: props.size ?? group.size.value,
     color: props.color ?? group.color.value,
+    variant: props.variant ?? group.variant.value,
+    hideErrorMessage: props.hideErrorMessage ?? true,
     error: Boolean(props.error || group.error.value),
     disabled: Boolean(props.disabled || group.disabled.value),
     readonly: Boolean(props.readonly || group.readonly.value),
     required: Boolean(props.required || group.required.value),
-    class: cn(
-      getControlGroupOptionClass(
-        group.variant.value,
-        group.classes.value?.option,
-      ),
-      attrs.class,
-    ),
+  };
+
+  if (isUndefined(props.value)) {
+    return inheritedProps;
+  }
+
+  return {
+    ...inheritedProps,
+    defaultChecked: false,
+    name: group.name.value,
   };
 }
 

@@ -5,6 +5,26 @@ import { expect, test } from "vitest";
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 
+test("it should apply the card variant outside a group", () => {
+  const wrapper = mount(Radio, { props: { variant: "card" } });
+
+  expect(wrapper.find(".group\\/form-control").classes()).toContain("border");
+  expect(
+    wrapper.find('input[type="radio"]').attributes("variant"),
+  ).toBeUndefined();
+});
+
+test("it should select from the card surface", async () => {
+  const wrapper = mount(Radio, {
+    attachTo: document.body,
+    props: { value: "a", modelValue: "b", variant: "card" },
+  });
+
+  await wrapper.find(".group\\/form-control").trigger("click");
+  expect(wrapper.emitted("update:modelValue")).toEqual([["a"]]);
+  wrapper.unmount();
+});
+
 test("it should render a radio control", () => {
   const wrapper = mount(Radio, {
     props: { value: "a", endLabel: "Option A" },
