@@ -1,6 +1,7 @@
 // ** External Imports
 import clsx from "clsx";
 import { isNumber, isString } from "es-toolkit";
+import { isNull, isUndefined } from "es-toolkit/compat";
 import { useContext, useEffect, useRef } from "react";
 
 // ** Core Imports
@@ -24,13 +25,15 @@ function Switch(props: SwitchProps) {
   const unregisterOption = useRef<undefined | (() => void)>(undefined);
 
   const groupValue = derived<undefined | SelectValue>(() => {
-    return isNumber(props.value) || isString(props.value)
-      ? props.value
-      : undefined;
+    if (isNumber(props.value) || isString(props.value)) {
+      return props.value;
+    }
+
+    return undefined;
   });
 
   const isGrouped = derived(() => {
-    return group !== null && groupValue !== undefined;
+    return !isNull(group) && !isUndefined(groupValue);
   });
 
   const groupCustomProps = derived(() => {
@@ -42,7 +45,7 @@ function Switch(props: SwitchProps) {
   });
 
   useEffect(() => {
-    if (isGrouped && groupValue !== undefined && registerOption) {
+    if (isGrouped && !isUndefined(groupValue) && registerOption) {
       return () => {
         unregisterOption.current?.();
         unregisterOption.current = undefined;
@@ -53,7 +56,7 @@ function Switch(props: SwitchProps) {
   }, [isGrouped, groupValue, registerOption]);
 
   useEffect(() => {
-    if (isGrouped && groupValue !== undefined) {
+    if (isGrouped && !isUndefined(groupValue)) {
       unregisterOption.current = registerOption?.(
         groupValue,
         Boolean(props.disabled),
@@ -62,61 +65,65 @@ function Switch(props: SwitchProps) {
   }, [isGrouped, groupValue, props.disabled, registerOption]);
 
   const customProps = derived(() => {
-    return isGrouped && group
-      ? {
-          ...groupCustomProps,
-          ...props.customProps,
-          input: {
-            ...groupCustomProps?.input,
-            ...props.customProps?.input,
-            "aria-describedby": mergeControlGroupDescriptionIds(
-              group.ariaDescribedBy,
-              groupCustomProps?.input?.["aria-describedby"],
-              props.customProps?.input?.["aria-describedby"],
-            ),
-          },
-          row: {
-            ...groupCustomProps?.row,
-            ...props.customProps?.row,
-            className: cn({
-              "w-full items-center justify-between": true,
-              [clsx(
-                groupCustomProps?.row?.className,
-                props.customProps?.row?.className,
-              )]: true,
-            }),
-          },
-        }
-      : props.customProps;
+    if (isGrouped && group) {
+      return {
+        ...groupCustomProps,
+        ...props.customProps,
+        row: {
+          ...groupCustomProps?.row,
+          ...props.customProps?.row,
+          className: cn({
+            "w-full items-center justify-between": true,
+            [clsx(
+              groupCustomProps?.row?.className,
+              props.customProps?.row?.className,
+            )]: true,
+          }),
+        },
+        input: {
+          ...groupCustomProps?.input,
+          ...props.customProps?.input,
+          "aria-describedby": mergeControlGroupDescriptionIds(
+            group.ariaDescribedBy,
+            groupCustomProps?.input?.["aria-describedby"],
+            props.customProps?.input?.["aria-describedby"],
+          ),
+        },
+      };
+    }
+
+    return props.customProps;
   });
 
   const groupProps = derived<SwitchProps>(() => {
-    return isGrouped && group && groupValue !== undefined
-      ? {
-          ...props,
-          customProps,
-          name: group.name,
-          hideErrorMessage: true,
-          size: props.size ?? group.size,
-          color: props.color ?? group.color,
-          error: props.error || group.error,
-          checked: group.isSelected(groupValue),
-          readonly: props.readonly || group.readonly,
-          disabled: group.isOptionDisabled(groupValue, props.disabled),
-          onChange: (event) => {
-            props.onChange?.(event);
-            group.onToggle(groupValue, event.target.checked);
+    if (isGrouped && group && !isUndefined(groupValue)) {
+      return {
+        ...props,
+        customProps,
+        name: group.name,
+        hideErrorMessage: true,
+        size: props.size ?? group.size,
+        color: props.color ?? group.color,
+        error: props.error || group.error,
+        checked: group.isSelected(groupValue),
+        readonly: props.readonly || group.readonly,
+        disabled: group.isOptionDisabled(groupValue, props.disabled),
+        onChange: (event) => {
+          props.onChange?.(event);
+          group.onToggle(groupValue, event.target.checked);
+        },
+        className: cn(
+          getControlGroupOptionClass(group.variant, group.classes?.option),
+          {
+            "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700": true,
+            "w-full": true,
           },
-          className: cn(
-            getControlGroupOptionClass(group.variant, group.classes?.option),
-            {
-              "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700": true,
-              "w-full": true,
-            },
-            props.className,
-          ),
-        }
-      : props;
+          props.className,
+        ),
+      };
+    }
+
+    return props;
   });
 
   const { fieldBind, inputBind, thumbBind, trackBind, formControl } = useSwitch(
