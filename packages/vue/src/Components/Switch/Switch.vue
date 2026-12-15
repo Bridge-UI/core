@@ -1,8 +1,27 @@
 <script setup lang="ts">
 // ** External Imports
-import { computed, ref, useAttrs } from "vue";
+import clsx from "clsx";
+import { isNumber, isString } from "es-toolkit";
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useAttrs,
+  watch,
+} from "vue";
+
+// ** Core Imports
+import type { SelectValue } from "@bridge-ui/core/Domain";
+import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import {
+  getControlGroupOptionClass,
+  mergeControlGroupDescriptionIds,
+} from "@/Components/ControlGroup/controlGroup.utils";
+import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
@@ -15,6 +34,7 @@ import type {
 import { presentSlotNames } from "@/Utils";
 
 const attrs = useAttrs();
+const group = inject(SWITCH_GROUP_INJECTION_KEY, null);
 
 defineSlots<SwitchSlots>();
 
@@ -26,13 +46,124 @@ const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 
 const model = defineModel<boolean | undefined>({ default: undefined });
 
+const groupValue = computed<undefined | SelectValue>(() => {
+  return isNumber(props.value) || isString(props.value)
+    ? props.value
+    : isNumber(attrs.value) || isString(attrs.value)
+      ? attrs.value
+      : undefined;
+});
+
+const isGrouped = computed(() => {
+  return group !== null && groupValue.value !== undefined;
+});
+
 const checked = computed(() => {
+  if (group && groupValue.value !== undefined) {
+    return group.isSelected(groupValue.value);
+  }
+
   return model.value ?? uncontrolledChecked.value;
+});
+
+let registeredGroupValue: undefined | SelectValue;
+let unregisterGroupOption: undefined | (() => void);
+
+function registerGroupOption() {
+  const nextGroupValue = groupValue.value;
+  const sameValue =
+    registeredGroupValue !== undefined &&
+    nextGroupValue !== undefined &&
+    String(registeredGroupValue) === String(nextGroupValue);
+
+  if (!sameValue) {
+    unregisterGroupOption?.();
+    unregisterGroupOption = undefined;
+    registeredGroupValue = undefined;
+  }
+
+  if (group && nextGroupValue !== undefined) {
+    if (!unregisterGroupOption) {
+      unregisterGroupOption = group.registerOption(
+        nextGroupValue,
+        Boolean(props.disabled),
+      );
+    } else {
+      group.registerOption(nextGroupValue, Boolean(props.disabled));
+    }
+
+    registeredGroupValue = nextGroupValue;
+  } else {
+    unregisterGroupOption?.();
+    unregisterGroupOption = undefined;
+    registeredGroupValue = undefined;
+  }
+}
+
+onMounted(registerGroupOption);
+
+watch([groupValue, () => props.disabled], registerGroupOption);
+
+onBeforeUnmount(() => {
+  unregisterGroupOption?.();
 });
 
 const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
   useSwitch(
-    () => ({ ...attrs, ...props }),
+    () => {
+      const switchProps = { ...attrs, ...props };
+
+      if (!group || groupValue.value === undefined) {
+        return switchProps;
+      }
+
+      const groupCustomProps = group.customProps.value?.option;
+      const customProps = {
+        ...groupCustomProps,
+        ...props.customProps,
+        row: {
+          ...groupCustomProps?.row,
+          ...props.customProps?.row,
+          class: cn({
+            "w-full items-center justify-between": true,
+            [clsx(groupCustomProps?.row?.class, props.customProps?.row?.class)]:
+              true,
+          }),
+        },
+        input: {
+          ...groupCustomProps?.input,
+          ...props.customProps?.input,
+          "aria-describedby": mergeControlGroupDescriptionIds(
+            group.ariaDescribedBy.value,
+            groupCustomProps?.input?.["aria-describedby"],
+            props.customProps?.input?.["aria-describedby"],
+          ),
+        },
+      };
+
+      return {
+        ...switchProps,
+        customProps,
+        hideErrorMessage: true,
+        name: group.name.value,
+        size: props.size ?? group.size.value,
+        color: props.color ?? group.color.value,
+        error: Boolean(props.error || group.error.value),
+        readonly: Boolean(props.readonly || group.readonly.value),
+        disabled: group.isOptionDisabled(groupValue.value, props.disabled),
+        class: cn(
+          getControlGroupOptionClass(
+            group.variant.value,
+            group.classes.value?.option,
+          ),
+          {
+            "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700": true,
+            "w-full": true,
+          },
+          attrs.class,
+        ),
+      };
+    },
     {
       size: "md",
       rounded: "full",
@@ -43,6 +174,11 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
 
 function onChange(event: Event) {
   const target = event.target as HTMLInputElement;
+
+  if (isGrouped.value && group && groupValue.value !== undefined) {
+    group.onToggle(groupValue.value, target.checked);
+    return;
+  }
 
   model.value = target.checked;
   uncontrolledChecked.value = target.checked;
