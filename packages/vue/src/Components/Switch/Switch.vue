@@ -1,26 +1,17 @@
 <script setup lang="ts">
 // ** External Imports
 import clsx from "clsx";
-import { isNumber, isString } from "es-toolkit";
-import { isNull, isUndefined } from "es-toolkit/compat";
-import {
-  computed,
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useAttrs,
-  watch,
-} from "vue";
+import { isUndefined } from "es-toolkit/compat";
+import { inject, useAttrs } from "vue";
 
 // ** Core Imports
-import type { SelectValue } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useControlGroupToggle } from "@/Components/ControlGroup/composables/useControlGroupToggle";
 import {
   getControlGroupOptionClass,
-  mergeControlGroupDescriptionIds,
+  mergeControlGroupOptionProps,
 } from "@/Components/ControlGroup/controlGroup.utils";
 import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
@@ -43,75 +34,14 @@ defineOptions({ inheritAttrs: false });
 
 const props = defineProps<SwitchOwnProps>();
 
-const uncontrolledChecked = ref(Boolean(props.defaultChecked));
-
 const model = defineModel<boolean | undefined>({ default: undefined });
 
-const groupValue = computed<undefined | SelectValue>(() => {
-  if (isNumber(props.value) || isString(props.value)) {
-    return props.value;
-  }
-
-  if (isNumber(attrs.value) || isString(attrs.value)) {
-    return attrs.value;
-  }
-
-  return undefined;
-});
-
-const isGrouped = computed(() => {
-  return !isNull(group) && !isUndefined(groupValue.value);
-});
-
-const checked = computed(() => {
-  if (group && !isUndefined(groupValue.value)) {
-    return group.isSelected(groupValue.value);
-  }
-
-  return model.value ?? uncontrolledChecked.value;
-});
-
-let registeredGroupValue: undefined | SelectValue;
-let unregisterGroupOption: undefined | (() => void);
-
-function registerGroupOption() {
-  const nextGroupValue = groupValue.value;
-  const sameValue =
-    !isUndefined(nextGroupValue) &&
-    !isUndefined(registeredGroupValue) &&
-    String(registeredGroupValue) === String(nextGroupValue);
-
-  if (!sameValue) {
-    unregisterGroupOption?.();
-    unregisterGroupOption = undefined;
-    registeredGroupValue = undefined;
-  }
-
-  if (group && !isUndefined(nextGroupValue)) {
-    if (!unregisterGroupOption) {
-      unregisterGroupOption = group.registerOption(
-        nextGroupValue,
-        Boolean(props.disabled),
-      );
-    } else {
-      group.registerOption(nextGroupValue, Boolean(props.disabled));
-    }
-
-    registeredGroupValue = nextGroupValue;
-  } else {
-    unregisterGroupOption?.();
-    unregisterGroupOption = undefined;
-    registeredGroupValue = undefined;
-  }
-}
-
-onMounted(registerGroupOption);
-
-watch([groupValue, () => props.disabled], registerGroupOption);
-
-onBeforeUnmount(() => {
-  unregisterGroupOption?.();
-});
+const { checked, onChange, groupValue } = useControlGroupToggle(
+  group,
+  props,
+  attrs,
+  model,
+);
 
 const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
   useSwitch(
@@ -124,8 +54,11 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
 
       const groupCustomProps = group.customProps.value?.option;
       const customProps = {
-        ...groupCustomProps,
-        ...props.customProps,
+        ...mergeControlGroupOptionProps(
+          groupCustomProps,
+          props.customProps,
+          group.ariaDescribedBy.value,
+        ),
         row: {
           ...groupCustomProps?.row,
           ...props.customProps?.row,
@@ -134,15 +67,6 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
             [clsx(groupCustomProps?.row?.class, props.customProps?.row?.class)]:
               true,
           }),
-        },
-        input: {
-          ...groupCustomProps?.input,
-          ...props.customProps?.input,
-          "aria-describedby": mergeControlGroupDescriptionIds(
-            group.ariaDescribedBy.value,
-            groupCustomProps?.input?.["aria-describedby"],
-            props.customProps?.input?.["aria-describedby"],
-          ),
         },
       };
 
@@ -176,18 +100,6 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
     },
     checked,
   );
-
-function onChange(event: Event) {
-  const target = event.target as HTMLInputElement;
-
-  if (isGrouped.value && group && !isUndefined(groupValue.value)) {
-    group.onToggle(groupValue.value, target.checked);
-    return;
-  }
-
-  model.value = target.checked;
-  uncontrolledChecked.value = target.checked;
-}
 </script>
 
 <template>

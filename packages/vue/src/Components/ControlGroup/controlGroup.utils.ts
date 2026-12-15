@@ -1,5 +1,6 @@
 // ** External Imports
 import clsx from "clsx";
+import type { InputHTMLAttributes } from "vue";
 
 // ** Core Imports
 import {
@@ -54,4 +55,26 @@ export function mergeControlGroupDescriptionIds(
   }
 
   return undefined;
+}
+
+export function mergeControlGroupOptionProps<
+  T extends { input?: Partial<InputHTMLAttributes> },
+>(
+  groupProps: T | undefined,
+  props: T | undefined,
+  description: string | undefined,
+) {
+  return {
+    ...groupProps,
+    ...props,
+    input: {
+      ...groupProps?.input,
+      ...props?.input,
+      "aria-describedby": mergeControlGroupDescriptionIds(
+        description,
+        groupProps?.input?.["aria-describedby"],
+        props?.input?.["aria-describedby"],
+      ),
+    },
+  };
 }

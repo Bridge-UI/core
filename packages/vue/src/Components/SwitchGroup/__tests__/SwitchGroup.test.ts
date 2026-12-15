@@ -51,3 +51,23 @@ test("it should preserve option order when a child becomes disabled", async () =
     [["first", "second", "third"]],
   ]);
 });
+
+test("it should unregister the previous option when its value changes", async () => {
+  let firstValue = "first";
+  const wrapper = mount(SwitchGroup, {
+    props: { label: "Before", modelValue: ["first", "third"] },
+    slots: {
+      default: () => [
+        h(Switch, { value: firstValue, endLabel: "First" }),
+        h(Switch, { value: "second", endLabel: "Second" }),
+        h(Switch, { value: "third", endLabel: "Third" }),
+      ],
+    },
+  });
+
+  firstValue = "updated";
+  await wrapper.setProps({ label: "After" });
+  await wrapper.findAll('input[type="checkbox"]')[1]?.setValue(true);
+
+  expect(wrapper.emitted("update:modelValue")).toEqual([[["second", "third"]]]);
+});

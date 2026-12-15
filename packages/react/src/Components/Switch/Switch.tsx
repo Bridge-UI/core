@@ -1,19 +1,18 @@
 // ** External Imports
 import clsx from "clsx";
-import { isNumber, isString } from "es-toolkit";
-import { isNull, isUndefined } from "es-toolkit/compat";
-import { useContext, useEffect, useRef } from "react";
+import { isUndefined } from "es-toolkit/compat";
+import { useContext } from "react";
 
 // ** Core Imports
-import type { SelectValue } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { SwitchGroupContext } from "@/Components/ControlGroup/controlGroup.context";
 import {
   getControlGroupOptionClass,
-  mergeControlGroupDescriptionIds,
+  mergeControlGroupOptionProps,
 } from "@/Components/ControlGroup/controlGroup.utils";
+import { useControlGroupToggle } from "@/Components/ControlGroup/useControlGroupToggle";
 import { FormControl } from "@/Components/FormControl";
 import { useSwitch } from "@/Components/Switch/hooks/useSwitch";
 import type { SwitchProps } from "@/Components/Switch/switch.types";
@@ -22,53 +21,24 @@ import { derived } from "@/Utils";
 function Switch(props: SwitchProps) {
   const group = useContext(SwitchGroupContext);
 
-  const unregisterOption = useRef<undefined | (() => void)>(undefined);
-
-  const groupValue = derived<undefined | SelectValue>(() => {
-    if (isNumber(props.value) || isString(props.value)) {
-      return props.value;
-    }
-
-    return undefined;
-  });
-
-  const isGrouped = derived(() => {
-    return !isNull(group) && !isUndefined(groupValue);
-  });
+  const { isGrouped, groupValue } = useControlGroupToggle(
+    group,
+    props.value,
+    props.disabled,
+  );
 
   const groupCustomProps = derived(() => {
     return group?.customProps?.option;
   });
 
-  const registerOption = derived(() => {
-    return group?.registerOption;
-  });
-
-  useEffect(() => {
-    if (isGrouped && !isUndefined(groupValue) && registerOption) {
-      return () => {
-        unregisterOption.current?.();
-        unregisterOption.current = undefined;
-      };
-    }
-
-    return undefined;
-  }, [isGrouped, groupValue, registerOption]);
-
-  useEffect(() => {
-    if (isGrouped && !isUndefined(groupValue)) {
-      unregisterOption.current = registerOption?.(
-        groupValue,
-        Boolean(props.disabled),
-      );
-    }
-  }, [isGrouped, groupValue, props.disabled, registerOption]);
-
   const customProps = derived(() => {
     if (isGrouped && group) {
       return {
-        ...groupCustomProps,
-        ...props.customProps,
+        ...mergeControlGroupOptionProps(
+          groupCustomProps,
+          props.customProps,
+          group.ariaDescribedBy,
+        ),
         row: {
           ...groupCustomProps?.row,
           ...props.customProps?.row,
@@ -79,15 +49,6 @@ function Switch(props: SwitchProps) {
               props.customProps?.row?.className,
             )]: true,
           }),
-        },
-        input: {
-          ...groupCustomProps?.input,
-          ...props.customProps?.input,
-          "aria-describedby": mergeControlGroupDescriptionIds(
-            group.ariaDescribedBy,
-            groupCustomProps?.input?.["aria-describedby"],
-            props.customProps?.input?.["aria-describedby"],
-          ),
         },
       };
     }
