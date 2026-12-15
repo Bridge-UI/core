@@ -78,6 +78,8 @@ import { Switch } from "@bridge-ui/react/Components/Switch";
 
 See [FormControl](./FormControl.md).
 
+`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Set it explicitly to override this behavior.
+
 ## Related components
 
 Checkbox, FormControl

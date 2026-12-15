@@ -55,7 +55,7 @@ import { FormControl } from "@bridge-ui/react";
 | `error`            | `boolean`                | `false` | When `true`, applies invalid styling on labels and hides description.                                                               |
 | `errorMessage`     | `string`                 | —       | Error message below the control row.                                                                                                |
 | `field`            | `UseFormControlReturn`   | —       | Pre-composed form control API from a parent composable. Used by `<FormControl field={…} />`; not set on Checkbox, Radio, or Switch. |
-| `hideErrorMessage` | `boolean`                | `false` | When `true`, does not reserve space below the row for error messages.                                                               |
+| `hideErrorMessage` | `boolean`                | `false` | When `true`, hides the error message and does not reserve space for it.                                                             |
 | `readonly`         | `boolean`                | `false` | Whether the control is read-only.                                                                                                   |
 | `required`         | `boolean`                | `false` | Sets the native `required` attribute on the control and shows a required asterisk on labels.                                        |
 | `size`             | `LabelSize`              | "md"    | Typography scale for labels, description, and error text (aligned with `FormField` / `Label`).                                      |
