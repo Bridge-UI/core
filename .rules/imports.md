@@ -27,6 +27,7 @@ import { useAvatar } from "@/Components/Avatar/hooks/useAvatar";
 ## Type checks
 
 - Prefer `es-toolkit` predicates such as `isString`, `isNumber` and `isFunction` over runtime `typeof` checks. Choose the entry point whose behavior matches the intended check: for example, `es-toolkit/compat` accepts boxed strings and numbers, while `es-toolkit` checks primitives.
+- Prefer `isNil` and `isUndefined` when checking for nullish or undefined values. Preserve the distinction between `null` and `undefined`.
 - TypeScript's type-level `typeof` is unaffected. Use runtime `typeof` when a helper cannot preserve the required behavior.
 
 ## `index.ts` of a component

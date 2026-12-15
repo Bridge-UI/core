@@ -39,6 +39,10 @@ Never sort lists whose order means something: DOM and render order, focus trap s
 - Separate function declarations and `computed` / `derived` declarations from surrounding declarations with a blank line. Keep state and ref groups together as described below.
 - In Vue, separate sibling `<template>` blocks from other sibling elements with a blank line. Keep conditional branches (`v-if` / `v-else-if` / `v-else`) adjacent.
 
+## Control flow
+
+- Prefer `if` / `return` to ternaries when the surrounding function allows it without making the code less clear.
+
 ## Declarations at the top of a hook or composable
 
 The state and refs declared at the top of `use{Component}`, before the `derived` / `computed`, functions and effects, go in fixed groups, with one blank line between groups and none inside a group:
