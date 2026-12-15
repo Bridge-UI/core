@@ -2,6 +2,7 @@
 // ** External Imports
 import clsx from "clsx";
 import { isNumber, isString } from "es-toolkit";
+import { isNull, isUndefined } from "es-toolkit/compat";
 import {
   computed,
   inject,
@@ -49,19 +50,23 @@ const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 const model = defineModel<boolean | undefined>({ default: undefined });
 
 const groupValue = computed<undefined | SelectValue>(() => {
-  return isNumber(props.value) || isString(props.value)
-    ? props.value
-    : isNumber(attrs.value) || isString(attrs.value)
-      ? attrs.value
-      : undefined;
+  if (isNumber(props.value) || isString(props.value)) {
+    return props.value;
+  }
+
+  if (isNumber(attrs.value) || isString(attrs.value)) {
+    return attrs.value;
+  }
+
+  return undefined;
 });
 
 const isGrouped = computed(() => {
-  return group !== null && groupValue.value !== undefined;
+  return !isNull(group) && !isUndefined(groupValue.value);
 });
 
 const checked = computed(() => {
-  if (group && groupValue.value !== undefined) {
+  if (group && !isUndefined(groupValue.value)) {
     return group.isSelected(groupValue.value);
   }
 
@@ -74,8 +79,8 @@ let unregisterGroupOption: undefined | (() => void);
 function registerGroupOption() {
   const nextGroupValue = groupValue.value;
   const sameValue =
-    registeredGroupValue !== undefined &&
-    nextGroupValue !== undefined &&
+    !isUndefined(nextGroupValue) &&
+    !isUndefined(registeredGroupValue) &&
     String(registeredGroupValue) === String(nextGroupValue);
 
   if (!sameValue) {
@@ -84,7 +89,7 @@ function registerGroupOption() {
     registeredGroupValue = undefined;
   }
 
-  if (group && nextGroupValue !== undefined) {
+  if (group && !isUndefined(nextGroupValue)) {
     if (!unregisterGroupOption) {
       unregisterGroupOption = group.registerOption(
         nextGroupValue,
@@ -129,7 +134,7 @@ const {
   () => {
     const checkboxProps = { ...attrs, ...props };
 
-    if (!group || groupValue.value === undefined) {
+    if (!group || isUndefined(groupValue.value)) {
       return checkboxProps;
     }
 
@@ -178,7 +183,7 @@ const {
 function onChange(event: Event) {
   const target = event.target as HTMLInputElement;
 
-  if (isGrouped.value && group && groupValue.value !== undefined) {
+  if (isGrouped.value && group && !isUndefined(groupValue.value)) {
     group.onToggle(groupValue.value, target.checked);
     return;
   }

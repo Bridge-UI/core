@@ -1,5 +1,6 @@
 // ** External Imports
 import { isNumber, isString } from "es-toolkit";
+import { isNull, isUndefined } from "es-toolkit/compat";
 import { useContext, useEffect, useRef } from "react";
 
 // ** Core Imports
@@ -23,13 +24,15 @@ function Checkbox(props: CheckboxProps) {
   const unregisterOption = useRef<undefined | (() => void)>(undefined);
 
   const groupValue = derived<undefined | SelectValue>(() => {
-    return isNumber(props.value) || isString(props.value)
-      ? props.value
-      : undefined;
+    if (isNumber(props.value) || isString(props.value)) {
+      return props.value;
+    }
+
+    return undefined;
   });
 
   const isGrouped = derived(() => {
-    return group !== null && groupValue !== undefined;
+    return !isNull(group) && !isUndefined(groupValue);
   });
 
   const groupCustomProps = derived(() => {
@@ -41,7 +44,7 @@ function Checkbox(props: CheckboxProps) {
   });
 
   useEffect(() => {
-    if (isGrouped && groupValue !== undefined && registerOption) {
+    if (isGrouped && !isUndefined(groupValue) && registerOption) {
       return () => {
         unregisterOption.current?.();
         unregisterOption.current = undefined;
@@ -52,7 +55,7 @@ function Checkbox(props: CheckboxProps) {
   }, [isGrouped, groupValue, registerOption]);
 
   useEffect(() => {
-    if (isGrouped && groupValue !== undefined) {
+    if (isGrouped && !isUndefined(groupValue)) {
       unregisterOption.current = registerOption?.(
         groupValue,
         Boolean(props.disabled),
@@ -61,46 +64,50 @@ function Checkbox(props: CheckboxProps) {
   }, [isGrouped, groupValue, props.disabled, registerOption]);
 
   const customProps = derived(() => {
-    return isGrouped && group
-      ? {
-          ...groupCustomProps,
-          ...props.customProps,
-          input: {
-            ...groupCustomProps?.input,
-            ...props.customProps?.input,
-            "aria-describedby": mergeControlGroupDescriptionIds(
-              group.ariaDescribedBy,
-              groupCustomProps?.input?.["aria-describedby"],
-              props.customProps?.input?.["aria-describedby"],
-            ),
-          },
-        }
-      : props.customProps;
+    if (isGrouped && group) {
+      return {
+        ...groupCustomProps,
+        ...props.customProps,
+        input: {
+          ...groupCustomProps?.input,
+          ...props.customProps?.input,
+          "aria-describedby": mergeControlGroupDescriptionIds(
+            group.ariaDescribedBy,
+            groupCustomProps?.input?.["aria-describedby"],
+            props.customProps?.input?.["aria-describedby"],
+          ),
+        },
+      };
+    }
+
+    return props.customProps;
   });
 
   const groupProps = derived<CheckboxProps>(() => {
-    return isGrouped && group && groupValue !== undefined
-      ? {
-          ...props,
-          customProps,
-          name: group.name,
-          hideErrorMessage: true,
-          size: props.size ?? group.size,
-          color: props.color ?? group.color,
-          error: props.error || group.error,
-          checked: group.isSelected(groupValue),
-          readonly: props.readonly || group.readonly,
-          disabled: group.isOptionDisabled(groupValue, props.disabled),
-          className: cn(
-            getControlGroupOptionClass(group.variant, group.classes?.option),
-            props.className,
-          ),
-          onChange: (event) => {
-            props.onChange?.(event);
-            group.onToggle(groupValue, event.target.checked);
-          },
-        }
-      : props;
+    if (isGrouped && group && !isUndefined(groupValue)) {
+      return {
+        ...props,
+        customProps,
+        name: group.name,
+        hideErrorMessage: true,
+        size: props.size ?? group.size,
+        color: props.color ?? group.color,
+        error: props.error || group.error,
+        checked: group.isSelected(groupValue),
+        readonly: props.readonly || group.readonly,
+        disabled: group.isOptionDisabled(groupValue, props.disabled),
+        className: cn(
+          getControlGroupOptionClass(group.variant, group.classes?.option),
+          props.className,
+        ),
+        onChange: (event) => {
+          props.onChange?.(event);
+          group.onToggle(groupValue, event.target.checked);
+        },
+      };
+    }
+
+    return props;
   });
 
   const {

@@ -1,4 +1,5 @@
 // ** External Imports
+import { isUndefined } from "es-toolkit/compat";
 import { useCallback, useId, useMemo, useState } from "react";
 
 // ** Core Imports
@@ -152,7 +153,7 @@ function CheckboxGroup(props: CheckboxGroupProps) {
 
   const isOptionDisabled = useCallback(
     (optionValue: SelectValue, optionDisabled = false) => {
-      const maxReached = max !== undefined && selected.length >= max;
+      const maxReached = !isUndefined(max) && selected.length >= max;
 
       return (
         disabled || optionDisabled || (maxReached && !isSelected(optionValue))
@@ -250,7 +251,7 @@ function CheckboxGroup(props: CheckboxGroupProps) {
       hideErrorMessage={hideErrorMessage}
       {...fieldsetAttrs}
     >
-      {selectAll !== undefined && (
+      {!isUndefined(selectAll) && (
         <Checkbox
           size={size}
           color={color}

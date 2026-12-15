@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // ** External Imports
 import { isString } from "es-toolkit";
+import { isUndefined } from "es-toolkit/compat";
 import { computed, provide, ref, useAttrs, useId, useSlots } from "vue";
 
 // ** Core Imports
@@ -66,9 +67,11 @@ const selected = computed(() => {
 });
 
 const maxSelected = computed(() => {
-  return props.max === undefined
-    ? undefined
-    : Math.max(0, Math.floor(props.max));
+  if (isUndefined(props.max)) {
+    return undefined;
+  }
+
+  return Math.max(0, Math.floor(props.max));
 });
 
 const enabledOptions = computed(() => {
@@ -137,7 +140,7 @@ function isSelected(value: SelectValue) {
 
 function isOptionDisabled(value: SelectValue, disabled = false) {
   const maxReached =
-    maxSelected.value !== undefined &&
+    !isUndefined(maxSelected.value) &&
     selected.value.length >= maxSelected.value;
   const result =
     props.disabled || disabled || (maxReached && !isSelected(value));
@@ -265,7 +268,7 @@ provide(CHECKBOX_GROUP_INJECTION_KEY, {
       :class="props.classes?.option"
       :model-value="allEnabledSelected"
       :indeterminate="partiallySelected"
-      v-if="props.selectAll !== undefined"
+      v-if="!isUndefined(props.selectAll)"
       :custom-props="selectAllCustomProps"
       @update:model-value="handleSelectAll"
       :disabled="props.disabled || enabledOptions.length === 0"
