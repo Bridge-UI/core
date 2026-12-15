@@ -6,6 +6,7 @@ Most lists in the repo are sorted by **ascending line length**: the shortest ful
 
 - Consecutive `expect()` calls in a test block. Multi-line expects that Prettier wraps go at the end of the block. Keep the order when an expect depends on the previous one (flow, side effects), and don't reorder the expects of a test you are not editing.
 - Dependency arrays of `useMemo`, `useCallback`, `useEffect` and the like.
+- Operands on separate lines in logical expressions, measured without `&&` / `||`, when reordering preserves short-circuit behavior, returned values, type guards and side effects.
 - `*BridgeKeys` lists and other `as const` key lists.
 - Empty `*Overrides` interfaces at the top of `*.types.ts`, measured on the whole `export interface … {}` line.
 - Object entries (ESLint), except inside `cn()`, where the order of the classes is kept.
