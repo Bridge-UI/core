@@ -167,10 +167,10 @@ function CheckboxGroup(props: CheckboxGroupProps) {
       const currentlySelected = isSelected(optionValue);
 
       if (
-        readonly ||
         disabled ||
-        isOptionDisabled(optionValue) ||
-        currentlySelected === checked
+        readonly ||
+        currentlySelected === checked ||
+        isOptionDisabled(optionValue)
       ) {
         return;
       }
