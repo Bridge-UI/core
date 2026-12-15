@@ -55,6 +55,7 @@ import { Switch } from "@bridge-ui/vue/Components/Switch";
 | `rounded`     | `SwitchRounded`     | "full"    | The roundedness of the switch track.                                                       |
 | `size`        | `SwitchSize`        | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
 | `slots`       | `SwitchSlots`       | —         | Chrome slots and the control slot.                                                         |
+| `value`       | `string \| number`  | —         | Native input value; also identifies this child inside a `SwitchGroup`.                     |
 
 ### v-model
 
