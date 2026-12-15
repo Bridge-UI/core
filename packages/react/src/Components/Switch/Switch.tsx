@@ -1,5 +1,4 @@
 // ** External Imports
-import clsx from "clsx";
 import { isUndefined } from "es-toolkit/compat";
 import { useContext } from "react";
 
@@ -42,13 +41,11 @@ function Switch(props: SwitchProps) {
         row: {
           ...groupCustomProps?.row,
           ...props.customProps?.row,
-          className: cn({
-            "w-full items-center justify-between": true,
-            [clsx(
-              groupCustomProps?.row?.className,
-              props.customProps?.row?.className,
-            )]: true,
-          }),
+          className: cn(
+            "w-full items-center justify-between",
+            groupCustomProps?.row?.className,
+            props.customProps?.row?.className,
+          ),
         },
       };
     }
@@ -75,10 +72,8 @@ function Switch(props: SwitchProps) {
         },
         className: cn(
           getControlGroupOptionClass(group.variant, group.classes?.option),
-          {
-            "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700": true,
-            "w-full": true,
-          },
+          "border-b border-dark-200 pb-3 last:border-b-0 dark:border-dark-700",
+          "w-full",
           props.className,
         ),
       };

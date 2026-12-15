@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ** External Imports
-import clsx from "clsx";
 import { isUndefined } from "es-toolkit/compat";
 import { inject, useAttrs } from "vue";
 
@@ -62,11 +61,11 @@ const { fieldBind, inputBind, isChecked, thumbBind, trackBind, formControl } =
         row: {
           ...groupCustomProps?.row,
           ...props.customProps?.row,
-          class: cn({
-            "w-full items-center justify-between": true,
-            [clsx(groupCustomProps?.row?.class, props.customProps?.row?.class)]:
-              true,
-          }),
+          class: cn(
+            "w-full items-center justify-between",
+            groupCustomProps?.row?.class,
+            props.customProps?.row?.class,
+          ),
         },
       };
 

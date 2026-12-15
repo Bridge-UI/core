@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ** External Imports
-import clsx from "clsx";
 import { computed, useAttrs, useSlots } from "vue";
 
 // ** Core Imports
@@ -91,37 +90,36 @@ const optionsStyle = computed(() => {
 });
 
 const rootClass = computed(() => {
-  return cn({
-    "min-w-0 border-0 p-0": true,
-    [clsx(
-      attrs.class,
-      props.customProps?.fieldset?.class,
-      props.classes?.root,
-    )]: true,
-  });
+  return cn(
+    "min-w-0 border-0 p-0",
+    attrs.class,
+    props.customProps?.fieldset?.class,
+    props.classes?.root,
+  );
 });
 
 const legendClass = computed(() => {
-  return cn({
-    "mb-2 font-medium text-dark-900 dark:text-dark-100": true,
-    [clsx(props.customProps?.legend?.class, props.classes?.legend)]: true,
-  });
+  return cn(
+    "mb-2 font-medium text-dark-900 dark:text-dark-100",
+    props.customProps?.legend?.class,
+    props.classes?.legend,
+  );
 });
 
 const descriptionClass = computed(() => {
-  return cn({
-    "mt-2 text-sm text-dark-600 dark:text-dark-300": true,
-    [clsx(props.customProps?.description?.class, props.classes?.description)]:
-      true,
-  });
+  return cn(
+    "mt-2 text-sm text-dark-600 dark:text-dark-300",
+    props.customProps?.description?.class,
+    props.classes?.description,
+  );
 });
 
 const errorMessageClass = computed(() => {
-  return cn({
-    "mt-2 min-h-5 text-sm text-error-600": true,
-    [clsx(props.customProps?.errorMessage?.class, props.classes?.errorMessage)]:
-      true,
-  });
+  return cn(
+    "mt-2 min-h-5 text-sm text-error-600",
+    props.customProps?.errorMessage?.class,
+    props.classes?.errorMessage,
+  );
 });
 
 const hasLegend = computed(() => {

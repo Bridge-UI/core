@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ** External Imports
-import clsx from "clsx";
 import { isUndefined } from "es-toolkit/compat";
 import { computed, inject, useAttrs } from "vue";
 
@@ -126,7 +125,7 @@ const {
           :is="CheckIcon"
           :stroke-width="3"
           v-if="isChecked && !merged.indeterminate"
-          :class="cn({ 'h-[65%] w-[65%]': true, [clsx(iconBind.class)]: true })"
+          :class="cn('h-[65%] w-[65%]', iconBind.class)"
         />
 
         <span

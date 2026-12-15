@@ -1,5 +1,4 @@
 // ** External Imports
-import clsx from "clsx";
 import type { InputHTMLAttributes } from "vue";
 
 // ** Core Imports
@@ -26,12 +25,15 @@ export function getControlGroupOptionsClass(
 ) {
   const hasMultipleColumns = Boolean(columns && columns > 1);
 
-  return cn({
-    "grid grid-cols-1 sm:grid-cols-[repeat(var(--bridge-control-group-columns),minmax(0,1fr))]":
-      hasMultipleColumns,
-    [controlGroupOrientationProps[orientation]]: !hasMultipleColumns,
-    [clsx("gap-3", optionsClassName)]: true,
-  });
+  return cn(
+    {
+      "grid grid-cols-1 sm:grid-cols-[repeat(var(--bridge-control-group-columns),minmax(0,1fr))]":
+        hasMultipleColumns,
+      [controlGroupOrientationProps[orientation]]: !hasMultipleColumns,
+    },
+    "gap-3",
+    optionsClassName,
+  );
 }
 
 export function getControlGroupOptionClass(

@@ -1,5 +1,4 @@
 // ** External Imports
-import clsx from "clsx";
 import type { ReactNode } from "react";
 
 // ** Core Imports
@@ -92,22 +91,21 @@ export function ControlGroupFrame({
       aria-required={required || undefined}
       aria-describedby={describedBy || undefined}
       disabled={disabled || customProps?.fieldset?.disabled}
-      className={cn({
-        "min-w-0 border-0 p-0": true,
-        [clsx(
-          fieldsetProps.className,
-          customProps?.fieldset?.className,
-          classes?.root,
-        )]: true,
-      })}
+      className={cn(
+        "min-w-0 border-0 p-0",
+        fieldsetProps.className,
+        customProps?.fieldset?.className,
+        classes?.root,
+      )}
     >
       {(label || slots?.legend) && (
         <legend
           {...customProps?.legend}
-          className={cn({
-            "mb-2 font-medium text-dark-900 dark:text-dark-100": true,
-            [clsx(customProps?.legend?.className, classes?.legend)]: true,
-          })}
+          className={cn(
+            "mb-2 font-medium text-dark-900 dark:text-dark-100",
+            customProps?.legend?.className,
+            classes?.legend,
+          )}
         >
           {slots?.legend ?? label}
           {required && (
@@ -131,11 +129,11 @@ export function ControlGroupFrame({
         <p
           {...customProps?.description}
           id={descriptionId}
-          className={cn({
-            "mt-2 text-sm text-dark-600 dark:text-dark-300": true,
-            [clsx(customProps?.description?.className, classes?.description)]:
-              true,
-          })}
+          className={cn(
+            "mt-2 text-sm text-dark-600 dark:text-dark-300",
+            customProps?.description?.className,
+            classes?.description,
+          )}
         >
           {slots?.description ?? description}
         </p>
@@ -146,11 +144,11 @@ export function ControlGroupFrame({
           {...customProps?.errorMessage}
           id={errorMessageId}
           aria-hidden={showError ? undefined : true}
-          className={cn({
-            "mt-2 min-h-5 text-sm text-error-600": true,
-            [clsx(customProps?.errorMessage?.className, classes?.errorMessage)]:
-              true,
-          })}
+          className={cn(
+            "mt-2 min-h-5 text-sm text-error-600",
+            customProps?.errorMessage?.className,
+            classes?.errorMessage,
+          )}
         >
           {showError ? (slots?.errorMessage ?? errorMessage) : null}
         </p>
