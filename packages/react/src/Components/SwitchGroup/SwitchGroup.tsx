@@ -16,6 +16,7 @@ import type { ControlGroupSlots } from "@/Components/ControlGroup/controlGroup.t
 import { getControlGroupName } from "@/Components/ControlGroup/controlGroup.utils";
 import { useSwitchGroup } from "@/Components/SwitchGroup/hooks/useSwitchGroup";
 import type { SwitchGroupProps } from "@/Components/SwitchGroup/switchGroup.types";
+import { derived } from "@/Utils";
 
 function SwitchGroup(props: SwitchGroupProps) {
   const groupId = useId();
@@ -52,16 +53,30 @@ function SwitchGroup(props: SwitchGroupProps) {
   const [registeredOptions, setRegisteredOptions] = useState<
     ControlGroupOption[]
   >([]);
-  const inputName = getControlGroupName(name, groupId);
-  const selected = currentValue;
-  const showDescription = Boolean(description || slots?.description) && !error;
-  const showError = Boolean(error && (errorMessage || slots?.errorMessage));
-  const ariaDescribedBy = [
-    showDescription ? `${groupId}-description` : undefined,
-    showError ? `${groupId}-error` : undefined,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const inputName = derived(() => {
+    return getControlGroupName(name, groupId);
+  });
+
+  const selected = derived(() => {
+    return currentValue;
+  });
+
+  const showDescription = derived(() => {
+    return Boolean(description || slots?.description) && !error;
+  });
+
+  const showError = derived(() => {
+    return Boolean(error && (errorMessage || slots?.errorMessage));
+  });
+
+  const ariaDescribedBy = derived(() => {
+    return [
+      showDescription ? `${groupId}-description` : undefined,
+      showError ? `${groupId}-error` : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  });
 
   const registerOption = useCallback(
     (optionValue: SelectValue, optionDisabled: boolean) => {
@@ -123,7 +138,7 @@ function SwitchGroup(props: SwitchGroupProps) {
         toggleControlGroupValue(selected, optionValue, registeredOptions),
       );
     },
-    [disabled, isSelected, readonly, registeredOptions, selected, setValue],
+    [disabled, readonly, selected, setValue, isSelected, registeredOptions],
   );
 
   const contextValue = useMemo(() => {
@@ -146,22 +161,22 @@ function SwitchGroup(props: SwitchGroupProps) {
       isOptionDisabled,
     };
   }, [
-    ariaDescribedBy,
-    classes,
+    size,
     color,
-    customProps,
-    disabled,
     error,
-    inputName,
-    isOptionDisabled,
-    isSelected,
+    classes,
+    variant,
+    disabled,
     onToggle,
     readonly,
-    registerOption,
     required,
     selected,
-    size,
-    variant,
+    inputName,
+    isSelected,
+    customProps,
+    registerOption,
+    ariaDescribedBy,
+    isOptionDisabled,
   ]);
 
   return (

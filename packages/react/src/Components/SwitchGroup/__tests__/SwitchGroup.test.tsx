@@ -59,6 +59,28 @@ test("it should preserve option order when a child becomes disabled", () => {
   expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
 });
 
+test("it should unregister an option when its value changes", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <SwitchGroup onChange={onChange} value={["first", "third"]}>
+      <Switch value="first" endLabel="First" />
+      <Switch value="second" endLabel="Second" />
+      <Switch value="third" endLabel="Third" />
+    </SwitchGroup>,
+  );
+
+  rerender(
+    <SwitchGroup onChange={onChange} value={["first", "third"]}>
+      <Switch value="updated" endLabel="First" />
+      <Switch value="second" endLabel="Second" />
+      <Switch value="third" endLabel="Third" />
+    </SwitchGroup>,
+  );
+  fireEvent.click(screen.getByRole("switch", { name: "Second" }));
+
+  expect(onChange).toHaveBeenCalledWith(["second", "third"]);
+});
+
 test("it should preserve the current value when readonly", () => {
   const onChange = vi.fn();
 
