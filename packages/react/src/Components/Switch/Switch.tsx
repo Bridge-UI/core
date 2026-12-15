@@ -44,6 +44,15 @@ function Switch(props: SwitchProps) {
       ? {
           ...groupCustomProps,
           ...props.customProps,
+          input: {
+            ...groupCustomProps?.input,
+            ...props.customProps?.input,
+            "aria-describedby": mergeControlGroupDescriptionIds(
+              group.ariaDescribedBy,
+              groupCustomProps?.input?.["aria-describedby"],
+              props.customProps?.input?.["aria-describedby"],
+            ),
+          },
           row: {
             ...groupCustomProps?.row,
             ...props.customProps?.row,
@@ -54,15 +63,6 @@ function Switch(props: SwitchProps) {
                 props.customProps?.row?.className,
               )]: true,
             }),
-          },
-          input: {
-            ...groupCustomProps?.input,
-            ...props.customProps?.input,
-            "aria-describedby": mergeControlGroupDescriptionIds(
-              group.ariaDescribedBy,
-              groupCustomProps?.input?.["aria-describedby"],
-              props.customProps?.input?.["aria-describedby"],
-            ),
           },
         }
       : props.customProps;
