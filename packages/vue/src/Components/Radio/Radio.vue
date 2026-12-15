@@ -1,9 +1,17 @@
 <script setup lang="ts">
 // ** External Imports
 import { isNil } from "es-toolkit/compat";
-import { computed, ref, useAttrs } from "vue";
+import { computed, inject, ref, useAttrs } from "vue";
+
+// ** Core Imports
+import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import {
+  getControlGroupOptionClass,
+  mergeControlGroupDescriptionIds,
+} from "@/Components/ControlGroup/controlGroup.utils";
+import { RADIO_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
@@ -13,6 +21,7 @@ import type { RadioOwnProps, RadioSlots } from "@/Components/Radio/radio.types";
 import { presentSlotNames } from "@/Utils";
 
 const attrs = useAttrs();
+const group = inject(RADIO_GROUP_INJECTION_KEY, null);
 
 defineSlots<RadioSlots>();
 
@@ -29,6 +38,10 @@ const isControlled = computed(() => {
 });
 
 const modelRef = computed(() => {
+  if (group && props.value !== undefined) {
+    return group.value.value ?? undefined;
+  }
+
   if (isControlled.value) {
     return model.value;
   }
@@ -40,6 +53,50 @@ const modelRef = computed(() => {
   return model.value;
 });
 
+function getRadioProps() {
+  const radioProps = { ...attrs, ...props };
+
+  if (!group || props.value === undefined) {
+    return radioProps;
+  }
+
+  const groupCustomProps = group.customProps.value?.option;
+  const customProps = {
+    ...groupCustomProps,
+    ...props.customProps,
+    input: {
+      ...groupCustomProps?.input,
+      ...props.customProps?.input,
+      "aria-describedby": mergeControlGroupDescriptionIds(
+        group.ariaDescribedBy.value,
+        groupCustomProps?.input?.["aria-describedby"],
+        props.customProps?.input?.["aria-describedby"],
+      ),
+    },
+  };
+
+  return {
+    ...radioProps,
+    customProps,
+    defaultChecked: false,
+    hideErrorMessage: true,
+    name: group.name.value,
+    size: props.size ?? group.size.value,
+    color: props.color ?? group.color.value,
+    error: Boolean(props.error || group.error.value),
+    disabled: Boolean(props.disabled || group.disabled.value),
+    readonly: Boolean(props.readonly || group.readonly.value),
+    required: Boolean(props.required || group.required.value),
+    class: cn(
+      getControlGroupOptionClass(
+        group.variant.value,
+        group.classes.value?.option,
+      ),
+      attrs.class,
+    ),
+  };
+}
+
 const {
   merged,
   dotBind,
@@ -49,7 +106,7 @@ const {
   formControl,
   controlBind,
 } = useRadio(
-  () => ({ ...attrs, ...props }),
+  getRadioProps,
   {
     size: "md",
     rounded: "full",
@@ -59,6 +116,14 @@ const {
 );
 
 function onChange() {
+  if (group && props.value !== undefined) {
+    if (!group.readonly.value && !group.disabled.value && !props.disabled) {
+      group.onSelect(props.value);
+    }
+
+    return;
+  }
+
   uncontrolledChecked.value = true;
 
   if (!isNil(merged.value.value)) {
