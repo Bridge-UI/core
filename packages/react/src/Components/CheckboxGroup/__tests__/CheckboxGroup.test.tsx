@@ -29,8 +29,8 @@ test("it should render a labeled group and preserve the option order", () => {
 test("it should preserve custom class precedence when class values repeat", () => {
   render(
     <CheckboxGroup
-      label="Channels"
       className="p-4"
+      label="Channels"
       classes={{ root: "p-4" }}
       customProps={{ fieldset: { className: "p-2" } }}
     />,
