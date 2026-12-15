@@ -659,6 +659,7 @@ export type {
 } from "@/Layer";
 export {
   DEFAULT_BREAKPOINTS,
+  activateControlCard,
   breakpointObserverOptionsKey,
   buildBreakpointSnapshot,
   createBreakpointObserver,

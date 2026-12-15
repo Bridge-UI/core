@@ -41,6 +41,37 @@ export type FocusTrap = {
 };
 
 /**
+ * Activates a card's native input when its non-interactive surface is clicked.
+ */
+export function activateControlCard(
+  root: HTMLElement,
+  target: null | EventTarget,
+  controlId: string,
+) {
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  const interactive = target.closest(
+    'a, button, input, label, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"]',
+  );
+  if (interactive && root.contains(interactive)) {
+    return;
+  }
+
+  const input = Array.from(root.querySelectorAll("input")).find((element) => {
+    return element.id === controlId;
+  });
+
+  if (!input || input.matches(":disabled") || input.readOnly) {
+    return;
+  }
+
+  input.focus();
+  input.click();
+}
+
+/**
  * Checks if an element is focusable.
  */
 function isFocusableElement(element: HTMLElement): boolean {
