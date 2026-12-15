@@ -34,6 +34,11 @@ Most lists in the repo are sorted by **ascending line length**: the shortest ful
 
 Never sort lists whose order means something: DOM and render order, focus trap sequences, z-index layers, function arguments, Select `options` and other data.
 
+## Spacing
+
+- Separate function declarations and `computed` / `derived` declarations from surrounding declarations with a blank line. Keep state and ref groups together as described below.
+- In Vue, separate sibling `<template>` blocks from other sibling elements with a blank line. Keep conditional branches (`v-if` / `v-else-if` / `v-else`) adjacent.
+
 ## Declarations at the top of a hook or composable
 
 The state and refs declared at the top of `use{Component}`, before the `derived` / `computed`, functions and effects, go in fixed groups, with one blank line between groups and none inside a group:

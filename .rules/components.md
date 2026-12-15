@@ -28,6 +28,7 @@ const multiple = derived(() => {
 
 - Never create a `derived` / `computed` whose only job is to check whether a slot exists. Use `hasNamedSlot`, `hasSlotOrProp` or `isPropPresent` in the template or JSX. It may exist when the slot feeds other reactive logic, like a class.
 - Prefer `es-toolkit/compat` (`get`, `omit`, `isNil`, `take`, `last`, `clamp`, `debounce`, …) over hand-written loops and checks. Classes go through `cn` (`clsx` + `tailwind-merge`).
+- Prefer a single object in `cn`, with fixed classes and dynamic classes as keys. Preserve class precedence and non-string class values; group dynamic values with `clsx` when needed to prevent duplicate keys from changing their order.
 
 ## `splitComponentProps` and `customProps`
 
