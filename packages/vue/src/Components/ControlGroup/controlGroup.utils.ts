@@ -49,5 +49,9 @@ export function mergeControlGroupDescriptionIds(
     }),
   );
 
-  return uniqueIds.size > 0 ? [...uniqueIds].join(" ") : undefined;
+  if (uniqueIds.size > 0) {
+    return [...uniqueIds].join(" ");
+  }
+
+  return undefined;
 }

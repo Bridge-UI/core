@@ -60,7 +60,11 @@ export function getControlGroupDescriptionIds(
     showError ? errorMessageId : undefined,
   ].filter(Boolean);
 
-  return ids.length > 0 ? ids.join(" ") : undefined;
+  if (ids.length > 0) {
+    return ids.join(" ");
+  }
+
+  return undefined;
 }
 
 export function getControlGroupOptionsStyle(
@@ -82,5 +86,9 @@ export function mergeControlGroupDescriptionIds(
 ) {
   const uniqueIds = [...new Set(ids.filter(Boolean))];
 
-  return uniqueIds.length > 0 ? uniqueIds.join(" ") : undefined;
+  if (uniqueIds.length > 0) {
+    return uniqueIds.join(" ");
+  }
+
+  return undefined;
 }

@@ -1,4 +1,5 @@
 // ** External Imports
+import { isUndefined } from "es-toolkit/compat";
 import { useCallback, useState } from "react";
 
 export function useControlGroupState<TValue>(
@@ -7,7 +8,7 @@ export function useControlGroupState<TValue>(
   onChange?: (value: TValue) => void,
 ) {
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
-  const controlled = value !== undefined;
+  const controlled = !isUndefined(value);
   const currentValue = controlled ? value : uncontrolledValue;
 
   const setValue = useCallback(

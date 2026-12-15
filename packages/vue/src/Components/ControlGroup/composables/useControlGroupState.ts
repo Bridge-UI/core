@@ -1,4 +1,5 @@
 // ** External Imports
+import { isUndefined } from "es-toolkit/compat";
 import { computed, type Ref } from "vue";
 
 export function useControlGroupState<TValue>(
@@ -6,7 +7,11 @@ export function useControlGroupState<TValue>(
   defaultValue: TValue,
 ) {
   const currentValue = computed(() => {
-    return model.value === undefined ? defaultValue : model.value;
+    if (isUndefined(model.value)) {
+      return defaultValue;
+    }
+
+    return model.value;
   });
 
   function setValue(nextValue: TValue) {
