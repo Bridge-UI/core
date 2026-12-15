@@ -1,4 +1,7 @@
-// ** Core Imports
+// ** External Imports
+import { isUndefined } from "es-toolkit/compat";
+
+// ** Local Imports
 import type { SelectOption, SelectValue } from "@/Domain/select";
 import { selectValuesEqual } from "@/Domain/select";
 
@@ -48,8 +51,11 @@ export function toggleControlGroupValue(
   const normalized = normalizeControlGroupSelection(selection, options);
   const selected = new Set(normalized.map(String));
   const key = String(value);
-  const limit =
-    max === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(max));
+  let limit = Number.POSITIVE_INFINITY;
+
+  if (!isUndefined(max)) {
+    limit = Math.max(0, Math.floor(max));
+  }
 
   if (selected.has(key)) {
     selected.delete(key);
@@ -85,8 +91,11 @@ export function toggleAllControlGroupValues(
   }
 
   const selected = new Set(normalized.map(String));
-  const limit =
-    max === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(max));
+  let limit = Number.POSITIVE_INFINITY;
+
+  if (!isUndefined(max)) {
+    limit = Math.max(0, Math.floor(max));
+  }
 
   for (const option of enabled) {
     if (selected.size >= limit) {
