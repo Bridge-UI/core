@@ -191,6 +191,16 @@ export type {
   RgbaColor,
 } from "@/Domain/color";
 export {
+  isControlGroupValueSelected,
+  normalizeControlGroupSelection,
+  toggleAllControlGroupValues,
+  toggleControlGroupValue,
+} from "@/Domain/controlGroup";
+export type {
+  ControlGroupOption,
+  ControlGroupSelection,
+} from "@/Domain/controlGroup";
+export {
   DATATABLE_AMBIGUOUS_PAGING_WARNING,
   DATATABLE_CHROME_COLUMN_WIDTH_PX,
   DATATABLE_EXPAND_COLUMN_ID,

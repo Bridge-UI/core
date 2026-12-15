@@ -115,6 +115,11 @@ export interface CheckboxOwnProps extends Omit<
    * @default undefined
    */
   slots?: CheckboxSlots;
+
+  /**
+   * Value submitted by the checkbox and used by a parent `CheckboxGroup`.
+   */
+  value?: number | string;
 }
 
 export interface CheckboxSlots extends FormControlSlots {}

@@ -84,6 +84,7 @@ import { Checkbox } from "@bridge-ui/react/Components/Checkbox";
 | `rounded`       | `CheckboxRounded`     | "sm"      | The roundedness of the checkbox control.                                                   |
 | `size`          | `CheckboxSize`        | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
 | `slots`         | `CheckboxSlots`       | —         | Chrome slots and the control slot.                                                         |
+| `value`         | `string \| number`    | —         | Native input value; also identifies this child inside a `CheckboxGroup`.                   |
 
 ### Binding
 

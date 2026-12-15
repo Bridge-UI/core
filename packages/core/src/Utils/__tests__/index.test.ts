@@ -46,7 +46,7 @@ test("it should merge simple class strings", () => {
   expect(cn("foo", "bar")).toBe("foo bar");
 });
 
-test("it should handle conditional classes via clsx", () => {
+test("it should handle conditional classes", () => {
   const condition = false;
 
   expect(cn("base", condition && "hidden", "visible")).toBe("base visible");
@@ -58,6 +58,12 @@ test("it should deduplicate tailwind classes via twMerge", () => {
 
 test("it should handle arrays", () => {
   expect(cn(["foo", "bar"], "baz")).toBe("foo bar baz");
+});
+
+test("it should flatten nested class values and apply later overrides", () => {
+  expect(
+    cn(["p-4", ["text-red-500", { hidden: true }]], { "p-8": true }, "p-2"),
+  ).toBe("text-red-500 hidden p-2");
 });
 
 test("it should handle objects", () => {
@@ -673,6 +679,20 @@ test("it should merge bridge, inherited, and part", () => {
   ).toEqual({
     id: "user",
     class: "bridge inherited part",
+  });
+});
+
+test("it should normalize array and object classes when merging Vue attrs", () => {
+  const mergePartBind = createMergePartBind("class");
+
+  expect(
+    mergePartBind(
+      { class: ["p-4", { "text-red-500": true }] },
+      { class: ["p-8", { "bg-blue-500": true }] },
+      { class: ["p-2", { hidden: true }] },
+    ),
+  ).toEqual({
+    class: "hidden bg-blue-500 p-4 text-red-500",
   });
 });
 

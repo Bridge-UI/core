@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // ** External Imports
-import { computed, ref, useAttrs } from "vue";
+import { isUndefined } from "es-toolkit/compat";
+import { computed, inject, useAttrs } from "vue";
 
 // ** Core Imports
 import { resolveIconSource } from "@bridge-ui/core/Adapters";
@@ -13,6 +14,12 @@ import type {
   CheckboxSlots,
 } from "@/Components/Checkbox/checkbox.types";
 import { useCheckbox } from "@/Components/Checkbox/composables/useCheckbox";
+import { useControlGroupToggle } from "@/Components/ControlGroup/composables/useControlGroupToggle";
+import {
+  getControlGroupOptionClass,
+  mergeControlGroupOptionProps,
+} from "@/Components/ControlGroup/controlGroup.utils";
+import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
@@ -20,6 +27,7 @@ import {
 import { presentSlotNames } from "@/Utils";
 
 const attrs = useAttrs();
+const group = inject(CHECKBOX_GROUP_INJECTION_KEY, null);
 
 defineSlots<CheckboxSlots>();
 
@@ -27,13 +35,14 @@ defineOptions({ inheritAttrs: false });
 
 const props = defineProps<CheckboxOwnProps>();
 
-const uncontrolledChecked = ref(Boolean(props.defaultChecked));
-
 const model = defineModel<boolean | undefined>({ default: undefined });
 
-const checked = computed(() => {
-  return model.value ?? uncontrolledChecked.value;
-});
+const { checked, onChange, groupValue } = useControlGroupToggle(
+  group,
+  props,
+  attrs,
+  model,
+);
 
 const iconAdapter = useIconAdapter();
 
@@ -51,7 +60,39 @@ const {
   formControl,
   controlBind,
 } = useCheckbox(
-  () => ({ ...attrs, ...props }),
+  () => {
+    const checkboxProps = { ...attrs, ...props };
+
+    if (!group || isUndefined(groupValue.value)) {
+      return checkboxProps;
+    }
+
+    const groupCustomProps = group.customProps.value?.option;
+    const customProps = mergeControlGroupOptionProps(
+      groupCustomProps,
+      props.customProps,
+      group.ariaDescribedBy.value,
+    );
+
+    return {
+      ...checkboxProps,
+      customProps,
+      hideErrorMessage: true,
+      name: group.name.value,
+      size: props.size ?? group.size.value,
+      color: props.color ?? group.color.value,
+      error: Boolean(props.error || group.error.value),
+      readonly: Boolean(props.readonly || group.readonly.value),
+      disabled: group.isOptionDisabled(groupValue.value, props.disabled),
+      class: cn(
+        getControlGroupOptionClass(
+          group.variant.value,
+          group.classes.value?.option,
+        ),
+        attrs.class,
+      ),
+    };
+  },
   {
     size: "md",
     rounded: "sm",
@@ -59,13 +100,6 @@ const {
   },
   checked,
 );
-
-function onChange(event: Event) {
-  const target = event.target as HTMLInputElement;
-
-  model.value = target.checked;
-  uncontrolledChecked.value = target.checked;
-}
 </script>
 
 <template>

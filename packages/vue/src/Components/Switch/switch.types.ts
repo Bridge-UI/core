@@ -116,6 +116,11 @@ export interface SwitchOwnProps extends Omit<
    * @default undefined
    */
   slots?: SwitchSlots;
+
+  /**
+   * Value submitted by the switch and used by a parent `SwitchGroup`.
+   */
+  value?: number | string;
 }
 
 export interface SwitchSlots extends FormControlSlots {}

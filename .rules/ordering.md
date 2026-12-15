@@ -6,6 +6,7 @@ Most lists in the repo are sorted by **ascending line length**: the shortest ful
 
 - Consecutive `expect()` calls in a test block. Multi-line expects that Prettier wraps go at the end of the block. Keep the order when an expect depends on the previous one (flow, side effects), and don't reorder the expects of a test you are not editing.
 - Dependency arrays of `useMemo`, `useCallback`, `useEffect` and the like.
+- Operands on separate lines in logical expressions, measured without `&&` / `||`, when reordering preserves short-circuit behavior, returned values, type guards and side effects.
 - `*BridgeKeys` lists and other `as const` key lists.
 - Empty `*Overrides` interfaces at the top of `*.types.ts`, measured on the whole `export interface … {}` line.
 - Object entries (ESLint), except inside `cn()`, where the order of the classes is kept.
@@ -33,6 +34,15 @@ Most lists in the repo are sorted by **ascending line length**: the shortest ful
 ## What keeps its order
 
 Never sort lists whose order means something: DOM and render order, focus trap sequences, z-index layers, function arguments, Select `options` and other data.
+
+## Spacing
+
+- Separate function declarations and `computed` / `derived` declarations from surrounding declarations with a blank line. Keep state and ref groups together as described below.
+- In Vue, separate sibling `<template>` blocks from other sibling elements with a blank line. Keep conditional branches (`v-if` / `v-else-if` / `v-else`) adjacent.
+
+## Control flow
+
+- Prefer `if` / `return` to ternaries when the surrounding function allows it without making the code less clear.
 
 ## Declarations at the top of a hook or composable
 

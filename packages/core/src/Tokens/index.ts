@@ -153,6 +153,15 @@ export type {
   ColorPickerSizeItem,
 } from "@/Tokens/ColorPicker";
 export {
+  orientationProps as controlGroupOrientationProps,
+  variantProps as controlGroupVariantProps,
+} from "@/Tokens/ControlGroup";
+export type {
+  ControlGroupOrientation,
+  ControlGroupVariant,
+  ControlGroupVariantItem,
+} from "@/Tokens/ControlGroup";
+export {
   colorProps as dividerColorProps,
   orientationProps as dividerOrientationProps,
 } from "@/Tokens/Divider";

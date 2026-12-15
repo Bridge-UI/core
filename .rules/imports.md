@@ -24,6 +24,12 @@ import { useAvatar } from "@/Components/Avatar/hooks/useAvatar";
 - `@bridge-ui/core/Tokens` is the single tokens entry, with aliased props (`avatarColorProps`). Hooks may alias them back to the short name (`avatarColorProps as colorProps`).
 - `declare module` targets the subpath that declares the interface: `@bridge-ui/core/Config` for `*ConfigOverrides`, `@bridge-ui/core/Adapters` for `IconSourceValueOverrides` and `SemanticIconNameOverrides`.
 
+## Type checks
+
+- Prefer `es-toolkit` predicates such as `isString`, `isNumber` and `isFunction` over runtime `typeof` checks. Choose the entry point whose behavior matches the intended check: for example, `es-toolkit/compat` accepts boxed strings and numbers, while `es-toolkit` checks primitives.
+- Prefer `isNil` and `isUndefined` when checking for nullish or undefined values. Preserve the distinction between `null` and `undefined`.
+- TypeScript's type-level `typeof` is unaffected. Use runtime `typeof` when a helper cannot preserve the required behavior.
+
 ## `index.ts` of a component
 
 Header `// ** Exports`, then in this order: `use{Component}`, `default as {Component}`, `export type { … }` from `{component}.types.ts`, and the helper types of the hook when there are any (`ModalOptions`). Never re-export util constants from a component (`DEFAULT_SELECT_ASYNC_*` stays in core).
