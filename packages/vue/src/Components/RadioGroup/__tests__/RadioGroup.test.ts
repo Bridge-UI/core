@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { h } from "vue";
 
 // ** Local Imports
+import { mergeControlGroupOptionProps } from "@/Components/ControlGroup/controlGroup.utils";
 import { Radio } from "@/Components/Radio";
 import { RadioGroup } from "@/Components/RadioGroup";
 
@@ -25,4 +26,17 @@ test("it should share the group name and update selection from child radios", as
   expect(radios[0]?.attributes("name")).toBe("billing");
   expect(radios[1]?.attributes("name")).toBe("billing");
   expect(wrapper.emitted("update:modelValue")).toEqual([["monthly"]]);
+});
+
+test("it should merge option props and deduplicate matching descriptions", () => {
+  const result = mergeControlGroupOptionProps(
+    { input: { title: "group", "aria-describedby": "shared group" } },
+    { input: { title: "child", "aria-describedby": "shared child" } },
+    "group-description",
+  );
+
+  expect(result.input.title).toBe("child");
+  expect(result.input["aria-describedby"]).toBe(
+    "group-description shared group child",
+  );
 });

@@ -9,7 +9,7 @@ import { cn } from "@bridge-ui/core/Utils";
 // ** Local Imports
 import {
   getControlGroupOptionClass,
-  mergeControlGroupDescriptionIds,
+  mergeControlGroupOptionProps,
 } from "@/Components/ControlGroup/controlGroup.utils";
 import { RADIO_GROUP_INJECTION_KEY } from "@/Components/ControlGroup/controlGroupInjectionKey";
 import {
@@ -61,19 +61,11 @@ function getRadioProps() {
   }
 
   const groupCustomProps = group.customProps.value?.option;
-  const customProps = {
-    ...groupCustomProps,
-    ...props.customProps,
-    input: {
-      ...groupCustomProps?.input,
-      ...props.customProps?.input,
-      "aria-describedby": mergeControlGroupDescriptionIds(
-        group.ariaDescribedBy.value,
-        groupCustomProps?.input?.["aria-describedby"],
-        props.customProps?.input?.["aria-describedby"],
-      ),
-    },
-  };
+  const customProps = mergeControlGroupOptionProps(
+    groupCustomProps,
+    props.customProps,
+    group.ariaDescribedBy.value,
+  );
 
   return {
     ...radioProps,

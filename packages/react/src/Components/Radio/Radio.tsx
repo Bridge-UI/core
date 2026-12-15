@@ -10,7 +10,7 @@ import { cn } from "@bridge-ui/core/Utils";
 import { RadioGroupContext } from "@/Components/ControlGroup/controlGroup.context";
 import {
   getControlGroupOptionClass,
-  mergeControlGroupDescriptionIds,
+  mergeControlGroupOptionProps,
 } from "@/Components/ControlGroup/controlGroup.utils";
 import { FormControl } from "@/Components/FormControl";
 import { useRadio } from "@/Components/Radio/hooks/useRadio";
@@ -26,19 +26,11 @@ function Radio(props: RadioProps) {
 
   const customProps = derived(() => {
     if (group) {
-      return {
-        ...groupCustomProps,
-        ...props.customProps,
-        input: {
-          ...groupCustomProps?.input,
-          ...props.customProps?.input,
-          "aria-describedby": mergeControlGroupDescriptionIds(
-            group.ariaDescribedBy,
-            groupCustomProps?.input?.["aria-describedby"],
-            props.customProps?.input?.["aria-describedby"],
-          ),
-        },
-      };
+      return mergeControlGroupOptionProps(
+        groupCustomProps,
+        props.customProps,
+        group.ariaDescribedBy,
+      );
     }
 
     return props.customProps;
@@ -62,17 +54,17 @@ function Radio(props: RadioProps) {
           props.className,
         ),
         checked:
-          !isUndefined(props.value) &&
           !isNull(group.value) &&
+          !isUndefined(props.value) &&
           selectValuesEqual(group.value, props.value),
         onChange: (event) => {
           props.onChange?.(event);
 
           if (
-            !isUndefined(props.value) &&
-            !group.readonly &&
+            !props.disabled &&
             !group.disabled &&
-            !props.disabled
+            !group.readonly &&
+            !isUndefined(props.value)
           ) {
             group.onSelect(props.value);
           }

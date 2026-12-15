@@ -7,6 +7,7 @@ afterEach(() => {
 });
 
 // ** Local Imports
+import { mergeControlGroupOptionProps } from "@/Components/ControlGroup/controlGroup.utils";
 import { Radio } from "@/Components/Radio";
 import { RadioGroup } from "@/Components/RadioGroup";
 
@@ -58,4 +59,15 @@ test("it should apply required and disabled states to native radio inputs", () =
   expect((screen.getAllByRole("radio")[1] as HTMLInputElement).disabled).toBe(
     true,
   );
+});
+
+test("it should merge option props and deduplicate matching descriptions", () => {
+  const result = mergeControlGroupOptionProps(
+    { input: { title: "group", "aria-describedby": "shared" } },
+    { input: { title: "child", "aria-describedby": "shared" } },
+    "group-description",
+  );
+
+  expect(result.input.title).toBe("child");
+  expect(result.input["aria-describedby"]).toBe("group-description shared");
 });
