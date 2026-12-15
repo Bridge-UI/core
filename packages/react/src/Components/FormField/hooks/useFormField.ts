@@ -482,7 +482,7 @@ export function useFormField(
         "max-h-none": isTextareaControl,
         "text-dark-900 dark:text-dark-100 placeholder:text-dark-400": true,
         "outline-none ring-0 focus:outline-none focus:ring-0": true,
-        "autofill:[transition:background-color_9999s,color_9999s]": true,
+        "autofill:[transition:background-color_0s_2147483647s,color_0s_2147483647s]": true,
         "disabled:cursor-not-allowed": true,
         [sizeClasses?.input ?? ""]: !isTextareaControl,
         [sizeClasses?.textarea ?? ""]: isTextareaControl,
@@ -523,7 +523,6 @@ export function useFormField(
         required: mergedClasses.required,
         root: cn({
           [variantClasses?.label ?? ""]: isNotched,
-          [variantClasses?.labelAutofill ?? ""]: isNotched && !invalidated,
           [variantClasses?.labelDisabled ?? ""]:
             isNotched && isDisabled && !invalidated,
           [mergedClasses.label ?? ""]: true,
@@ -552,7 +551,6 @@ export function useFormField(
       classes: {
         root: cn({
           [variantClasses?.corner ?? ""]: isNotched,
-          [variantClasses?.cornerAutofill ?? ""]: isNotched && !invalidated,
           [variantClasses?.cornerDisabled ?? ""]:
             isNotched && isDisabled && !invalidated,
           [mergedClasses.corner ?? ""]: true,
@@ -638,7 +636,6 @@ export function useFormField(
         [sizeClasses?.containerTextarea ?? ""]:
           isTextareaControl && !isTextareaLikeInput,
         [variantClasses?.container ?? ""]: true,
-        [variantClasses?.containerAutofill ?? ""]: !invalidated,
         [variantClasses?.containerDisabled ?? ""]: isDisabled && !invalidated,
         [roundedClasses ?? ""]: !isUnderlined,
         [containerSpacing ?? ""]: true,

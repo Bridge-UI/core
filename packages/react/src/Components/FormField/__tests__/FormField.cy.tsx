@@ -13,12 +13,14 @@ function FieldHarness({
   id,
   error,
   label,
+  corner,
   variant,
   disabled,
   readonly,
   description,
   errorMessage,
 }: {
+  corner?: string;
   description?: string;
   disabled?: boolean;
   error?: boolean;
@@ -33,6 +35,7 @@ function FieldHarness({
       id,
       error,
       label,
+      corner,
       variant,
       disabled,
       readonly,
@@ -54,6 +57,127 @@ test("it should render with default props", () => {
 
   cy.get("input").should("exist");
   cy.get(".w-full").should("exist");
+});
+
+function expectAutofillToPreserveAppearance() {
+  cy.get("input").then(($input) => {
+    const input = $input[0]!;
+    const marker = crypto.randomUUID();
+    input.setAttribute("data-autofill-test", marker);
+    const container = input.closest("[data-bridge-variant]")!;
+    const labels = [...container.querySelectorAll("label")];
+    const canvas = input.ownerDocument.createElement("canvas");
+    const context = canvas.getContext("2d")!;
+    const color = (value: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const styles = (element: Element) => {
+      const style = getComputedStyle(element);
+      return [
+        color(style.backgroundColor),
+        style.backgroundImage,
+        color(style.borderColor),
+        element === input ? "" : style.boxShadow,
+        color(style.color),
+        color(style.webkitTextFillColor),
+      ];
+    };
+    const elements = [input, container, ...labels];
+    const before = elements.map(styles);
+
+    return Cypress.automation("remote:debugger:protocol", {
+      command: "DOM.enable",
+    })
+      .then(() =>
+        Cypress.automation("remote:debugger:protocol", {
+          command: "CSS.enable",
+        }),
+      )
+      .then(() =>
+        Cypress.automation("remote:debugger:protocol", {
+          command: "DOM.getDocument",
+          params: { depth: -1, pierce: true },
+        }),
+      )
+      .then(() =>
+        Cypress.automation("remote:debugger:protocol", {
+          command: "DOM.performSearch",
+          params: { query: `[data-autofill-test="${marker}"]` },
+        }),
+      )
+      .then(({ searchId, resultCount }) => {
+        expect(resultCount).to.equal(1);
+        return Cypress.automation("remote:debugger:protocol", {
+          command: "DOM.getSearchResults",
+          params: { searchId, toIndex: 1, fromIndex: 0 },
+        });
+      })
+      .then(({ nodeIds }) =>
+        Cypress.automation("remote:debugger:protocol", {
+          command: "CSS.forcePseudoState",
+          params: { nodeId: nodeIds[0], forcedPseudoClasses: ["autofill"] },
+        }).then(() => nodeIds[0]),
+      )
+      .then((nodeId) => {
+        return new Promise<void>((resolve) => {
+          setTimeout(resolve, 50);
+        }).then(() => {
+          const animations = input.getAnimations();
+          animations.forEach((animation) => {
+            animation.pause();
+            animation.currentTime = 3_600_000;
+          });
+          const autofilled = input.matches(":autofill");
+          const after = elements.map(styles);
+
+          return Cypress.automation("remote:debugger:protocol", {
+            command: "CSS.forcePseudoState",
+            params: { nodeId, forcedPseudoClasses: [] },
+          }).then(() => {
+            input.removeAttribute("data-autofill-test");
+            expect(autofilled).to.equal(true);
+            expect(after).to.deep.equal(before);
+          });
+        });
+      });
+  });
+}
+
+test("it should keep the same appearance when the browser autofills the field", function () {
+  if (!Cypress.isBrowser({ family: "chromium" })) {
+    this.skip();
+  }
+
+  const variants = ["filled", "notched"] as const;
+
+  for (const scheme of ["light", "dark"]) {
+    cy.then(() =>
+      Cypress.automation("remote:debugger:protocol", {
+        command: "Emulation.setEmulatedMedia",
+        params: { features: [{ value: scheme, name: "prefers-color-scheme" }] },
+      }),
+    );
+
+    for (const variant of variants) {
+      cy.mount(
+        <FieldHarness label="Email" corner="Optional" variant={variant} />,
+      );
+      expectAutofillToPreserveAppearance();
+    }
+
+    cy.mount(<FieldHarness error label="Email" variant="notched" />);
+    expectAutofillToPreserveAppearance();
+  }
+
+  cy.then(() =>
+    Cypress.automation("remote:debugger:protocol", {
+      params: { features: [] },
+      command: "Emulation.setEmulatedMedia",
+    }),
+  );
 });
 
 test("it should render a label when label prop is provided", () => {

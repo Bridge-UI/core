@@ -4,6 +4,8 @@
 
 Form field chrome (label, adornments, error) used by TextField, Select, and other inputs.
 
+Browser autofill keeps the field's normal appearance by default.
+
 ## Import
 
 ```ts
