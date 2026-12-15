@@ -245,6 +245,15 @@ export type {
   CheckboxSizeOverrides,
   CheckboxSlots,
 } from "@/Components/Checkbox";
+export { CheckboxGroup, useCheckboxGroup } from "@/Components/CheckboxGroup";
+export type {
+  CheckboxGroupClasses,
+  CheckboxGroupCustomProps,
+  CheckboxGroupEmits,
+  CheckboxGroupOwnProps,
+  CheckboxGroupProps,
+  CheckboxGroupSlots,
+} from "@/Components/CheckboxGroup";
 export { Chip, useChip } from "@/Components/Chip";
 export type {
   ChipClasses,
@@ -629,6 +638,15 @@ export type {
   RadioSizeOverrides,
   RadioSlots,
 } from "@/Components/Radio";
+export { RadioGroup, useRadioGroup } from "@/Components/RadioGroup";
+export type {
+  RadioGroupClasses,
+  RadioGroupCustomProps,
+  RadioGroupEmits,
+  RadioGroupOwnProps,
+  RadioGroupProps,
+  RadioGroupSlots,
+} from "@/Components/RadioGroup";
 export { Rating, useRating } from "@/Components/Rating";
 export type {
   RatingClasses,
@@ -817,6 +835,15 @@ export type {
   SwitchSizeOverrides,
   SwitchSlots,
 } from "@/Components/Switch";
+export { SwitchGroup, useSwitchGroup } from "@/Components/SwitchGroup";
+export type {
+  SwitchGroupClasses,
+  SwitchGroupCustomProps,
+  SwitchGroupEmits,
+  SwitchGroupOwnProps,
+  SwitchGroupProps,
+  SwitchGroupSlots,
+} from "@/Components/SwitchGroup";
 export { Tab, useTab } from "@/Components/Tab";
 export type {
   TabClasses,
