@@ -11,6 +11,7 @@ import { getControlGroupName } from "@/Components/ControlGroup/controlGroup.util
 import { ControlGroupFrame } from "@/Components/ControlGroup/ControlGroupFrame";
 import { useRadioGroup } from "@/Components/RadioGroup/hooks/useRadioGroup";
 import type { RadioGroupProps } from "@/Components/RadioGroup/radioGroup.types";
+import { derived } from "@/Utils";
 
 function RadioGroup(props: RadioGroupProps) {
   const groupId = useId();
@@ -44,9 +45,18 @@ function RadioGroup(props: RadioGroupProps) {
     onChange,
     defaultValue,
   });
-  const inputName = getControlGroupName(name, groupId);
-  const showDescription = Boolean(description || slots?.description) && !error;
-  const showError = Boolean(error && (errorMessage || slots?.errorMessage));
+  const inputName = derived(() => {
+    return getControlGroupName(name, groupId);
+  });
+
+  const showDescription = derived(() => {
+    return Boolean(description || slots?.description) && !error;
+  });
+
+  const showError = derived(() => {
+    return Boolean(error && (errorMessage || slots?.errorMessage));
+  });
+
   const contextValue = useMemo(() => {
     return {
       size,
@@ -73,21 +83,21 @@ function RadioGroup(props: RadioGroupProps) {
         .join(" "),
     };
   }, [
-    classes,
+    size,
     color,
-    customProps,
-    disabled,
     error,
+    classes,
     groupId,
-    inputName,
+    variant,
+    disabled,
     readonly,
     required,
     setValue,
-    showDescription,
+    inputName,
     showError,
-    size,
+    customProps,
     currentValue,
-    variant,
+    showDescription,
   ]);
 
   return (
