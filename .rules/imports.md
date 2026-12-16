@@ -32,4 +32,4 @@ import { useAvatar } from "@/Components/Avatar/hooks/useAvatar";
 
 ## `index.ts` of a component
 
-Header `// ** Exports`, then in this order: `use{Component}`, `default as {Component}`, `export type { … }` from `{component}.types.ts`, and the helper types of the hook when there are any (`ModalOptions`). Never re-export util constants from a component (`DEFAULT_SELECT_ASYNC_*` stays in core).
+Header `// ** Exports`, then `use{Component}`, `default as {Component}`, `export type { … }` from `{component}.types.ts`, and the helper types of the hook when there are any (`ModalOptions`). Prettier sorts the exports by path, so the order depends on the component name: don't reorder them by hand. Never re-export util constants from a component (`DEFAULT_SELECT_ASYNC_*` stays in core).

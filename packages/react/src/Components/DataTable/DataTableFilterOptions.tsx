@@ -3,6 +3,7 @@ import type { DataTableFilterOption } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
+import { ControlGroupReset } from "@/Components/FormControl/ControlGroupReset";
 import { Radio } from "@/Components/Radio";
 import { derived } from "@/Utils";
 
@@ -66,25 +67,29 @@ export function DataTableFilterOptions({
             }}
             className="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
           >
-            {multiple ? (
-              <Checkbox
-                size={size}
-                hideErrorMessage
-                checked={selected}
-                endLabel={option.label}
-                classes={{ root: "pointer-events-none" }}
-              />
-            ) : (
-              <Radio
-                size={size}
-                name={name}
-                hideErrorMessage
-                checked={selected}
-                value={option.value}
-                endLabel={option.label}
-                classes={{ root: "pointer-events-none" }}
-              />
-            )}
+            <ControlGroupReset>
+              {multiple ? (
+                <Checkbox
+                  size={size}
+                  hideErrorMessage
+                  variant="default"
+                  checked={selected}
+                  endLabel={option.label}
+                  classes={{ root: "pointer-events-none" }}
+                />
+              ) : (
+                <Radio
+                  size={size}
+                  name={name}
+                  hideErrorMessage
+                  variant="default"
+                  checked={selected}
+                  value={option.value}
+                  endLabel={option.label}
+                  classes={{ root: "pointer-events-none" }}
+                />
+              )}
+            </ControlGroupReset>
           </div>
         );
       })}

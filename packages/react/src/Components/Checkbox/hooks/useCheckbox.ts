@@ -1,7 +1,7 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
+import { get, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 
 // ** Core Imports
 import { resolveIconSource } from "@bridge-ui/core/Adapters";
@@ -28,6 +28,9 @@ import type {
   CheckboxOwnProps,
   CheckboxProps,
 } from "@/Components/Checkbox/checkbox.types";
+import { CheckboxGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlChecked } from "@/Components/FormControl/hooks/useControlChecked";
+import { useControlGroupToggle } from "@/Components/FormControl/hooks/useControlGroupToggle";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import {
   derived,
@@ -59,13 +62,15 @@ export function useCheckbox(
   props: CheckboxProps,
   libDefaults: CheckboxLibDefaults,
 ) {
+  const group = useContext(CheckboxGroupContext);
   const iconAdapter = useIconAdapter();
+  const groupedProps = useControlGroupToggle(group, props);
 
   const { componentProps } = splitComponentProps<
     CheckboxProps,
     typeof checkboxBridgeKeys
   >({
-    props,
+    props: groupedProps,
     bridgeKeys: checkboxBridgeKeys,
   });
 
@@ -79,15 +84,29 @@ export function useCheckbox(
     componentName: "Checkbox",
   });
 
+  const { checked, fieldRef, isControlled, setUncontrolledChecked } =
+    useControlChecked(componentProps);
+
+  const colorTokens = useMemo(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeCheckbox?.tokens?.color,
+    );
+  }, [bridgeCheckbox?.tokens?.color]);
+
   const formControl = useFormControl(
-    omit(props, ["variant"]),
+    omit(groupedProps, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
       size: libDefaults.size ?? "sm",
     },
     {
+      checked,
+      colorTokens,
+      color: merged.color,
       variant: merged.variant,
+      groupError: group?.error,
       componentName: "Checkbox",
     },
   );
@@ -113,34 +132,13 @@ export function useCheckbox(
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(() => {
-    return Boolean(componentProps.defaultChecked);
-  });
-
-  const isControlled = derived(() => {
-    return !isNil(componentProps.checked);
-  });
-
-  const checked = derived(() => {
-    if (isControlled) {
-      return Boolean(merged.checked);
-    }
-
-    return uncontrolledChecked;
-  });
-
   const colorClasses = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeCheckbox?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens,
       color: merged.color,
       invalid: formControl.invalidated,
     });
-  }, [formControl.invalidated, merged.color, bridgeCheckbox?.tokens?.color]);
+  }, [colorTokens, merged.color, formControl.invalidated]);
 
   const sizeClasses = useMemo(() => {
     const classes = mergeBridgeUILayeredClasses(
@@ -167,8 +165,17 @@ export function useCheckbox(
   }, [checked, merged.indeterminate]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    // The browser clears it on click, even when the change is rejected.
+    event.target.indeterminate = Boolean(merged.indeterminate);
+
     // Native `readonly` does not stop the toggle; React puts `checked` back.
     if (formControl.isReadonly) {
+      return;
+    }
+
+    // React reports the change even when the click is cancelled, but the browser
+    // undoes it.
+    if (event.nativeEvent.defaultPrevented) {
       return;
     }
 
@@ -188,6 +195,7 @@ export function useCheckbox(
         ref: inputRef,
         type: "checkbox",
         onChange: handleChange,
+        "aria-readonly": formControl.isReadonly || undefined,
         "aria-describedby": joinIdRefs(
           formControl.controlBind["aria-describedby"],
           customProps?.input?.["aria-describedby"],
@@ -234,7 +242,7 @@ export function useCheckbox(
 
   const fieldBind = derived(() => {
     return mergePartBind(
-      {},
+      { ref: fieldRef },
       {},
       cn({
         "relative inline-flex shrink-0 items-center": true,
@@ -252,7 +260,6 @@ export function useCheckbox(
     inputBind,
     formControl,
     controlBind,
-    isCard: formControl.isCard,
     CheckIcon: resolveIconSource<IconElement>("check", iconAdapter)!,
   };
 }

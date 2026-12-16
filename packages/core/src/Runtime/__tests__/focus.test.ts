@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 // ** Local Imports
 import {
+  activateControlCard,
   createFocusable,
   createFocusTrap,
   getFocusableElements,
@@ -183,4 +184,107 @@ test("it should navigate focusable elements with Focusable", () => {
 
   focusable.focusLast();
   expect(document.activeElement?.id).toBe("third");
+});
+
+function renderCard(inputAttributes = "") {
+  document.body.innerHTML = `
+    <div id="card">
+      <p id="text">Text</p>
+      <button type="button" id="action">Action</button>
+      <input id="control" type="checkbox" ${inputAttributes} />
+    </div>
+    <p id="outside">Outside</p>
+  `;
+
+  return {
+    card: document.getElementById("card") as HTMLElement,
+    input: document.getElementById("control") as HTMLInputElement,
+  };
+}
+
+test("it should activate the card input from a non-interactive surface", () => {
+  const { card, input } = renderCard();
+
+  activateControlCard(card, document.getElementById("text"), "control");
+
+  expect(input.checked).toBe(true);
+  expect(document.activeElement).toBe(input);
+});
+
+test("it should not activate the card input from an interactive element", () => {
+  const { card, input } = renderCard();
+
+  activateControlCard(card, document.getElementById("action"), "control");
+
+  expect(input.checked).toBe(false);
+});
+
+test.each([
+  "<summary>More</summary>",
+  '<span tabindex="0">More</span>',
+  '<span role="switch">More</span>',
+])("it should not activate the card input from %s", (html) => {
+  const { card, input } = renderCard();
+
+  document.getElementById("text")!.innerHTML = html;
+
+  activateControlCard(
+    card,
+    document.getElementById("text")!.firstElementChild,
+    "control",
+  );
+
+  expect(input.checked).toBe(false);
+});
+
+test("it should activate the card input when the card itself is focusable", () => {
+  const { card, input } = renderCard();
+
+  card.tabIndex = 0;
+  activateControlCard(card, document.getElementById("text"), "control");
+
+  expect(input.checked).toBe(true);
+});
+
+test("it should not activate the card input from a target outside the card", () => {
+  const { card, input } = renderCard();
+
+  activateControlCard(card, document.getElementById("outside"), "control");
+
+  expect(input.checked).toBe(false);
+});
+
+test("it should not activate a disabled card input", () => {
+  const { card, input } = renderCard("disabled");
+
+  activateControlCard(card, document.getElementById("text"), "control");
+
+  expect(input.checked).toBe(false);
+});
+
+test("it should not activate the card input from a nested card", () => {
+  const { card, input } = renderCard();
+  const text = document.getElementById("text")!;
+
+  text.innerHTML = "<div data-bridge-control-card><span>Nested</span></div>";
+  card.setAttribute("data-bridge-control-card", "true");
+
+  activateControlCard(card, text.querySelector("span"), "control");
+  expect(input.checked).toBe(false);
+
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(true);
+});
+
+test("it should not activate the card input while its text is selected", () => {
+  const { card, input } = renderCard();
+  const text = document.getElementById("text")!;
+
+  document.getSelection()!.selectAllChildren(text);
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(false);
+
+  document.getSelection()!.removeAllRanges();
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(true);
 });

@@ -157,3 +157,14 @@ test("it should not reserve error message space when hideErrorMessage is true", 
 
   expect(result.current.reservesErrorMessageSpace).toBe(false);
 });
+
+test("it should let classes.root override the card classes", () => {
+  const { result } = renderHook(() =>
+    useFormControl({ classes: { root: "p-6" } }, libDefaults, {
+      variant: "card",
+    }),
+  );
+
+  expect(result.current.rootBind.className).toContain("p-6");
+  expect(result.current.rootBind.className).not.toContain("p-3");
+});

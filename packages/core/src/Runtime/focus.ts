@@ -41,21 +41,77 @@ export type FocusTrap = {
 };
 
 /**
+ * Content of a card that handles its own clicks, nested cards included.
+ */
+const CARD_INTERACTIVE_SELECTOR = [
+  "a",
+  "label",
+  "input",
+  "button",
+  "select",
+  "iframe",
+  "summary",
+  "textarea",
+  "audio[controls]",
+  "video[controls]",
+  "[data-bridge-control-card]",
+  '[tabindex]:not([tabindex^="-"])',
+  '[contenteditable]:not([contenteditable="false"])',
+  ...[
+    "tab",
+    "link",
+    "radio",
+    "button",
+    "option",
+    "slider",
+    "switch",
+    "textbox",
+    "checkbox",
+    "combobox",
+    "menuitem",
+    "treeitem",
+    "searchbox",
+    "spinbutton",
+    "menuitemradio",
+    "menuitemcheckbox",
+  ].map((role) => `[role="${role}"]`),
+].join(", ");
+
+/**
+ * Whether text is selected in `target`, as when a drag over it ends in a click.
+ * A click on text that is already selected only clears the selection.
+ */
+function isSelectingText(target: Element) {
+  const selection = target.ownerDocument.getSelection();
+
+  if (!selection || selection.isCollapsed) {
+    return false;
+  }
+
+  return selection.getRangeAt(0).intersectsNode(target);
+}
+
+/**
  * Activates a card's native input when its non-interactive surface is clicked.
+ * Selecting the text of the card does not activate it.
  */
 export function activateControlCard(
   root: HTMLElement,
   target: null | EventTarget,
   controlId: string,
 ) {
-  if (!(target instanceof Element)) {
+  // React events bubble through portals, so the target may be outside the card.
+  if (!(target instanceof Element) || !root.contains(target)) {
     return;
   }
 
-  const interactive = target.closest(
-    'a, button, input, label, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"]',
-  );
-  if (interactive && root.contains(interactive)) {
+  const interactive = target.closest(CARD_INTERACTIVE_SELECTOR);
+
+  if (interactive && interactive !== root && root.contains(interactive)) {
+    return;
+  }
+
+  if (isSelectingText(target)) {
     return;
   }
 

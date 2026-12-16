@@ -112,7 +112,7 @@ test("it should keep the input transparent while the browser autofills it", () =
   const { result } = renderUseFormField();
 
   expect(result.current.inputBind.className).toContain(
-    "autofill:[transition:background-color_0s_2147483647s,color_0s_2147483647s]",
+    "autofill:[transition:background-color_0s_2147483647s]",
   );
 });
 

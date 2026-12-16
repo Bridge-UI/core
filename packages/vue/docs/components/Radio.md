@@ -74,7 +74,7 @@ import { Radio } from "@bridge-ui/vue/Components/Radio";
 | `size`        | `RadioSize`           | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
 | `variant`     | `"default" \| "card"` | "default" | Visual style; overrides the group variant when specified.                                  |
 | `slots`       | `RadioSlots`          | —         | Chrome slots and the control slot.                                                         |
-| `value`       | `string \| number`    | —         | The value of this radio option.                                                            |
+| `value`       | `string \| number`    | —         | The value of this radio option. Without it, the radio uses `"on"`, as the browser does.    |
 
 ### v-model
 
@@ -87,7 +87,9 @@ import { Radio } from "@bridge-ui/vue/Components/Radio";
 
 See [FormControl](./FormControl.md).
 
-`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Set it explicitly to override this behavior.
+`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Set it explicitly to override this behavior. The description stays visible while the error message is hidden.
+
+The `card` variant follows `color`, and the `error` palette when invalid. The root has `data-checked` while the control is checked. For a custom color, set the `card` classes in its token, such as `data-checked:border-brand-500`; without them, the card uses the ones of `primary`.
 
 ## Related components
 

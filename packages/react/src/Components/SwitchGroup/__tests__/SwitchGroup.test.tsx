@@ -9,6 +9,7 @@ afterEach(() => {
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
 import { SwitchGroup } from "@/Components/SwitchGroup";
+import { BridgeUIProvider } from "@/Provider";
 
 test("it should render setting switches and their descriptions", () => {
   render(
@@ -133,7 +134,7 @@ test("it should unregister an option when its value changes", () => {
   );
   fireEvent.click(screen.getByRole("switch", { name: "Second" }));
 
-  expect(onChange).toHaveBeenCalledWith(["second", "third"]);
+  expect(onChange).toHaveBeenCalledWith(["second", "third", "first"]);
 });
 
 test("it should preserve the current value when readonly", () => {
@@ -148,4 +149,75 @@ test("it should preserve the current value when readonly", () => {
   fireEvent.click(screen.getByRole("switch", { name: /Orders/ }));
 
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("it should keep selected values without a rendered option", () => {
+  const onChange = vi.fn();
+
+  render(
+    <SwitchGroup onChange={onChange} value={["email", "sms"]}>
+      <Switch value="email" endLabel="Email" />
+      <Switch value="push" endLabel="Push" />
+    </SwitchGroup>,
+  );
+  fireEvent.click(screen.getByLabelText("Push"));
+
+  expect(onChange).toHaveBeenCalledWith(["email", "push", "sms"]);
+});
+
+test("it should emit values in the rendered order when an option mounts later", () => {
+  const onChange = vi.fn();
+
+  function Example({ showSms }: { showSms: boolean }) {
+    return (
+      <SwitchGroup onChange={onChange} value={["email", "push"]}>
+        <Switch value="email" endLabel="Email" />
+        {showSms && <Switch value="sms" endLabel="SMS" />}
+        <Switch value="push" endLabel="Push" />
+      </SwitchGroup>
+    );
+  }
+
+  const { rerender } = render(<Example showSms={false} />);
+  rerender(<Example showSms />);
+  fireEvent.click(screen.getByLabelText("SMS"));
+
+  expect(onChange).toHaveBeenCalledWith(["email", "sms", "push"]);
+});
+
+test("it should keep option descriptions when the group is invalid", () => {
+  render(
+    <SwitchGroup error>
+      <Switch value="email" endLabel="Email" description="Daily summary" />
+    </SwitchGroup>,
+  );
+  const input = screen.getByLabelText("Email");
+
+  expect(screen.getByText("Daily summary")).toBeTruthy();
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(input.getAttribute("aria-describedby")).toBe(
+    `${input.id}-description`,
+  );
+});
+
+test("it should use the size configured for the switch inside a group", () => {
+  function Example({ grouped }: { grouped: boolean }) {
+    const option = <Switch value="email" endLabel="Email" />;
+
+    return (
+      <BridgeUIProvider
+        components={{ Switch: { defaultProps: { size: "lg" } } }}
+      >
+        {grouped ? <SwitchGroup>{option}</SwitchGroup> : option}
+      </BridgeUIProvider>
+    );
+  }
+
+  const { rerender } = render(<Example grouped={false} />);
+  const expected = screen.getByLabelText("Email").nextElementSibling?.className;
+  rerender(<Example grouped />);
+
+  expect(screen.getByLabelText("Email").nextElementSibling?.className).toBe(
+    expected,
+  );
 });

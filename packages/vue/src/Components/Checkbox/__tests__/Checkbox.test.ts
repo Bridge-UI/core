@@ -1,6 +1,7 @@
 // ** External Imports
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { expect, test, vi } from "vitest";
+import { h } from "vue";
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
@@ -290,3 +291,96 @@ test("it should not render FormControl props as attributes on the checkbox input
   expect(control.attributes("description")).toBeUndefined();
   expect(control.attributes("hideerrormessage")).toBeUndefined();
 });
+
+test("it should let classes.root override the card classes", () => {
+  const wrapper = mount(Checkbox, {
+    props: { variant: "card", classes: { root: "p-6" } },
+  });
+
+  expect(wrapper.classes()).toContain("p-6");
+  expect(wrapper.classes()).not.toContain("p-3");
+});
+
+test("it should restore the native state when the parent rejects the change", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { modelValue: false, "onUpdate:modelValue": () => {} },
+  });
+
+  await wrapper.find("input").setValue(true);
+
+  expect(wrapper.find("input").element.checked).toBe(false);
+});
+
+test("it should follow the color and the invalid state in the card", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { variant: "card", color: "success" },
+  });
+  const card = wrapper.find(".group\\/form-control");
+
+  expect(card.attributes("class")).not.toContain("primary");
+  expect(card.classes()).toContain("data-checked:border-success-500");
+
+  await wrapper.setProps({ error: true });
+  expect(card.classes()).toContain("data-checked:border-error-500");
+});
+
+test("it should stay indeterminate when the parent rejects the change", async () => {
+  const wrapper = mount(Checkbox, {
+    attachTo: document.body,
+    props: {
+      modelValue: false,
+      indeterminate: true,
+      "onUpdate:modelValue": () => {},
+    },
+  });
+  const input = wrapper.find("input").element;
+
+  input.click();
+  await flushPromises();
+
+  expect(input.checked).toBe(false);
+  expect(input.indeterminate).toBe(true);
+  wrapper.unmount();
+});
+
+test("it should mark the card only while its own control is checked", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { variant: "card" },
+    slots: { description: () => h("select", [h("option", "Monthly")]) },
+  });
+  const card = wrapper.find(".group\\/form-control");
+
+  expect(card.attributes("data-checked")).toBeUndefined();
+
+  await wrapper.find("input").setValue(true);
+  expect(card.attributes("data-checked")).toBeDefined();
+});
+
+test("it should not show a pointer on a readonly card", async () => {
+  const wrapper = mount(Checkbox, { props: { variant: "card" } });
+
+  expect(wrapper.classes()).toContain("cursor-pointer");
+
+  await wrapper.setProps({ readonly: true });
+  expect(wrapper.classes()).not.toContain("cursor-pointer");
+});
+
+test.each(["card", "default"] as const)(
+  "it should call every root click listener in the %s variant",
+  async (variant) => {
+    const first = vi.fn();
+    const second = vi.fn();
+
+    const wrapper = mount(Checkbox, {
+      props: {
+        variant,
+        customProps: { root: { onClick: [first, second] as never } },
+      },
+    });
+
+    await wrapper.trigger("click");
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  },
+);

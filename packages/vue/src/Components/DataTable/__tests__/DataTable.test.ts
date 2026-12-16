@@ -1,15 +1,17 @@
 // ** External Imports
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
-import { createSSRApp } from "vue";
+import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 // ** Core Imports
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
+import { CheckboxGroup } from "@/Components/CheckboxGroup";
 import { DataTable } from "@/Components/DataTable";
 import type { DataTableColumn } from "@/Components/DataTable/dataTable.types";
+import { RadioGroup } from "@/Components/RadioGroup";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -1483,4 +1485,33 @@ test("it should size the footer text with the chrome controls", () => {
 
   expect(status(sm)?.classes()).toContain("text-xs");
   expect(status(lg)?.classes()).toContain("text-sm");
+});
+
+test("it should keep its selection controls out of a surrounding group", async () => {
+  const props = {
+    rows,
+    columns,
+    selection: [],
+    getRowId: (row: User) => row.id,
+  };
+
+  const radioGroup = mount(RadioGroup, {
+    props: { modelValue: "a" },
+    slots: {
+      default: () => h(DataTable, { ...props, selectionMode: "single" }),
+    },
+  });
+
+  await radioGroup.find('input[type="radio"]').setValue();
+
+  expect(radioGroup.emitted("update:modelValue")).toBeUndefined();
+
+  const checkboxGroup = mount(CheckboxGroup, {
+    props: { error: true, readonly: true },
+    slots: { default: () => h(DataTable, props) },
+  });
+  const selectAll = checkboxGroup.find('input[type="checkbox"]');
+
+  expect(selectAll.attributes("readonly")).toBeUndefined();
+  expect(selectAll.attributes("aria-invalid")).toBeUndefined();
 });

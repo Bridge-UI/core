@@ -1,9 +1,14 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
+import { get, isNull, isUndefined, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useMemo, useState } from "react";
+import { useContext, useEffect, useMemo } from "react";
 
 // ** Core Imports
+import {
+  inheritControlGroupProps,
+  selectValuesEqual,
+} from "@bridge-ui/core/Domain";
+import { observeRadioDeselect } from "@bridge-ui/core/Runtime";
 import {
   radioColorProps as colorProps,
   radioRoundedProps as roundedProps,
@@ -20,6 +25,8 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { RadioGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlChecked } from "@/Components/FormControl/hooks/useControlChecked";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import type {
   RadioClasses,
@@ -53,11 +60,39 @@ type RadioLibDefaults = LibDefaultsShape<
 type RadioMerged = MergeLibDefaults<RadioOwnProps, RadioLibDefaults>;
 
 export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
+  const group = useContext(RadioGroupContext);
+
+  const groupedProps = derived((): RadioProps => {
+    if (isNull(group)) {
+      return props;
+    }
+
+    const { value } = props;
+    const inheritedProps = inheritControlGroupProps(props, group);
+
+    if (isUndefined(value)) {
+      return inheritedProps;
+    }
+
+    return {
+      ...inheritedProps,
+      name: group.name,
+      checked: !isNull(group.value) && selectValuesEqual(group.value, value),
+      onChange: (event) => {
+        props.onChange?.(event);
+
+        if (!props.disabled) {
+          group.onSelect(value);
+        }
+      },
+    };
+  });
+
   const { componentProps } = splitComponentProps<
     RadioProps,
     typeof radioBridgeKeys
   >({
-    props,
+    props: groupedProps,
     bridgeKeys: radioBridgeKeys,
   });
 
@@ -71,16 +106,27 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     componentName: "Radio",
   });
 
+  const { checked, fieldRef, isControlled, setUncontrolledChecked } =
+    useControlChecked(componentProps);
+
+  const colorTokens = useMemo(() => {
+    return mergeBridgeUILayeredClasses(colorProps, bridgeRadio?.tokens?.color);
+  }, [bridgeRadio?.tokens?.color]);
+
   const formControl = useFormControl(
-    omit(props, ["variant"]),
+    omit(groupedProps, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
       size: libDefaults.size ?? "sm",
     },
     {
+      checked,
+      colorTokens,
+      color: merged.color,
       componentName: "Radio",
       variant: merged.variant,
+      groupError: group?.error,
     },
   );
 
@@ -103,34 +149,13 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     props: componentProps,
   });
 
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(() => {
-    return Boolean(componentProps.defaultChecked);
-  });
-
-  const isControlled = derived(() => {
-    return !isNil(componentProps.checked);
-  });
-
-  const checked = derived(() => {
-    if (isControlled) {
-      return Boolean(merged.checked);
-    }
-
-    return uncontrolledChecked;
-  });
-
   const colorClasses = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeRadio?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens,
       color: merged.color,
       invalid: formControl.invalidated,
     });
-  }, [formControl.invalidated, merged.color, bridgeRadio?.tokens?.color]);
+  }, [colorTokens, merged.color, formControl.invalidated]);
 
   const sizeClasses = useMemo(() => {
     const classes = mergeBridgeUILayeredClasses(
@@ -150,9 +175,40 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     return get(classes, merged.rounded ?? "full");
   }, [merged.rounded, bridgeRadio?.tokens?.rounded]);
 
+  useEffect(() => {
+    const input = fieldRef.current?.querySelector("input");
+
+    if (!input || !checked || isControlled) {
+      return;
+    }
+
+    // React restores the checked state during the click, so the browser fires no
+    // `change`.
+    return observeRadioDeselect(
+      input,
+      (selected) => {
+        setUncontrolledChecked(false);
+
+        // The selected radio may reject the change or cancel the click.
+        setTimeout(() => {
+          if (!selected.checked) {
+            setUncontrolledChecked(true);
+          }
+        });
+      },
+      "click",
+    );
+  }, [checked, isControlled]);
+
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     // Native `readonly` does not stop the toggle; React puts `checked` back.
     if (formControl.isReadonly) {
+      return;
+    }
+
+    // React reports the change even when the click is cancelled, but the browser
+    // undoes it.
+    if (event.nativeEvent.defaultPrevented) {
       return;
     }
 
@@ -219,7 +275,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
 
   const fieldBind = derived(() => {
     return mergePartBind(
-      {},
+      { ref: fieldRef },
       {},
       cn({
         "relative inline-flex shrink-0 items-center": true,
@@ -238,6 +294,5 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     inputBind,
     formControl,
     controlBind,
-    isCard: formControl.isCard,
   };
 }

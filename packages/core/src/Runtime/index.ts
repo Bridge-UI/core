@@ -44,3 +44,4 @@ export {
   type PositionPlacement,
   type PositionStrategy,
 } from "@/Runtime/position";
+export { observeRadioDeselect } from "@/Runtime/radio";

@@ -1,17 +1,15 @@
 <script setup lang="ts">
 // ** External Imports
-import { isNil, isUndefined } from "es-toolkit/compat";
-import { computed, inject, ref, useAttrs } from "vue";
+import { inject, useAttrs } from "vue";
 
-// ** Core Imports
 // ** Local Imports
 import {
   FORM_CONTROL_CHROME_SLOT_NAMES,
   FormControl,
 } from "@/Components/FormControl";
-import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
 import { RADIO_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { useRadio } from "@/Components/Radio/composables/useRadio";
+import { useRadioModel } from "@/Components/Radio/composables/useRadioModel";
 import type { RadioOwnProps, RadioSlots } from "@/Components/Radio/radio.types";
 import { presentSlotNames } from "@/Utils";
 
@@ -23,102 +21,31 @@ defineSlots<RadioSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<RadioOwnProps>(), {
+  error: undefined,
+  disabled: undefined,
+  readonly: undefined,
+  required: undefined,
   hideErrorMessage: undefined,
 });
 
 const model = defineModel<number | string>();
 
-const uncontrolledChecked = ref(Boolean(props.defaultChecked));
-
-const isControlled = computed(() => {
-  return !isUndefined(attrs["onUpdate:modelValue"]) || !isNil(model.value);
-});
-
-const modelRef = computed(() => {
-  if (group && !isUndefined(props.value)) {
-    return group.value.value ?? undefined;
-  }
-
-  if (isControlled.value) {
-    return model.value;
-  }
-
-  if (uncontrolledChecked.value) {
-    return props.value;
-  }
-
-  return model.value;
-});
-
-function getRadioProps() {
-  const radioProps = { ...attrs, ...props };
-
-  if (!group) {
-    return radioProps;
-  }
-
-  const customProps = mergeControlGroupOptionProps(
-    undefined,
-    props.customProps,
-    group.ariaDescribedBy.value,
-  );
-
-  const inheritedProps = {
-    ...radioProps,
-    customProps,
-    size: props.size ?? group.size.value,
-    color: props.color ?? group.color.value,
-    variant: props.variant ?? group.variant.value,
-    error: Boolean(props.error || group.error.value),
-    disabled: Boolean(props.disabled || group.disabled.value),
-    readonly: Boolean(props.readonly || group.readonly.value),
-    required: Boolean(props.required || group.required.value),
-  };
-
-  if (isUndefined(props.value)) {
-    return inheritedProps;
-  }
-
-  return {
-    ...inheritedProps,
-    defaultChecked: false,
-    name: group.name.value,
-  };
-}
-
-const {
-  merged,
-  dotBind,
-  fieldBind,
-  inputBind,
-  isChecked,
-  formControl,
-  controlBind,
-} = useRadio(
-  getRadioProps,
-  {
-    size: "md",
-    rounded: "full",
-    color: "primary",
-  },
-  modelRef,
+const { inputRef, onChange, selectedValue } = useRadioModel(
+  group,
+  props,
+  model,
 );
 
-function onChange() {
-  if (group && !isUndefined(props.value)) {
-    if (!group.readonly.value && !group.disabled.value && !props.disabled) {
-      group.onSelect(props.value);
-    }
-
-    return;
-  }
-
-  uncontrolledChecked.value = true;
-
-  if (!isNil(merged.value.value)) {
-    model.value = merged.value.value;
-  }
-}
+const { dotBind, fieldBind, inputBind, isChecked, formControl, controlBind } =
+  useRadio(
+    () => ({ ...attrs, ...props }),
+    {
+      size: "md",
+      rounded: "full",
+      color: "primary",
+    },
+    selectedValue,
+  );
 </script>
 
 <template>
@@ -132,6 +59,7 @@ function onChange() {
 
     <label v-bind="fieldBind" :for="formControl.controlId.value">
       <input
+        ref="inputRef"
         v-bind="inputBind"
         :checked="isChecked"
         v-on:change="onChange"

@@ -56,12 +56,12 @@ test("it should resolve error message visibility from the variant and explicit p
     },
   });
 
-  expect(wrapper.text()).toContain("Required");
   expect(wrapper.text()).toContain("Visible");
+  expect(wrapper.text()).toContain("Required");
   expect(wrapper.text()).not.toContain("Hidden error");
   await wrapper.setProps({ variant: "card" });
-  expect(wrapper.text()).not.toContain("Required");
   expect(wrapper.text()).toContain("Visible");
+  expect(wrapper.text()).not.toContain("Required");
   expect(wrapper.text()).not.toContain("Hidden error");
   await wrapper.setProps({ variant: "default" });
   expect(wrapper.text()).toContain("Required");
@@ -196,8 +196,8 @@ test("it should update card styles for grouped options", async () => {
   await wrapper.setProps({ variant: "default" });
 
   for (const option of options) {
-    expect(option.classes()).not.toContain("border");
     expect(option.classes()).toContain("shadow-lg");
+    expect(option.classes()).not.toContain("border");
   }
 });
 
@@ -247,8 +247,8 @@ test("it should inherit group size and color unless a child overrides them", () 
   const firstLabel = inputs[0]?.element.parentElement;
   const secondLabel = inputs[1]?.element.parentElement;
 
-  expect(firstLabel?.classList.contains("ring-secondary-500/30")).toBe(true);
   expect(secondLabel?.classList.contains("ring-success-500/30")).toBe(true);
+  expect(firstLabel?.classList.contains("ring-secondary-500/30")).toBe(true);
   expect(firstLabel?.querySelector("span")?.classList.contains("w-6")).toBe(
     true,
   );
@@ -283,4 +283,142 @@ test("it should inherit group state and variant without adding a valueless check
   expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   await wrapper.setProps({ variant: "default" });
   expect(options[0]?.classes()).not.toContain("border");
+});
+
+test("it should keep selected values without a rendered option", async () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { modelValue: ["email", "sms"] },
+    slots: {
+      default: () => [
+        h(Checkbox, { value: "email", endLabel: "Email" }),
+        h(Checkbox, { value: "push", endLabel: "Push" }),
+      ],
+    },
+  });
+
+  await wrapper.findAll("input")[1]?.setValue(true);
+
+  expect(wrapper.emitted("update:modelValue")).toEqual([
+    [["email", "push", "sms"]],
+  ]);
+});
+
+test("it should emit values in the rendered order when an option mounts later", async () => {
+  const showSms = ref(false);
+
+  const wrapper = mount(CheckboxGroup, {
+    props: { modelValue: ["email", "push"] },
+    slots: {
+      default: () => [
+        h(Checkbox, { key: "email", value: "email", endLabel: "Email" }),
+        showSms.value
+          ? h(Checkbox, { key: "sms", value: "sms", endLabel: "SMS" })
+          : null,
+        h(Checkbox, { key: "push", value: "push", endLabel: "Push" }),
+      ],
+    },
+  });
+
+  showSms.value = true;
+  await nextTick();
+  await wrapper.findAll("input")[1]?.setValue(true);
+
+  expect(wrapper.emitted("update:modelValue")).toEqual([
+    [["email", "sms", "push"]],
+  ]);
+});
+
+test("it should keep option descriptions when the group is invalid", () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { error: true },
+    slots: {
+      default: () =>
+        h(Checkbox, {
+          value: "email",
+          endLabel: "Email",
+          description: "Daily summary",
+        }),
+    },
+  });
+  const input = wrapper.find("input");
+
+  expect(wrapper.text()).toContain("Daily summary");
+  expect(input.attributes("aria-invalid")).toBe("true");
+  expect(input.attributes("aria-describedby")).toBe(
+    `${input.attributes("id")}-description`,
+  );
+});
+
+test("it should count values without a rendered option toward the maximum", () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { max: 1, modelValue: ["legacy"] },
+    slots: {
+      default: () => h(Checkbox, { value: "email", endLabel: "Email" }),
+    },
+  });
+
+  expect(wrapper.find("input").element.disabled).toBe(true);
+});
+
+test("it should restore an option when the parent rejects the change", async () => {
+  const wrapper = mount(CheckboxGroup, {
+    attachTo: document.body,
+    props: { modelValue: ["email"], "onUpdate:modelValue": () => {} },
+    slots: {
+      default: () => [
+        h(Checkbox, { value: "email", endLabel: "Email" }),
+        h(Checkbox, { value: "sms", endLabel: "SMS" }),
+      ],
+    },
+  });
+  const sms = wrapper.findAll("input")[1]!.element;
+
+  sms.click();
+  await nextTick();
+  expect(sms.checked).toBe(false);
+
+  sms.click();
+  expect(wrapper.emitted("update:modelValue")).toHaveLength(2);
+  wrapper.unmount();
+});
+
+test("it should keep the rendered order when values move between options", async () => {
+  const values = ref(["email", "sms", "push"]);
+  const selected = ref<(number | string)[]>([]);
+
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        return () =>
+          h(
+            CheckboxGroup,
+            {
+              modelValue: selected.value,
+              "onUpdate:modelValue": (next) => (selected.value = next),
+            },
+            () =>
+              values.value.map((value, index) => {
+                return h(Checkbox, { value, key: index, endLabel: value });
+              }),
+          );
+      },
+    }),
+  );
+
+  values.value = ["sms", "push"];
+  await nextTick();
+  await wrapper.findAll("input")[1]?.setValue(true);
+  await wrapper.findAll("input")[0]?.setValue(true);
+
+  expect(selected.value).toEqual(["sms", "push"]);
+});
+
+test("it should expose the readonly state only on the options", () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { readonly: true },
+    slots: { default: () => h(Checkbox, { value: "email" }) },
+  });
+
+  expect(wrapper.attributes("aria-readonly")).toBeUndefined();
+  expect(wrapper.find("input").attributes("aria-readonly")).toBe("true");
 });

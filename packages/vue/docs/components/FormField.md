@@ -4,7 +4,7 @@
 
 Form field chrome (label, adornments, error) used by TextField, Select, and other inputs.
 
-Browser autofill keeps the field's normal appearance by default.
+Browser autofill keeps the field's normal appearance by default. If you change the text color through `classes.input`, set the autofill color too, for example with `autofill:[-webkit-text-fill-color:var(--color-red-600)]`.
 
 ## Import
 

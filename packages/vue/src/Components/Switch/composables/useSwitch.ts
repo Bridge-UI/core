@@ -1,8 +1,15 @@
 // ** External Imports
-import { get, omit } from "es-toolkit/compat";
-import { computed, toValue, useAttrs, type MaybeRefOrGetter } from "vue";
+import { get, isUndefined, omit } from "es-toolkit/compat";
+import {
+  computed,
+  inject,
+  toValue,
+  useAttrs,
+  type MaybeRefOrGetter,
+} from "vue";
 
 // ** Core Imports
+import { resolveControlGroupValue } from "@bridge-ui/core/Domain";
 import {
   switchColorProps as colorProps,
   switchRoundedProps as roundedProps,
@@ -23,6 +30,8 @@ import {
   formControlBridgeKeys,
   useFormControl,
 } from "@/Components/FormControl";
+import { useControlGroupProps } from "@/Components/FormControl/composables/useControlGroupProps";
+import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import type {
   SwitchClasses,
   SwitchOwnProps,
@@ -56,11 +65,29 @@ export function useSwitch(
   checked: MaybeRefOrGetter<boolean | undefined>,
 ) {
   const attrs = useAttrs();
+  const group = inject(SWITCH_GROUP_INJECTION_KEY, null);
+
+  const currentProps = useControlGroupProps(
+    group,
+    () => ({ ...attrs, ...toValue(props) }),
+    (context, { value, disabled }) => {
+      const groupValue = resolveControlGroupValue(value);
+
+      if (isUndefined(groupValue)) {
+        return {};
+      }
+
+      return {
+        name: context.name,
+        disabled: context.isOptionDisabled(groupValue) || disabled,
+      };
+    },
+  );
 
   const split = computed(() => {
     return splitComponentProps<SwitchOwnProps, typeof switchBridgeKeys>({
+      props: currentProps.value,
       bridgeKeys: switchBridgeKeys,
-      props: { ...attrs, ...toValue(props) },
     });
   });
 
@@ -74,19 +101,31 @@ export function useSwitch(
     props: () => split.value.componentProps,
   });
 
+  const isChecked = computed(() => {
+    return Boolean(toValue(checked));
+  });
+
+  const colorTokens = computed(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeSwitch.value?.tokens?.color,
+    );
+  });
+
   const formControl = useFormControl(
-    () => {
-      const currentProps = { ...attrs, ...toValue(props) };
-      return omit(currentProps, ["variant"]);
-    },
+    () => omit(currentProps.value, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
       size: libDefaults.size ?? "sm",
     },
     {
+      colorTokens,
+      checked: isChecked,
       componentName: "Switch",
+      color: () => merged.value.color,
       variant: () => merged.value.variant,
+      groupError: () => group?.value.error,
     },
   );
 
@@ -99,18 +138,9 @@ export function useSwitch(
     props: () => split.value.componentProps,
   });
 
-  const isChecked = computed(() => {
-    return Boolean(toValue(checked));
-  });
-
   const colorClasses = computed(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeSwitch.value?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens.value,
       color: merged.value.color,
       invalid: formControl.invalidated.value,
     });
@@ -141,6 +171,7 @@ export function useSwitch(
         ...formControl.controlBind.value,
         role: "switch",
         type: "checkbox",
+        "aria-readonly": formControl.isReadonly.value || undefined,
         "aria-describedby": joinIdRefs(
           formControl.controlBind.value["aria-describedby"],
           customProps.value?.input?.["aria-describedby"],

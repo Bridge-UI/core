@@ -1,9 +1,3 @@
-// ** External Imports
-import { useRef, type MouseEvent } from "react";
-
-// ** Core Imports
-import { activateControlCard } from "@bridge-ui/core/Runtime";
-
 // ** Local Imports
 import FormControlLabel from "@/Components/FormControl/FormControlLabel";
 import type { FormControlProps } from "@/Components/FormControl/formControl.types";
@@ -15,38 +9,16 @@ type FormControlComponentProps = Required<
 >;
 
 function FormControl({ field, children }: FormControlComponentProps) {
-  const activatingCard = useRef(false);
   const api: UseFormControlReturn = field;
-
-  function onClick(event: MouseEvent<HTMLDivElement>) {
-    if (activatingCard.current) {
-      return;
-    }
-
-    api.rootBind.onClick?.(event);
-
-    if (
-      api.isCard &&
-      !event.defaultPrevented &&
-      !api.isDisabled &&
-      !api.isReadonly
-    ) {
-      activatingCard.current = true;
-      try {
-        activateControlCard(event.currentTarget, event.target, api.controlId);
-      } finally {
-        activatingCard.current = false;
-      }
-    }
-  }
 
   return (
     <div
       {...api.rootBind}
+      data-checked={api.isChecked || undefined}
       data-invalid={api.invalidated || undefined}
       aria-disabled={api.isDisabled || undefined}
       aria-readonly={api.isReadonly || undefined}
-      onClick={api.isCard ? onClick : api.rootBind.onClick}
+      data-bridge-control-card={api.isCard || undefined}
     >
       <div {...api.rowBind}>
         <FormControlLabel api={api} name="startLabel" />
@@ -56,7 +28,7 @@ function FormControl({ field, children }: FormControlComponentProps) {
         <FormControlLabel api={api} name="endLabel" />
       </div>
 
-      {!api.invalidated &&
+      {!api.hidesDescription &&
         hasSlotOrProp(api.slots, "description", api.merged.description) && (
           <p {...api.descriptionBind}>
             {hasNamedSlot(api.slots, "description")

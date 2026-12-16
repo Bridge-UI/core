@@ -20,11 +20,14 @@ import { Button } from "@/Components/Button";
 import { Checkbox } from "@/Components/Checkbox";
 import DataTableFilterOptions from "@/Components/DataTable/DataTableFilterOptions.vue";
 import { FieldOverlay } from "@/Components/FieldOverlay";
+import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
 import { Icon } from "@/Components/Icon";
 import { TextField } from "@/Components/TextField";
 import { useBreakpoint } from "@/Utils";
 
 defineOptions({ inheritAttrs: false, name: "DataTableFilterMenu" });
+
+resetControlGroups();
 
 const props = withDefaults(
   defineProps<{
@@ -179,6 +182,7 @@ function onApply() {
             class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
           >
             <Checkbox
+              variant="default"
               hide-error-message
               :size="controlSize"
               :model-value="allSelected"

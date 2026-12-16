@@ -51,8 +51,8 @@ test("it should resolve error message visibility from the variant and explicit p
     </CheckboxGroup>,
   );
 
-  expect(screen.queryByText("Required")).toBeTruthy();
   expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Required")).toBeTruthy();
   expect(screen.queryByText("Hidden error")).toBeNull();
   rerender(
     <CheckboxGroup variant="card">
@@ -100,10 +100,10 @@ test("it should reserve error space according to each resolved variant", () => {
   const inherited = screen.getByRole("checkbox", { name: "Inherited" });
   const card = screen.getByRole("checkbox", { name: "Card" });
 
+  expect(card.closest(".group\\/form-control")?.querySelector("p")).toBeNull();
   expect(
     inherited.closest(".group\\/form-control")?.querySelector("p"),
   ).toBeTruthy();
-  expect(card.closest(".group\\/form-control")?.querySelector("p")).toBeNull();
   rerender(
     <CheckboxGroup variant="card">
       <Checkbox endLabel="Inherited" />
@@ -216,8 +216,8 @@ test("it should inherit group size and color unless a child overrides them", () 
   const firstLabel = inputs[0]?.parentElement;
   const secondLabel = inputs[1]?.parentElement;
 
-  expect(firstLabel?.classList.contains("ring-secondary-500/30")).toBe(true);
   expect(secondLabel?.classList.contains("ring-success-500/30")).toBe(true);
+  expect(firstLabel?.classList.contains("ring-secondary-500/30")).toBe(true);
   expect(firstLabel?.querySelector("span")?.classList.contains("w-6")).toBe(
     true,
   );
@@ -300,4 +300,135 @@ test("it should inherit group state and variant without adding a valueless check
       .closest(".group\\/form-control")
       ?.classList.contains("border"),
   ).toBe(false);
+});
+
+test("it should keep selected values without a rendered option", () => {
+  const onChange = vi.fn();
+
+  render(
+    <CheckboxGroup onChange={onChange} value={["email", "sms"]}>
+      <Checkbox value="email" endLabel="Email" />
+      <Checkbox value="push" endLabel="Push" />
+    </CheckboxGroup>,
+  );
+  fireEvent.click(screen.getByLabelText("Push"));
+
+  expect(onChange).toHaveBeenCalledWith(["email", "push", "sms"]);
+});
+
+test("it should emit values in the rendered order when an option mounts later", () => {
+  const onChange = vi.fn();
+
+  function Example({ showSms }: { showSms: boolean }) {
+    return (
+      <CheckboxGroup onChange={onChange} value={["email", "push"]}>
+        <Checkbox value="email" endLabel="Email" />
+        {showSms && <Checkbox value="sms" endLabel="SMS" />}
+        <Checkbox value="push" endLabel="Push" />
+      </CheckboxGroup>
+    );
+  }
+
+  const { rerender } = render(<Example showSms={false} />);
+  rerender(<Example showSms />);
+  fireEvent.click(screen.getByLabelText("SMS"));
+
+  expect(onChange).toHaveBeenCalledWith(["email", "sms", "push"]);
+});
+
+test("it should keep option descriptions when the group is invalid", () => {
+  render(
+    <CheckboxGroup error>
+      <Checkbox value="email" endLabel="Email" description="Daily summary" />
+    </CheckboxGroup>,
+  );
+  const input = screen.getByLabelText("Email");
+
+  expect(screen.getByText("Daily summary")).toBeTruthy();
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(input.getAttribute("aria-describedby")).toBe(
+    `${input.id}-description`,
+  );
+});
+
+test("it should use the size configured for the checkbox inside a group", () => {
+  function Example({ grouped }: { grouped: boolean }) {
+    const option = <Checkbox value="email" endLabel="Email" />;
+
+    return (
+      <BridgeUIProvider
+        components={{ Checkbox: { defaultProps: { size: "lg" } } }}
+      >
+        {grouped ? <CheckboxGroup>{option}</CheckboxGroup> : option}
+      </BridgeUIProvider>
+    );
+  }
+
+  const { rerender } = render(<Example grouped={false} />);
+  const expected = screen.getByLabelText("Email").nextElementSibling?.className;
+  rerender(<Example grouped />);
+
+  expect(screen.getByLabelText("Email").nextElementSibling?.className).toBe(
+    expected,
+  );
+});
+
+test("it should count values without a rendered option toward the maximum", () => {
+  render(
+    <CheckboxGroup max={1} value={["legacy"]}>
+      <Checkbox value="email" endLabel="Email" />
+    </CheckboxGroup>,
+  );
+
+  expect((screen.getByLabelText("Email") as HTMLInputElement).disabled).toBe(
+    true,
+  );
+});
+
+test("it should round a fractional maximum down", () => {
+  render(
+    <CheckboxGroup max={1.5} value={["email"]}>
+      <Checkbox value="email" endLabel="Email" />
+      <Checkbox value="sms" endLabel="SMS" />
+    </CheckboxGroup>,
+  );
+
+  expect((screen.getByLabelText("SMS") as HTMLInputElement).disabled).toBe(
+    true,
+  );
+});
+
+test("it should keep every option toggled in the same event", () => {
+  const onChange = vi.fn();
+
+  render(
+    <CheckboxGroup onChange={onChange}>
+      <button
+        type="button"
+        onClick={() => {
+          screen.getAllByRole("checkbox").forEach((input) => input.click());
+        }}
+      >
+        All
+      </button>
+      <Checkbox value="email" endLabel="Email" />
+      <Checkbox value="sms" endLabel="SMS" />
+    </CheckboxGroup>,
+  );
+  fireEvent.click(screen.getByRole("button"));
+
+  expect(onChange).toHaveBeenLastCalledWith(["email", "sms"]);
+});
+
+test("it should expose the readonly state only on the options", () => {
+  render(
+    <CheckboxGroup readonly>
+      <Checkbox value="email" endLabel="Email" />
+    </CheckboxGroup>,
+  );
+
+  expect(screen.getByRole("group").getAttribute("aria-readonly")).toBeNull();
+  expect(screen.getByRole("checkbox").getAttribute("aria-readonly")).toBe(
+    "true",
+  );
 });

@@ -1,7 +1,8 @@
 // ** External Imports
-import { get, omit } from "es-toolkit/compat";
+import { get, isUndefined, omit } from "es-toolkit/compat";
 import {
   computed,
+  inject,
   ref,
   toValue,
   useAttrs,
@@ -10,6 +11,7 @@ import {
 } from "vue";
 
 // ** Core Imports
+import { resolveControlGroupValue } from "@bridge-ui/core/Domain";
 import {
   checkboxColorProps as colorProps,
   checkboxRoundedProps as roundedProps,
@@ -34,6 +36,8 @@ import {
   formControlBridgeKeys,
   useFormControl,
 } from "@/Components/FormControl";
+import { useControlGroupProps } from "@/Components/FormControl/composables/useControlGroupProps";
+import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import {
   mergePartBind,
   useBridgeUIComponent,
@@ -64,12 +68,30 @@ export function useCheckbox(
   checked: MaybeRefOrGetter<boolean | undefined>,
 ) {
   const attrs = useAttrs();
+  const group = inject(CHECKBOX_GROUP_INJECTION_KEY, null);
   const inputRef = ref<null | HTMLInputElement>(null);
+
+  const currentProps = useControlGroupProps(
+    group,
+    () => ({ ...attrs, ...toValue(props) }),
+    (context, { value, disabled }) => {
+      const groupValue = resolveControlGroupValue(value);
+
+      if (isUndefined(groupValue)) {
+        return {};
+      }
+
+      return {
+        name: context.name,
+        disabled: context.isOptionDisabled(groupValue) || disabled,
+      };
+    },
+  );
 
   const split = computed(() => {
     return splitComponentProps<CheckboxOwnProps, typeof checkboxBridgeKeys>({
+      props: currentProps.value,
       bridgeKeys: checkboxBridgeKeys,
-      props: { ...attrs, ...toValue(props) },
     });
   });
 
@@ -83,19 +105,31 @@ export function useCheckbox(
     props: () => split.value.componentProps,
   });
 
+  const isChecked = computed(() => {
+    return Boolean(toValue(checked));
+  });
+
+  const colorTokens = computed(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeCheckbox.value?.tokens?.color,
+    );
+  });
+
   const formControl = useFormControl(
-    () => {
-      const currentProps = { ...attrs, ...toValue(props) };
-      return omit(currentProps, ["variant"]);
-    },
+    () => omit(currentProps.value, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
       size: libDefaults.size ?? "sm",
     },
     {
+      colorTokens,
+      checked: isChecked,
       componentName: "Checkbox",
+      color: () => merged.value.color,
       variant: () => merged.value.variant,
+      groupError: () => group?.value.error,
     },
   );
 
@@ -108,18 +142,9 @@ export function useCheckbox(
     props: () => split.value.componentProps,
   });
 
-  const isChecked = computed(() => {
-    return Boolean(toValue(checked));
-  });
-
   const colorClasses = computed(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeCheckbox.value?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens.value,
       color: merged.value.color,
       invalid: formControl.invalidated.value,
     });
@@ -143,11 +168,13 @@ export function useCheckbox(
     return get(classes, merged.value.rounded ?? "sm");
   });
 
-  watchEffect(() => {
+  function syncIndeterminate() {
     if (inputRef.value) {
       inputRef.value.indeterminate = Boolean(merged.value.indeterminate);
     }
-  });
+  }
+
+  watchEffect(syncIndeterminate);
 
   const inputBind = computed(() => {
     return mergePartBind(
@@ -155,6 +182,7 @@ export function useCheckbox(
         ...customProps.value?.input,
         ...formControl.controlBind.value,
         type: "checkbox",
+        "aria-readonly": formControl.isReadonly.value || undefined,
         "aria-describedby": joinIdRefs(
           formControl.controlBind.value["aria-describedby"],
           customProps.value?.input?.["aria-describedby"],
@@ -222,5 +250,6 @@ export function useCheckbox(
     isChecked,
     formControl,
     controlBind,
+    syncIndeterminate,
   };
 }
