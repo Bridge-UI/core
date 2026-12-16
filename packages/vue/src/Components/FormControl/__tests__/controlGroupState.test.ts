@@ -408,3 +408,42 @@ test.each(controls)(
     expectChecked([true, true]);
   },
 );
+
+test("it should order options rendered inside the group of another control", async () => {
+  const onChange = vi.fn();
+
+  render(() =>
+    h(
+      CheckboxGroup,
+      {
+        "onUpdate:modelValue": onChange,
+        defaultValue: ["first", "second"],
+      },
+      () => [
+        h(Checkbox, { value: "first" }),
+        h(Checkbox, { value: "second" }),
+        h(SwitchGroup, () => h(Checkbox, { value: "third" })),
+      ],
+    ),
+  );
+  await press("input", 2);
+
+  expectChecked([true, true, true]);
+  expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
+});
+
+test("it should restore a radio rendered inside the group of another control", async () => {
+  render(() =>
+    h(
+      RadioGroup,
+      { modelValue: "first", "onUpdate:modelValue": vi.fn() },
+      () => [
+        h(Radio, { value: "first" }),
+        h(SwitchGroup, () => h(Radio, { value: "second" })),
+      ],
+    ),
+  );
+  await press("input", 1);
+
+  expectChecked([true, false]);
+});

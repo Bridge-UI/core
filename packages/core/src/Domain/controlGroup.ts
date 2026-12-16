@@ -190,11 +190,28 @@ export function isControlGroupLimitReached(
 }
 
 /**
+ * Returns the group that contains `input`. The element of a group holds the name
+ * of its inputs, so groups of other controls in between are skipped.
+ */
+function getControlGroupRoot(input: HTMLInputElement) {
+  let root = input.closest("[data-bridge-control-group]");
+
+  while (
+    root &&
+    root.getAttribute("data-bridge-control-group") !== input.name
+  ) {
+    root = root.parentElement?.closest("[data-bridge-control-group]") ?? null;
+  }
+
+  return root;
+}
+
+/**
  * Returns the inputs that share the group and the name of `input`, in the order
  * they are rendered.
  */
 function getControlGroupInputs(input: HTMLInputElement) {
-  const root = input.closest("[data-bridge-control-group]");
+  const root = getControlGroupRoot(input);
 
   if (!root) {
     return [];

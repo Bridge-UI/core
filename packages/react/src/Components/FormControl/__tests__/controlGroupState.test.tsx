@@ -407,3 +407,21 @@ test.each(controls)(
     expectChecked([true, true]);
   },
 );
+
+test("it should order options rendered inside the group of another control", () => {
+  const onChange = vi.fn();
+
+  render(
+    <CheckboxGroup onChange={onChange} defaultValue={["first", "second"]}>
+      <Checkbox value="first" />
+      <Checkbox value="second" />
+      <SwitchGroup>
+        <Checkbox value="third" />
+      </SwitchGroup>
+    </CheckboxGroup>,
+  );
+  press("input", 2);
+
+  expectChecked([true, true, true]);
+  expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
+});

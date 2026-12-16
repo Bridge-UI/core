@@ -101,7 +101,13 @@ export function useSelectionGroup<TColor, TSize>(
   ]);
 
   const rootBind = derived(() => {
-    return { ...inheritedAttrs, error, disabled, readonly };
+    return {
+      ...inheritedAttrs,
+      error,
+      disabled,
+      readonly,
+      groupName: inputName,
+    };
   });
 
   return {

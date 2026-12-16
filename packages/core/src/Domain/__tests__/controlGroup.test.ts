@@ -20,7 +20,7 @@ afterEach(() => {
 
 function renderGroup(type = "checkbox") {
   document.body.innerHTML = `
-    <fieldset data-bridge-control-group>
+    <fieldset data-bridge-control-group="group">
       <input type="${type}" name="other" value="third" />
       <input type="${type}" name="group" value="first" />
       <input type="${type}" name="group" value="second" />
@@ -42,6 +42,21 @@ test("it should order the selection by the inputs and keep unknown values last",
       first!,
     ),
   ).toEqual(["first", "second", 3, "third", "unknown"]);
+});
+
+test("it should skip the groups of other controls around an input", () => {
+  const [, second] = renderGroup();
+  const nested = document.createElement("fieldset");
+
+  nested.setAttribute("data-bridge-control-group", "nested");
+  second!.replaceWith(nested);
+  nested.append(second!);
+
+  expect(orderControlGroupSelection([3, "second", "first"], second!)).toEqual([
+    "first",
+    "second",
+    3,
+  ]);
 });
 
 test("it should keep the current order when the input is outside a group", () => {

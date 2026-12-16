@@ -76,6 +76,7 @@ export function useSelectionGroup<TColor, TSize>(
       error: props.error,
       disabled: props.disabled,
       readonly: props.readonly,
+      groupName: contextValue.value.name,
     };
   });
 

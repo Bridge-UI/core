@@ -78,7 +78,14 @@ export function useRadioGroup(props: RadioGroupProps) {
   ]);
 
   const rootBind = derived(() => {
-    return { role: "radiogroup", ...inheritedAttrs, error, disabled, readonly };
+    return {
+      role: "radiogroup",
+      ...inheritedAttrs,
+      error,
+      disabled,
+      readonly,
+      groupName: inputName,
+    };
   });
 
   return {

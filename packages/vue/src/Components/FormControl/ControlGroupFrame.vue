@@ -12,6 +12,7 @@ defineOptions({ inheritAttrs: false });
 defineProps<{
   disabled?: boolean;
   error?: boolean;
+  groupName: string;
   readonly?: boolean;
 }>();
 </script>
@@ -20,8 +21,8 @@ defineProps<{
   <fieldset
     v-bind="attrs"
     :disabled="disabled"
-    data-bridge-control-group
     :aria-invalid="error || undefined"
+    :data-bridge-control-group="groupName"
     :class="cn('min-w-0 border-0 p-0', attrs.class)"
     :aria-readonly="(attrs.role === 'radiogroup' && readonly) || undefined"
   >
