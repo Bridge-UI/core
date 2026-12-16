@@ -468,3 +468,52 @@ test("it should restore a radio rendered inside the group of another control", a
 
   expectChecked([true, false]);
 });
+
+test("it should select a radio without a value", async () => {
+  const onChange = vi.fn();
+
+  render(() => h(Radio, { name: "terms", "onUpdate:modelValue": onChange }));
+  await press("input", 0);
+
+  expectChecked([true]);
+  expect(onChange.mock.calls).toEqual([["on"]]);
+});
+
+test("it should emit every time an uncontrolled radio is selected", async () => {
+  const onChange = vi.fn();
+
+  render(() =>
+    h("div", [
+      h(Radio, {
+        name: "plan",
+        value: "first",
+        "onUpdate:modelValue": onChange,
+      }),
+      h(Radio, { name: "plan", value: "second" }),
+    ]),
+  );
+
+  await press("input", 0);
+  await press("input", 1);
+  await press("input", 0);
+
+  expectChecked([true, false]);
+  expect(onChange.mock.calls).toEqual([["first"], ["first"]]);
+});
+
+test("it should keep an uncontrolled radio selected when a sibling rejects the change", async () => {
+  render(() =>
+    h("div", [
+      h(Radio, { name: "plan", value: "first", defaultChecked: true }),
+      h(Radio, {
+        name: "plan",
+        value: "second",
+        modelValue: "other",
+        "onUpdate:modelValue": vi.fn(),
+      }),
+    ]),
+  );
+  await press("input", 1);
+
+  expectChecked([true, false]);
+});

@@ -32,6 +32,7 @@ import {
 } from "@/Components/FormControl";
 import { useControlGroupProps } from "@/Components/FormControl/composables/useControlGroupProps";
 import { RADIO_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
+import { NATIVE_RADIO_VALUE } from "@/Components/Radio/composables/useRadioModel";
 import type {
   RadioClasses,
   RadioOwnProps,
@@ -101,11 +102,14 @@ export function useRadio(
   const isChecked = computed(() => {
     const selected = toValue(modelValue);
 
-    if (isNil(selected) || isNil(merged.value.value)) {
+    if (isNil(selected)) {
       return false;
     }
 
-    return selectValuesEqual(selected, merged.value.value);
+    return selectValuesEqual(
+      selected,
+      merged.value.value ?? NATIVE_RADIO_VALUE,
+    );
   });
 
   const colorTokens = computed(() => {

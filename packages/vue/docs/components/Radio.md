@@ -74,7 +74,7 @@ import { Radio } from "@bridge-ui/vue/Components/Radio";
 | `size`        | `RadioSize`           | "md"      | Size of the control and of form control labels (`2xs` … `2xl`, same scale as `FormField`). |
 | `variant`     | `"default" \| "card"` | "default" | Visual style; overrides the group variant when specified.                                  |
 | `slots`       | `RadioSlots`          | —         | Chrome slots and the control slot.                                                         |
-| `value`       | `string \| number`    | —         | The value of this radio option.                                                            |
+| `value`       | `string \| number`    | —         | The value of this radio option. Without it, the radio uses `"on"`, as the browser does.    |
 
 ### v-model
 

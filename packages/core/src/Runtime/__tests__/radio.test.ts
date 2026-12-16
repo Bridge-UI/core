@@ -37,6 +37,7 @@ test("it should run the callback when a sibling radio is selected", () => {
   change("sibling");
 
   expect(callback).toHaveBeenCalledTimes(1);
+  expect(callback).toHaveBeenCalledWith(document.getElementById("sibling"));
 });
 
 test("it should ignore inputs that do not deselect the radio", () => {

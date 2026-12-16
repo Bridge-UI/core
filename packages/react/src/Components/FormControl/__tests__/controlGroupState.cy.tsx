@@ -184,3 +184,42 @@ test("it should change only the nested card", () => {
   pressCard(1);
   expectChecked([true, true]);
 });
+
+test("it should keep the selected radio when the click on a sibling is cancelled", () => {
+  const onChange = cy.stub().as("onChange");
+
+  cy.mount(
+    <>
+      <Radio name="plan" value="first" defaultChecked endLabel="First" />
+      <Radio
+        name="plan"
+        value="second"
+        endLabel="Second"
+        onChange={onChange}
+        onClick={(event) => event.preventDefault()}
+      />
+    </>,
+  );
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+  cy.get("@onChange").should("not.have.been.called");
+});
+
+test("it should keep the selected radio when a sibling rejects the change", () => {
+  cy.mount(
+    <>
+      <Radio name="plan" value="first" defaultChecked endLabel="First" />
+      <Radio name="plan" value="second" checked={false} endLabel="Second" />
+    </>,
+  );
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+});

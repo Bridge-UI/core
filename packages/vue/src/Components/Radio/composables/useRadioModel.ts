@@ -24,6 +24,11 @@ import type { RadioGroupContextValue } from "@/Components/FormControl/controlGro
 import type { RadioOwnProps } from "@/Components/Radio/radio.types";
 
 /**
+ * The value the browser gives to a radio without one.
+ */
+export const NATIVE_RADIO_VALUE = "on";
+
+/**
  * Holds the selected value of a radio, taken from its group when it has a
  * value, and keeps the native state in step with it.
  */
@@ -35,10 +40,15 @@ export function useRadioModel(
   const instance = getCurrentInstance();
   const emitModel = useModelEmit<SelectValue>();
 
-  let stopObserving: undefined | (() => void);
+  const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 
   const inputRef = ref<null | HTMLInputElement>(null);
-  const uncontrolledChecked = ref(Boolean(props.defaultChecked));
+
+  let stopObserving: undefined | (() => void);
+
+  const ownValue = computed(() => {
+    return props.value ?? NATIVE_RADIO_VALUE;
+  });
 
   function isControlled() {
     const vnodeProps = instance?.vnode.props ?? {};
@@ -56,7 +66,7 @@ export function useRadioModel(
     }
 
     if (uncontrolledChecked.value) {
-      return props.value;
+      return ownValue.value;
     }
 
     return undefined;
@@ -70,9 +80,7 @@ export function useRadioModel(
 
     if (inputRef.value) {
       inputRef.value.checked =
-        !isNil(value) &&
-        !isNil(props.value) &&
-        selectValuesEqual(value, props.value);
+        !isNil(value) && selectValuesEqual(value, ownValue.value);
     }
   }
 
@@ -91,24 +99,30 @@ export function useRadioModel(
       return;
     }
 
-    uncontrolledChecked.value = !isControlled();
-
-    if (!isNil(props.value)) {
-      model.value = props.value;
+    if (isControlled()) {
+      uncontrolledChecked.value = false;
+      model.value = ownValue.value;
+    } else {
+      uncontrolledChecked.value = true;
+      emitModel(ownValue.value);
     }
 
     await nextTick();
     restoreChecked();
   }
 
-  async function onDeselect() {
+  async function onDeselect(selected: HTMLInputElement) {
     if (group && !isUndefined(props.value)) {
       return;
     }
 
-    uncontrolledChecked.value = false;
-
+    // The selected radio may reject the change, and restores its state first.
     await nextTick();
+
+    if (selected.checked) {
+      uncontrolledChecked.value = false;
+    }
+
     restoreChecked();
   }
 

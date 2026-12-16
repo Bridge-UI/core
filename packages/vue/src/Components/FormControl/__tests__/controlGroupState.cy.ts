@@ -209,3 +209,58 @@ test("it should change only the nested card", () => {
   pressCard(1);
   expectChecked([true, true]);
 });
+
+test("it should keep the selected radio when the click on a sibling is cancelled", () => {
+  mount(() => {
+    return h("div", [
+      h(Radio, {
+        name: "plan",
+        value: "first",
+        endLabel: "First",
+        defaultChecked: true,
+      }),
+      h(Radio, {
+        name: "plan",
+        value: "second",
+        endLabel: "Second",
+        onClick: (event: Event) => event.preventDefault(),
+      }),
+    ]);
+  });
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+});
+
+test("it should keep the selected radio when a sibling rejects the change", () => {
+  mount(() => {
+    return h("div", [
+      h(Radio, {
+        name: "plan",
+        value: "first",
+        endLabel: "First",
+        defaultChecked: true,
+      }),
+      h(Radio, {
+        name: "plan",
+        value: "second",
+        endLabel: "Second",
+        modelValue: "other",
+        "onUpdate:modelValue": cy.stub(),
+      }),
+    ]);
+  });
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+
+  pressLabel("Second");
+  expectChecked([true, false]);
+});
+
+test("it should select a radio without a value", () => {
+  mount(() => h(Radio, { name: "terms", endLabel: "Terms" }));
+
+  pressLabel("Terms");
+  expectChecked([true]);
+});

@@ -1,5 +1,5 @@
 // ** External Imports
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { useState, type ComponentType } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -424,4 +424,16 @@ test("it should order options rendered inside the group of another control", () 
 
   expectChecked([true, true, true]);
   expect(onChange).toHaveBeenCalledWith(["first", "second", "third"]);
+});
+
+test("it should keep an uncontrolled radio selected when a sibling rejects the change", async () => {
+  render(
+    <>
+      <Radio name="plan" value="first" defaultChecked />
+      <Radio name="plan" value="second" checked={false} />
+    </>,
+  );
+  press("input", 1);
+
+  await waitFor(() => expectChecked([true, false]));
 });

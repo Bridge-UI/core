@@ -178,7 +178,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
   useEffect(() => {
     const input = fieldRef.current?.querySelector("input");
 
-    if (!input || isControlled) {
+    if (!input || !checked || isControlled) {
       return;
     }
 
@@ -186,14 +186,29 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     // `change`.
     return observeRadioDeselect(
       input,
-      () => setUncontrolledChecked(false),
+      (selected) => {
+        setUncontrolledChecked(false);
+
+        // The selected radio may reject the change or cancel the click.
+        setTimeout(() => {
+          if (!selected.checked) {
+            setUncontrolledChecked(true);
+          }
+        });
+      },
       "click",
     );
-  }, [isControlled]);
+  }, [checked, isControlled]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     // Native `readonly` does not stop the toggle; React puts `checked` back.
     if (formControl.isReadonly) {
+      return;
+    }
+
+    // React reports the change even when the click is cancelled, but the browser
+    // undoes it.
+    if (event.nativeEvent.defaultPrevented) {
       return;
     }
 

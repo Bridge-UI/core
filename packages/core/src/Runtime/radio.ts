@@ -1,15 +1,16 @@
 /**
- * Calls `callback` when another radio with the same name and form is selected.
- * The browser fires no event on the radio that loses the selection. Returns a
- * function that stops observing.
+ * Calls `callback` with the selected radio when another one with the same name
+ * and form is selected. The browser fires no event on the radio that loses the
+ * selection. Returns a function that stops observing.
  *
  * Use the `click` event when the checked state is restored while the click is
  * handled, as React does: the browser then fires no `change`. It is observed
- * before the handlers of the selected radio.
+ * before the handlers of the selected radio, which can still reject the change:
+ * check its state again after the event.
  */
 export function observeRadioDeselect(
   input: HTMLInputElement,
-  callback: () => void,
+  callback: (selected: HTMLInputElement) => void,
   eventName: "click" | "change" = "change",
 ) {
   const root = input.getRootNode();
@@ -31,7 +32,7 @@ export function observeRadioDeselect(
       target.name === input.name &&
       target.form === input.form
     ) {
-      callback();
+      callback(target);
     }
   }
 
