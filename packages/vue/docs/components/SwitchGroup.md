@@ -28,7 +28,7 @@ import { Switch } from "@bridge-ui/vue/Components/Switch";
 </SwitchGroup>
 ```
 
-`SwitchGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. Lay out the options with your own wrapper, so the spacing of the legend and the messages stays the same. An individual `variant` overrides the group. Child switches share the group's name and form state.
+`SwitchGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. The options have no spacing of their own: lay them out with your own wrapper, such as a `div` with `flex flex-col gap-2`, so the spacing of the legend and the messages stays the same. An individual `variant` overrides the group. Child switches share the group's name and form state.
 
 Bind `v-model` on the group: a switch with a `value` does not emit `update:modelValue` inside it. To react to a single option, listen to its native event with `@change`.
 

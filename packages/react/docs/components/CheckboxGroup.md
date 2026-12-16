@@ -26,7 +26,7 @@ import { Checkbox } from "@bridge-ui/react/Components/Checkbox";
 </CheckboxGroup>
 ```
 
-`CheckboxGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. Lay out the options with your own wrapper, so the spacing of the legend and the messages stays the same. Children inherit group-level visual and form state, and an individual `variant` overrides the group.
+`CheckboxGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. The options have no spacing of their own: lay them out with your own wrapper, such as a `div` with `flex flex-col gap-2`, so the spacing of the legend and the messages stays the same. Children inherit group-level visual and form state, and an individual `variant` overrides the group.
 
 A visible `label` is recommended for the group name; `aria-label`, `aria-labelledby` or your own `legend` can be used instead. Use one of them, not two. Card surfaces activate their controls when clicked.
 
@@ -56,14 +56,16 @@ function Channels() {
 
   return (
     <CheckboxGroup label="Channels" value={selected} onChange={setSelected}>
-      <Checkbox
-        endLabel="Select all"
-        checked={allSelected}
-        indeterminate={selected.length > 0 && !allSelected}
-        onChange={(event) => setSelected(event.target.checked ? values : [])}
-      />
-      <Checkbox value="email" endLabel="Email" />
-      <Checkbox value="sms" endLabel="SMS" />
+      <div className="flex flex-col gap-2">
+        <Checkbox
+          endLabel="Select all"
+          checked={allSelected}
+          indeterminate={selected.length > 0 && !allSelected}
+          onChange={(event) => setSelected(event.target.checked ? values : [])}
+        />
+        <Checkbox value="email" endLabel="Email" />
+        <Checkbox value="sms" endLabel="SMS" />
+      </div>
     </CheckboxGroup>
   );
 }

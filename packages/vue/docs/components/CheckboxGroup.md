@@ -25,7 +25,7 @@ import { Checkbox } from "@bridge-ui/vue/Components/Checkbox";
 </CheckboxGroup>
 ```
 
-`CheckboxGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. Lay out the options with your own wrapper, so the spacing of the legend and the messages stays the same. Children inherit group-level visual and form state, and an individual `variant` overrides the group.
+`CheckboxGroup` renders a fieldset. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. The options have no spacing of their own: lay them out with your own wrapper, such as a `div` with `flex flex-col gap-2`, so the spacing of the legend and the messages stays the same. Children inherit group-level visual and form state, and an individual `variant` overrides the group.
 
 Bind `v-model` on the group: a checkbox with a `value` does not emit `update:modelValue` inside it. To react to a single option, listen to its native event with `@change`.
 
@@ -58,14 +58,16 @@ const allSelected = computed(() =>
 
 <template>
   <CheckboxGroup label="Channels" v-model="selected">
-    <Checkbox
-      end-label="Select all"
-      :model-value="allSelected"
-      :indeterminate="selected.length > 0 && !allSelected"
-      @update:model-value="selected = $event ? [...values] : []"
-    />
-    <Checkbox value="email" end-label="Email" />
-    <Checkbox value="sms" end-label="SMS" />
+    <div class="flex flex-col gap-2">
+      <Checkbox
+        end-label="Select all"
+        :model-value="allSelected"
+        :indeterminate="selected.length > 0 && !allSelected"
+        @update:model-value="selected = $event ? [...values] : []"
+      />
+      <Checkbox value="email" end-label="Email" />
+      <Checkbox value="sms" end-label="SMS" />
+    </div>
   </CheckboxGroup>
 </template>
 ```
