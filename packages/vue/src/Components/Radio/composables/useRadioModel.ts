@@ -19,7 +19,6 @@ import {
 import { observeRadioDeselect } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
-import { useModelEmit } from "@/Components/FormControl/composables/useModelEmit";
 import type { RadioGroupContextValue } from "@/Components/FormControl/controlGroupInjectionKey";
 import type { RadioOwnProps } from "@/Components/Radio/radio.types";
 
@@ -38,7 +37,6 @@ export function useRadioModel(
   model: Ref<undefined | SelectValue>,
 ) {
   const instance = getCurrentInstance();
-  const emitModel = useModelEmit<SelectValue>();
 
   const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 
@@ -89,7 +87,6 @@ export function useRadioModel(
 
     if (group && !isUndefined(props.value)) {
       if (!props.disabled) {
-        emitModel(props.value);
         group.value.onSelect(props.value);
       }
 
@@ -104,7 +101,9 @@ export function useRadioModel(
       model.value = ownValue.value;
     } else {
       uncontrolledChecked.value = true;
-      emitModel(ownValue.value);
+
+      // `defineModel` would not emit the same value again after a deselection.
+      instance?.emit("update:modelValue", ownValue.value);
     }
 
     await nextTick();

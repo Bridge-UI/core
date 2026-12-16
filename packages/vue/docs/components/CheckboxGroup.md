@@ -23,6 +23,8 @@ import { Checkbox } from "@bridge-ui/vue/Components/Checkbox";
 
 `CheckboxGroup` renders a fieldset. Supply a legend, messages and layout yourself; associate messages using `aria-describedby`. Children inherit group-level visual and form state, and an individual `variant` overrides the group.
 
+Bind `v-model` on the group: a checkbox with a `value` does not emit `update:modelValue` inside it. To react to a single option, listen to its native event with `@change`.
+
 A visible `legend` is recommended for the group name; `aria-label` or `aria-labelledby` can be used instead. Card surfaces activate their controls when clicked.
 
 Selected values without a rendered option, such as the ones hidden by a filter, are kept after the rendered ones and count toward `max`. Remove them from `modelValue` when an option no longer exists.

@@ -389,20 +389,25 @@ test.each(stateCases)(
 );
 
 test.each(controls)(
-  "it should emit the change of a grouped $name from the option and the group",
+  "it should update only the group and keep the native change of a grouped $name",
   async ({ Group, single, Control }) => {
     const onGroupChange = vi.fn();
     const onOptionChange = vi.fn();
+    const onOptionUpdate = vi.fn();
 
     render(() =>
       h(Group, { "onUpdate:modelValue": onGroupChange }, () =>
-        renderOptions(Control, { "onUpdate:modelValue": onOptionChange }),
+        renderOptions(Control, {
+          onChange: onOptionChange,
+          "onUpdate:modelValue": onOptionUpdate,
+        }),
       ),
     );
     await press("input", 1);
 
     expectChecked([false, true, false]);
-    expect(onOptionChange.mock.calls).toEqual([[single ? "second" : true]]);
+    expect(onOptionUpdate).not.toHaveBeenCalled();
+    expect(onOptionChange).toHaveBeenCalledTimes(1);
     expect(onGroupChange.mock.calls).toEqual([
       [single ? "second" : ["second"]],
     ]);
