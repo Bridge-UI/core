@@ -389,6 +389,27 @@ test.each(stateCases)(
 );
 
 test.each(controls)(
+  "it should emit the change of a grouped $name from the option and the group",
+  async ({ Group, single, Control }) => {
+    const onGroupChange = vi.fn();
+    const onOptionChange = vi.fn();
+
+    render(() =>
+      h(Group, { "onUpdate:modelValue": onGroupChange }, () =>
+        renderOptions(Control, { "onUpdate:modelValue": onOptionChange }),
+      ),
+    );
+    await press("input", 1);
+
+    expectChecked([false, true, false]);
+    expect(onOptionChange.mock.calls).toEqual([[single ? "second" : true]]);
+    expect(onGroupChange.mock.calls).toEqual([
+      [single ? "second" : ["second"]],
+    ]);
+  },
+);
+
+test.each(controls)(
   "it should change only the nested $name card",
   async ({ Control }) => {
     render(() =>

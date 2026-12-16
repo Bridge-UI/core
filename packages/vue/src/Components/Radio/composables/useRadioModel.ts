@@ -19,6 +19,7 @@ import {
 import { observeRadioDeselect } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
+import { useModelEmit } from "@/Components/FormControl/composables/useModelEmit";
 import type { RadioGroupContextValue } from "@/Components/FormControl/controlGroupInjectionKey";
 import type { RadioOwnProps } from "@/Components/Radio/radio.types";
 
@@ -32,6 +33,7 @@ export function useRadioModel(
   model: Ref<undefined | SelectValue>,
 ) {
   const instance = getCurrentInstance();
+  const emitModel = useModelEmit<SelectValue>();
 
   let stopObserving: undefined | (() => void);
 
@@ -79,6 +81,7 @@ export function useRadioModel(
 
     if (group && !isUndefined(props.value)) {
       if (!props.disabled) {
+        emitModel(props.value);
         group.value.onSelect(props.value);
       }
 
