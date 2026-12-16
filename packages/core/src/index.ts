@@ -688,6 +688,7 @@ export {
   isModalBackdropClick,
   normalizeCssColor,
   observeColorScheme,
+  observeRadioDeselect,
   prefersReducedMotion,
   readChartTheme,
   readCssBackground,

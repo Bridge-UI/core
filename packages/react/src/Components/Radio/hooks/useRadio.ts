@@ -1,13 +1,14 @@
 // ** External Imports
 import { get, isNull, isUndefined, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 
 // ** Core Imports
 import {
   inheritControlGroupProps,
   selectValuesEqual,
 } from "@bridge-ui/core/Domain";
+import { observeRadioDeselect } from "@bridge-ui/core/Runtime";
 import {
   radioColorProps as colorProps,
   radioRoundedProps as roundedProps,
@@ -173,6 +174,22 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
 
     return get(classes, merged.rounded ?? "full");
   }, [merged.rounded, bridgeRadio?.tokens?.rounded]);
+
+  useEffect(() => {
+    const input = fieldRef.current?.querySelector("input");
+
+    if (!input || isControlled) {
+      return;
+    }
+
+    // React restores the checked state during the click, so the browser fires no
+    // `change`.
+    return observeRadioDeselect(
+      input,
+      () => setUncontrolledChecked(false),
+      "click",
+    );
+  }, [isControlled]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     // Native `readonly` does not stop the toggle; React puts `checked` back.

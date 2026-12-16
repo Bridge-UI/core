@@ -98,6 +98,16 @@ export function useRadio(
     props: () => split.value.componentProps,
   });
 
+  const isChecked = computed(() => {
+    const selected = toValue(modelValue);
+
+    if (isNil(selected) || isNil(merged.value.value)) {
+      return false;
+    }
+
+    return selectValuesEqual(selected, merged.value.value);
+  });
+
   const colorTokens = computed(() => {
     return mergeBridgeUILayeredClasses(
       colorProps,
@@ -114,6 +124,7 @@ export function useRadio(
     },
     {
       colorTokens,
+      checked: isChecked,
       componentName: "Radio",
       color: () => merged.value.color,
       variant: () => merged.value.variant,
@@ -128,16 +139,6 @@ export function useRadio(
   const mergedClasses = useBridgeUIMergedRegistryClasses<RadioClasses>({
     entry: bridgeRadio,
     props: () => split.value.componentProps,
-  });
-
-  const isChecked = computed(() => {
-    const selected = toValue(modelValue);
-
-    if (isNil(selected) || isNil(merged.value.value)) {
-      return false;
-    }
-
-    return selectValuesEqual(selected, merged.value.value);
   });
 
   const colorClasses = computed(() => {

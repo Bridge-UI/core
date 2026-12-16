@@ -1,6 +1,6 @@
 // ** External Imports
-import { mount } from "@vue/test-utils";
-import { expect, test } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { expect, test, vi } from "vitest";
 import { h, nextTick } from "vue";
 
 // ** Local Imports
@@ -139,4 +139,42 @@ test("it should expose the readonly state on the group", () => {
   const wrapper = mount(RadioGroup, { props: { readonly: true } });
 
   expect(wrapper.attributes("aria-readonly")).toBe("true");
+});
+
+test("it should restore the selection of cards inside a shadow root", async () => {
+  const host = document.createElement("div");
+  const root = host.attachShadow({ mode: "open" });
+  const target = document.createElement("div");
+  const errorHandler = vi.fn();
+
+  root.append(target);
+  document.body.append(host);
+
+  const wrapper = mount(RadioGroup, {
+    attachTo: target,
+    global: { config: { errorHandler } },
+    props: {
+      variant: "card",
+      modelValue: "monthly",
+      "onUpdate:modelValue": () => {},
+    },
+    slots: {
+      default: () => [
+        h(Radio, { value: "monthly" }),
+        h(Radio, { value: "yearly" }),
+      ],
+    },
+  });
+  const [monthly, yearly] = wrapper.findAll("input").map((input) => {
+    return input.element;
+  });
+
+  await wrapper.findAll(".group\\/form-control")[1]?.trigger("click");
+  await flushPromises();
+
+  expect(yearly?.checked).toBe(false);
+  expect(monthly?.checked).toBe(true);
+  expect(errorHandler).not.toHaveBeenCalled();
+  wrapper.unmount();
+  host.remove();
 });

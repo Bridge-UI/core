@@ -1,10 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { isNil, isUndefined } from "es-toolkit/compat";
-import { computed, inject, nextTick, ref, useAttrs } from "vue";
-
-// ** Core Imports
-import { syncControlGroupRadios } from "@bridge-ui/core/Domain";
+import { inject, useAttrs } from "vue";
 
 // ** Local Imports
 import {
@@ -13,6 +9,7 @@ import {
 } from "@/Components/FormControl";
 import { RADIO_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { useRadio } from "@/Components/Radio/composables/useRadio";
+import { useRadioModel } from "@/Components/Radio/composables/useRadioModel";
 import type { RadioOwnProps, RadioSlots } from "@/Components/Radio/radio.types";
 import { presentSlotNames } from "@/Utils";
 
@@ -33,65 +30,22 @@ const props = withDefaults(defineProps<RadioOwnProps>(), {
 
 const model = defineModel<number | string>();
 
-const uncontrolledChecked = ref(Boolean(props.defaultChecked));
-
-const isControlled = computed(() => {
-  return !isUndefined(attrs["onUpdate:modelValue"]) || !isNil(model.value);
-});
-
-const modelRef = computed(() => {
-  if (group && !isUndefined(props.value)) {
-    return group.value.value ?? undefined;
-  }
-
-  if (isControlled.value) {
-    return model.value;
-  }
-
-  if (uncontrolledChecked.value) {
-    return props.value;
-  }
-
-  return model.value;
-});
-
-const {
-  merged,
-  dotBind,
-  fieldBind,
-  inputBind,
-  isChecked,
-  formControl,
-  controlBind,
-} = useRadio(
-  () => ({ ...attrs, ...props }),
-  {
-    size: "md",
-    rounded: "full",
-    color: "primary",
-  },
-  modelRef,
+const { inputRef, onChange, selectedValue } = useRadioModel(
+  group,
+  props,
+  model,
 );
 
-async function onChange(event: Event) {
-  if (group && !isUndefined(props.value)) {
-    if (!props.disabled) {
-      group.value.onSelect(props.value);
-    }
-
-    // Vue leaves the native state alone when the parent rejects the change.
-    await nextTick();
-    syncControlGroupRadios(event.target as HTMLInputElement, group.value.value);
-
-    return;
-  }
-
-  uncontrolledChecked.value = true;
-
-  if (!isNil(merged.value.value)) {
-    model.value = merged.value.value;
-  }
-}
+const { dotBind, fieldBind, inputBind, isChecked, formControl, controlBind } =
+  useRadio(
+    () => ({ ...attrs, ...props }),
+    {
+      size: "md",
+      rounded: "full",
+      color: "primary",
+    },
+    selectedValue,
+  );
 </script>
 
 <template>
@@ -105,6 +59,7 @@ async function onChange(event: Event) {
 
     <label v-bind="fieldBind" :for="formControl.controlId.value">
       <input
+        ref="inputRef"
         v-bind="inputBind"
         :checked="isChecked"
         v-on:change="onChange"

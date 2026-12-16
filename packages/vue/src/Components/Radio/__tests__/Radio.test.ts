@@ -1,6 +1,7 @@
 // ** External Imports
-import { mount } from "@vue/test-utils";
-import { expect, test } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { expect, test, vi } from "vitest";
+import { h } from "vue";
 
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
@@ -238,4 +239,68 @@ test("it should not render FormControl props as attributes on the radio input", 
   expect(control.attributes("endlabel")).toBeUndefined();
   expect(control.attributes("description")).toBeUndefined();
   expect(control.attributes("hideerrormessage")).toBeUndefined();
+});
+
+test("it should deselect an uncontrolled radio when a sibling is selected", async () => {
+  const wrapper = mount(
+    () =>
+      h("form", [
+        h(Radio, { name: "plan", value: "basic", defaultChecked: true }),
+        h(Radio, { name: "plan", value: "pro" }),
+      ]),
+    { attachTo: document.body },
+  );
+  const [basic, pro] = wrapper.findAll("input").map((input) => input.element);
+
+  pro?.click();
+  await flushPromises();
+  expect(pro?.checked).toBe(true);
+  expect(basic?.checked).toBe(false);
+  expect(wrapper.findAll(".scale-100")).toHaveLength(1);
+
+  basic?.click();
+  await flushPromises();
+  expect(basic?.checked).toBe(true);
+  expect(wrapper.findAll(".scale-100")).toHaveLength(1);
+  wrapper.unmount();
+});
+
+test("it should restore controlled radios when the parent rejects the change", async () => {
+  const onUpdate = vi.fn();
+
+  const wrapper = mount(
+    () =>
+      ["basic", "pro"].map((value) => {
+        return h(Radio, {
+          value,
+          name: "plan",
+          modelValue: "basic",
+          "onUpdate:modelValue": onUpdate,
+        });
+      }),
+    { attachTo: document.body },
+  );
+  const [basic, pro] = wrapper.findAll("input").map((input) => input.element);
+
+  pro?.click();
+  await flushPromises();
+  expect(pro?.checked).toBe(false);
+  expect(basic?.checked).toBe(true);
+
+  pro?.click();
+  expect(onUpdate).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});
+
+test("it should clear the selection when the model is reset", async () => {
+  const wrapper = mount(Radio, {
+    props: { value: "a", modelValue: undefined as string | undefined },
+  });
+
+  await wrapper.find("input").setValue();
+  await wrapper.setProps({ modelValue: "a" });
+  expect(wrapper.find("input").element.checked).toBe(true);
+
+  await wrapper.setProps({ modelValue: undefined });
+  expect(wrapper.find("input").element.checked).toBe(false);
 });

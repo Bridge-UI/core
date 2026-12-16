@@ -151,3 +151,24 @@ test("it should apply className and style to the root, not the radio input", () 
   expect(control?.getAttribute("style")).toBeNull();
   expect(control?.classList.contains("field-root")).toBe(false);
 });
+
+test("it should deselect an uncontrolled radio when a sibling is selected", () => {
+  render(
+    <form aria-label="Plan">
+      <Radio name="plan" value="basic" defaultChecked endLabel="Basic" />
+      <Radio name="plan" value="pro" endLabel="Pro" />
+    </form>,
+  );
+  const form = screen.getByRole<HTMLFormElement>("form");
+  const [basic, pro] = screen.getAllByRole<HTMLInputElement>("radio");
+
+  fireEvent.click(pro!);
+  expect(pro?.checked).toBe(true);
+  expect(basic?.checked).toBe(false);
+  expect(form.querySelectorAll(".scale-100")).toHaveLength(1);
+  expect(new FormData(form).get("plan")).toBe("pro");
+
+  fireEvent.click(basic!);
+  expect(basic?.checked).toBe(true);
+  expect(form.querySelectorAll(".scale-100")).toHaveLength(1);
+});
