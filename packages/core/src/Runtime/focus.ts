@@ -41,6 +41,42 @@ export type FocusTrap = {
 };
 
 /**
+ * Content of a card that handles its own clicks.
+ */
+const CARD_INTERACTIVE_SELECTOR = [
+  "a",
+  "label",
+  "input",
+  "button",
+  "select",
+  "iframe",
+  "summary",
+  "textarea",
+  "audio[controls]",
+  "video[controls]",
+  '[tabindex]:not([tabindex^="-"])',
+  '[contenteditable]:not([contenteditable="false"])',
+  ...[
+    "tab",
+    "link",
+    "radio",
+    "button",
+    "option",
+    "slider",
+    "switch",
+    "textbox",
+    "checkbox",
+    "combobox",
+    "menuitem",
+    "treeitem",
+    "searchbox",
+    "spinbutton",
+    "menuitemradio",
+    "menuitemcheckbox",
+  ].map((role) => `[role="${role}"]`),
+].join(", ");
+
+/**
  * Activates a card's native input when its non-interactive surface is clicked.
  */
 export function activateControlCard(
@@ -48,14 +84,14 @@ export function activateControlCard(
   target: null | EventTarget,
   controlId: string,
 ) {
-  if (!(target instanceof Element)) {
+  // React events bubble through portals, so the target may be outside the card.
+  if (!(target instanceof Element) || !root.contains(target)) {
     return;
   }
 
-  const interactive = target.closest(
-    'a, button, input, label, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"]',
-  );
-  if (interactive && root.contains(interactive)) {
+  const interactive = target.closest(CARD_INTERACTIVE_SELECTOR);
+
+  if (interactive && interactive !== root && root.contains(interactive)) {
     return;
   }
 

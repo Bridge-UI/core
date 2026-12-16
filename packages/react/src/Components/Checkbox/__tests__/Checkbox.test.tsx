@@ -1,5 +1,6 @@
 // ** External Imports
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => {
@@ -205,4 +206,22 @@ test("it should keep a consumer aria-describedby next to the description id", ()
   expect(screen.getByRole("checkbox").getAttribute("aria-describedby")).toBe(
     "field-id-description field-help",
   );
+});
+
+test("it should not toggle a card from a click inside a portal", () => {
+  const onChange = vi.fn();
+
+  render(
+    <Checkbox
+      variant="card"
+      endLabel="Terms"
+      onChange={onChange}
+      slots={{
+        description: createPortal(<button>Open</button>, document.body),
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByText("Open"));
+
+  expect(onChange).not.toHaveBeenCalled();
 });
