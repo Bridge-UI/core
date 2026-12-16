@@ -12,33 +12,61 @@ import { Radio } from "@bridge-ui/react/Components/Radio";
 ## Usage
 
 ```tsx
-<RadioGroup value={billingPeriod} onChange={setBillingPeriod}>
-  <legend>Billing period</legend>
-  <Radio value="monthly" endLabel="Monthly" />
-  <Radio value="yearly" endLabel="Yearly" />
+<RadioGroup
+  required
+  error={!!error}
+  errorMessage={error}
+  value={billingPeriod}
+  label="Billing period"
+  onChange={setBillingPeriod}
+>
+  <div className="flex flex-col gap-2">
+    <Radio value="monthly" endLabel="Monthly" />
+    <Radio value="yearly" endLabel="Yearly" />
+  </div>
 </RadioGroup>
 ```
 
-`RadioGroup` renders a fieldset with the `radiogroup` role. Supply a legend, messages and layout yourself; associate messages using `aria-describedby`. An individual `variant` overrides the group. Native radios share the group's `name`, so browser keyboard navigation and form submission continue to work.
+`RadioGroup` renders a fieldset with the `radiogroup` role. `label` renders its legend, and `description` and `errorMessage` render below the options, already associated with the group and its options. Lay out the options with your own wrapper, so the spacing of the legend and the messages stays the same. An individual `variant` overrides the group. Native radios share the group's `name`, so browser keyboard navigation and form submission continue to work.
 
-A visible `legend` is recommended for the group name; `aria-label` or `aria-labelledby` can be used instead. Card surfaces activate their controls when clicked.
+A visible `label` is recommended for the group name; `aria-label`, `aria-labelledby` or your own `legend` can be used instead. Use one of them, not two. Card surfaces activate their controls when clicked.
 
-To require a selection in a native form, set `required` on one `Radio`: the browser validates every radio with the same name. Use `customProps={{ endLabel: { required: false } }}` on it to hide the label mark.
+`required` on the group adds the asterisk and `aria-required`, without native validation. To require a selection in a native form, set `required` on one `Radio`: the browser validates every radio with the same name. Use `customProps={{ endLabel: { required: false } }}` on it to hide the label mark.
 
 A group `error` applies the invalid state to every option and keeps their descriptions, unless an option shows its own `errorMessage`.
 
+The error message shows only while `error` is set, in place of the description, and does not reserve a row. Inside a group, an option reserves its own error row only when it has an `errorMessage`. Set `hideErrorMessage` to `false` to always reserve it.
+
+## Options in a row
+
+To place a group next to a text field, lay out the options in a row with the height of the field (`min-h-9` for `md`, `min-h-8` for `sm`), and set `w-auto` on each option:
+
+```tsx
+<RadioGroup label="Type" value={type} onChange={setType}>
+  <div className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2">
+    <Radio value="order" endLabel="Order" className="w-auto" />
+    <Radio value="shipping" endLabel="Shipping" className="w-auto" />
+  </div>
+</RadioGroup>
+```
+
 ## Props
 
-| Prop       | Type                       | Default     | Description                                          |
-| ---------- | -------------------------- | ----------- | ---------------------------------------------------- |
-| `color`    | `RadioColor`               | `"primary"` | Color inherited by child radios.                     |
-| `disabled` | `boolean`                  | `false`     | Disables every child radio.                          |
-| `error`    | `boolean`                  | `false`     | Applies invalid state to the group and child radios. |
-| `name`     | `string`                   | generated   | Name shared by child radio inputs.                   |
-| `readonly` | `boolean`                  | `false`     | Prevents changing the selected value.                |
-| `size`     | `RadioSize`                | `"md"`      | Size inherited by child radios.                      |
-| `value`    | `string \| number \| null` | —           | Selected value.                                      |
-| `variant`  | `"default" \| "card"`      | `"default"` | Visual style of each child option.                   |
-| `onChange` | `(value) => void`          | —           | Called when a different value is selected.           |
+| Prop           | Type                       | Default     | Description                                                             |
+| -------------- | -------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `color`        | `RadioColor`               | `"primary"` | Color inherited by child radios.                                        |
+| `description`  | `string`                   | —           | Helper text below the options, hidden while the error message is shown. |
+| `disabled`     | `boolean`                  | `false`     | Disables every child radio.                                             |
+| `error`        | `boolean`                  | `false`     | Applies invalid state to the group and child radios.                    |
+| `errorMessage` | `string`                   | —           | Error message below the options, shown when `error` is set.             |
+| `label`        | `string`                   | —           | Legend of the group.                                                    |
+| `name`         | `string`                   | generated   | Name shared by child radio inputs.                                      |
+| `readonly`     | `boolean`                  | `false`     | Prevents changing the selected value.                                   |
+| `required`     | `boolean`                  | `false`     | Shows the required asterisk on the legend and sets `aria-required`.     |
+| `size`         | `RadioSize`                | `"md"`      | Size inherited by child radios.                                         |
+| `slots`        | `ControlGroupSlots`        | —           | Custom `label`, `description` and `errorMessage` content.               |
+| `value`        | `string \| number \| null` | —           | Selected value.                                                         |
+| `variant`      | `"default" \| "card"`      | `"default"` | Visual style of each child option.                                      |
+| `onChange`     | `(value) => void`          | —           | Called when a different value is selected.                              |
 
 Use `defaultValue` for uncontrolled state. `RadioGroup` also accepts fieldset HTML attributes and React `children`.
