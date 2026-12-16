@@ -18,6 +18,7 @@ function FormControl({ field, children }: FormControlComponentProps) {
       data-invalid={api.invalidated || undefined}
       aria-disabled={api.isDisabled || undefined}
       aria-readonly={api.isReadonly || undefined}
+      data-bridge-control-card={api.isCard || undefined}
     >
       <div {...api.rowBind}>
         <FormControlLabel api={api} name="startLabel" />

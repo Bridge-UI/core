@@ -41,7 +41,7 @@ export type FocusTrap = {
 };
 
 /**
- * Content of a card that handles its own clicks.
+ * Content of a card that handles its own clicks, nested cards included.
  */
 const CARD_INTERACTIVE_SELECTOR = [
   "a",
@@ -54,6 +54,7 @@ const CARD_INTERACTIVE_SELECTOR = [
   "textarea",
   "audio[controls]",
   "video[controls]",
+  "[data-bridge-control-card]",
   '[tabindex]:not([tabindex^="-"])',
   '[contenteditable]:not([contenteditable="false"])',
   ...[
@@ -77,7 +78,22 @@ const CARD_INTERACTIVE_SELECTOR = [
 ].join(", ");
 
 /**
+ * Whether text is selected in `target`, as when a drag over it ends in a click.
+ * A click on text that is already selected only clears the selection.
+ */
+function isSelectingText(target: Element) {
+  const selection = target.ownerDocument.getSelection();
+
+  if (!selection || selection.isCollapsed) {
+    return false;
+  }
+
+  return selection.getRangeAt(0).intersectsNode(target);
+}
+
+/**
  * Activates a card's native input when its non-interactive surface is clicked.
+ * Selecting the text of the card does not activate it.
  */
 export function activateControlCard(
   root: HTMLElement,
@@ -92,6 +108,10 @@ export function activateControlCard(
   const interactive = target.closest(CARD_INTERACTIVE_SELECTOR);
 
   if (interactive && interactive !== root && root.contains(interactive)) {
+    return;
+  }
+
+  if (isSelectingText(target)) {
     return;
   }
 

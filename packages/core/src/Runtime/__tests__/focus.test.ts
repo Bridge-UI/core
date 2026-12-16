@@ -261,3 +261,30 @@ test("it should not activate a disabled card input", () => {
 
   expect(input.checked).toBe(false);
 });
+
+test("it should not activate the card input from a nested card", () => {
+  const { card, input } = renderCard();
+  const text = document.getElementById("text")!;
+
+  text.innerHTML = "<div data-bridge-control-card><span>Nested</span></div>";
+  card.setAttribute("data-bridge-control-card", "true");
+
+  activateControlCard(card, text.querySelector("span"), "control");
+  expect(input.checked).toBe(false);
+
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(true);
+});
+
+test("it should not activate the card input while its text is selected", () => {
+  const { card, input } = renderCard();
+  const text = document.getElementById("text")!;
+
+  document.getSelection()!.selectAllChildren(text);
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(false);
+
+  document.getSelection()!.removeAllRanges();
+  activateControlCard(card, text, "control");
+  expect(input.checked).toBe(true);
+});

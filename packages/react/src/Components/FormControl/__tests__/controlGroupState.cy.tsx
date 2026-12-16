@@ -167,3 +167,20 @@ test("it should keep one uncontrolled radio selected without a group", () => {
   cy.contains("Reset").click();
   expectChecked([false, true]);
 });
+
+test("it should change only the nested card", () => {
+  cy.mount(
+    <Checkbox
+      value="outer"
+      variant="card"
+      defaultChecked
+      endLabel="Outer"
+      slots={{
+        description: <Checkbox value="inner" variant="card" endLabel="Inner" />,
+      }}
+    />,
+  );
+
+  pressCard(1);
+  expectChecked([true, true]);
+});

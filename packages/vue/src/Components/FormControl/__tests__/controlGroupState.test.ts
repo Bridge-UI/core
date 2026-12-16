@@ -387,3 +387,24 @@ test.each(stateCases)(
     expect(onChange).not.toHaveBeenCalled();
   },
 );
+
+test.each(controls)(
+  "it should change only the nested $name card",
+  async ({ Control }) => {
+    render(() =>
+      h(
+        Control,
+        {
+          value: "outer",
+          variant: "card",
+          endLabel: "Outer",
+          defaultChecked: true,
+        },
+        { description: () => h(Control, { value: "inner", variant: "card" }) },
+      ),
+    );
+
+    await press("card", 1);
+    expectChecked([true, true]);
+  },
+);

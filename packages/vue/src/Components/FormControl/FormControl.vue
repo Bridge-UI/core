@@ -36,6 +36,7 @@ const api = computed((): UseFormControlReturn => {
     :data-invalid="api.invalidated.value || undefined"
     :aria-disabled="api.isDisabled.value || undefined"
     :aria-readonly="api.isReadonly.value || undefined"
+    :data-bridge-control-card="api.isCard.value || undefined"
   >
     <div v-bind="api.rowBind.value">
       <FormControlLabel :api="api" name="startLabel">
