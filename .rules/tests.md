@@ -1,6 +1,7 @@
 # Tests
 
 - Each visual component in react and vue has exactly 3 files in `__tests__/`: `{Component}.test.tsx` / `.test.ts` (Vitest + Testing Library: render, props, a11y, interactions), `{Component}.cy.tsx` / `.cy.ts` (Cypress component: visible DOM, classes, basic gestures) and `use{Component}.test.ts` (the hook or composable: state, binds, merged props). Isolated sub-hooks may have their own file (`useListboxNavigation.test.ts`).
+- `FormControl/__tests__/controlGroupState.test.*` runs every grouped control through the same interactions and checks that the native, drawn and emitted states agree. `controlGroupState.cy.*` repeats the main ones in the browser, where the order of `click` and `change` and the form reset differ from the simulated DOM. Add a case there when changing how Checkbox, Radio, Switch or their groups hold state.
 - Each core module has one `__tests__/{name}.test.ts` in its folder (`Domain/`, `Runtime/`, `Layer/`, `Utils/`).
 - Every case is `test("it should …")`, never `it(`, with the infinitive after _should_.
 - React and Vue tests (component, hook, Cypress) have no `describe()`. Core tests may wrap the cases in `describe("functionName", …)`.

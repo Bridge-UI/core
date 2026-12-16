@@ -1,0 +1,389 @@
+// ** External Imports
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { afterEach, expect, test, vi } from "vitest";
+import { defineComponent, h, ref, type Component, type VNode } from "vue";
+
+// ** Local Imports
+import { Checkbox } from "@/Components/Checkbox";
+import { CheckboxGroup } from "@/Components/CheckboxGroup";
+import { Radio } from "@/Components/Radio";
+import { RadioGroup } from "@/Components/RadioGroup";
+import { Switch } from "@/Components/Switch";
+import { SwitchGroup } from "@/Components/SwitchGroup";
+import { BridgeUIProvider } from "@/Provider";
+
+type Gesture = "card" | "input" | "label";
+
+type ControlCase = {
+  Control: Component;
+  Group: Component;
+  name: string;
+  single: boolean;
+};
+
+const controls = [
+  { single: true, name: "Radio", Control: Radio, Group: RadioGroup },
+  { single: false, name: "Switch", Control: Switch, Group: SwitchGroup },
+  { single: false, name: "Checkbox", Control: Checkbox, Group: CheckboxGroup },
+] as unknown as ControlCase[];
+
+const gestures = ["card", "input", "label"] as const;
+
+const cases = controls.flatMap((control) => {
+  return gestures.map((gesture) => ({ ...control, gesture }));
+});
+
+/**
+ * jsdom does not restore the selected radio when a click is prevented, so the
+ * readonly radios are covered in `controlGroupState.cy.ts`.
+ */
+const stateCases = cases
+  .flatMap((entry) => [
+    { ...entry, state: "disabled" as const },
+    { ...entry, state: "readonly" as const },
+  ])
+  .filter(({ name, state }) => name !== "Radio" || state !== "readonly");
+
+function getCards() {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".group\\/form-control"),
+  );
+}
+
+function getInputs() {
+  return Array.from(document.querySelectorAll("input"));
+}
+
+/**
+ * The native state, the drawn state and the description references must agree
+ * after every interaction.
+ */
+function expectChecked(expected: boolean[]) {
+  const drawn = getCards().map((card) => card.hasAttribute("data-checked"));
+
+  const missingReferences = getInputs()
+    .flatMap((input) => {
+      return (input.getAttribute("aria-describedby") ?? "").split(" ");
+    })
+    .filter((id) => id && !document.getElementById(id));
+
+  expect(drawn).toEqual(expected);
+  expect(missingReferences).toEqual([]);
+  expect(getInputs().map((input) => input.checked)).toEqual(expected);
+}
+
+function getTarget(gesture: Gesture, index: number) {
+  const card = getCards()[index]!;
+
+  if (gesture === "card") {
+    return card;
+  }
+
+  if (gesture === "input") {
+    return getInputs()[index]!;
+  }
+
+  return Array.from(card.querySelectorAll("label")).at(-1)!;
+}
+
+let wrapper: undefined | VueWrapper;
+
+afterEach(() => {
+  wrapper?.unmount();
+});
+
+function render(renderContent: () => VNode) {
+  wrapper = mount(defineComponent({ setup: () => renderContent }), {
+    attachTo: document.body,
+  });
+}
+
+function renderOptions(
+  Control: ControlCase["Control"],
+  secondProps: Record<string, unknown> = {},
+) {
+  return ["first", "second", "third"].map((value) => {
+    return h(Control, {
+      value,
+      key: value,
+      variant: "card",
+      endLabel: value,
+      description: "Helper",
+      ...(value === "second" && secondProps),
+    });
+  });
+}
+
+async function press(gesture: Gesture, index: number) {
+  getTarget(gesture, index).click();
+  await flushPromises();
+}
+
+test.each(cases)(
+  "it should keep an uncontrolled $name group in step from the $gesture",
+  async ({ Group, single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h("form", [
+        h(
+          Group,
+          {
+            name: "plan",
+            "onUpdate:modelValue": onChange,
+            defaultValue: single ? "first" : ["first"],
+          },
+          () => renderOptions(Control),
+        ),
+      ]),
+    );
+    expectChecked([true, false, false]);
+
+    await press(gesture, 2);
+    expectChecked([!single, false, true]);
+    expect(onChange.mock.calls).toEqual([
+      [single ? "third" : ["first", "third"]],
+    ]);
+
+    await press(gesture, 0);
+    expectChecked([single, false, !single]);
+    expect(
+      new FormData(document.querySelector("form")!).getAll("plan"),
+    ).toEqual([single ? "first" : "third"]);
+  },
+);
+
+test.each(cases)(
+  "it should keep a controlled $name group in step from the $gesture",
+  async ({ Group, single, Control, gesture }) => {
+    const value = ref<unknown>(single ? null : []);
+
+    render(() => {
+      return h(
+        Group,
+        {
+          modelValue: value.value,
+          "onUpdate:modelValue": (next: unknown) => (value.value = next),
+        },
+        () => renderOptions(Control),
+      );
+    });
+    expectChecked([false, false, false]);
+
+    await press(gesture, 1);
+    expectChecked([false, true, false]);
+
+    await press(gesture, 0);
+    expectChecked([true, !single, false]);
+  },
+);
+
+test.each(cases)(
+  "it should restore a $name group that rejects changes from the $gesture",
+  async ({ Group, single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h(
+        Group,
+        {
+          "onUpdate:modelValue": onChange,
+          modelValue: single ? "first" : ["first"],
+        },
+        () => renderOptions(Control),
+      ),
+    );
+
+    await press(gesture, 1);
+    expectChecked([true, false, false]);
+
+    await press(gesture, 1);
+    expectChecked([true, false, false]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  },
+);
+
+test.each(stateCases)(
+  "it should not change a $state $name group from the $gesture",
+  async ({ Group, state, single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h(
+        Group,
+        {
+          [state]: true,
+          "onUpdate:modelValue": onChange,
+          defaultValue: single ? "first" : ["first"],
+        },
+        () => renderOptions(Control),
+      ),
+    );
+    await press(gesture, 1);
+
+    expectChecked([true, false, false]);
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
+
+test.each(stateCases)(
+  "it should not change a $state $name option from the $gesture",
+  async ({ Group, state, single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h(
+        Group,
+        {
+          "onUpdate:modelValue": onChange,
+          defaultValue: single ? "first" : ["first"],
+        },
+        () => renderOptions(Control, { [state]: true }),
+      ),
+    );
+
+    await press(gesture, 1);
+    expectChecked([true, false, false]);
+    expect(onChange).not.toHaveBeenCalled();
+
+    await press(gesture, 2);
+    expectChecked([!single, false, true]);
+  },
+);
+
+test.each(stateCases)(
+  "it should apply the configured $state default to a grouped $name from the $gesture",
+  async ({ name, Group, state, single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h(
+        BridgeUIProvider,
+        { components: { [name]: { defaultProps: { [state]: true } } } },
+        () =>
+          h(
+            Group,
+            {
+              "onUpdate:modelValue": onChange,
+              defaultValue: single ? "first" : ["first"],
+            },
+            () => renderOptions(Control),
+          ),
+      ),
+    );
+    await press(gesture, 1);
+
+    expectChecked([true, false, false]);
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
+
+test.each(cases)(
+  "it should keep a standalone $name in step from the $gesture",
+  async ({ Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() => {
+      return h(Control, {
+        value: "first",
+        variant: "card",
+        endLabel: "First",
+        description: "Helper",
+        "onUpdate:modelValue": onChange,
+      });
+    });
+    expectChecked([false]);
+
+    await press(gesture, 0);
+    expectChecked([true]);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  },
+);
+
+test.each(cases)(
+  "it should restore a standalone $name that rejects changes from the $gesture",
+  async ({ single, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() => {
+      return h(Control, {
+        value: "first",
+        variant: "card",
+        endLabel: "First",
+        "onUpdate:modelValue": onChange,
+        modelValue: single ? "other" : false,
+      });
+    });
+
+    await press(gesture, 0);
+    expectChecked([false]);
+
+    await press(gesture, 0);
+    expectChecked([false]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  },
+);
+
+test.each(controls)(
+  "it should keep a $name group in step when the form is reset",
+  async ({ Group, single, Control }) => {
+    render(() =>
+      h("form", [
+        h(
+          Group,
+          { name: "plan", defaultValue: single ? "first" : ["first"] },
+          () => renderOptions(Control),
+        ),
+      ]),
+    );
+    await press("input", 2);
+    document.querySelector("form")!.reset();
+    await flushPromises();
+
+    expectChecked([!single, false, true]);
+  },
+);
+
+test.each(controls)(
+  "it should clear a $name group when the model is reset",
+  async ({ Group, single, Control }) => {
+    const value = ref<unknown>(single ? "second" : ["second"]);
+
+    render(() => {
+      return h(Group, { modelValue: value.value }, () =>
+        renderOptions(Control),
+      );
+    });
+    expectChecked([false, true, false]);
+
+    value.value = undefined;
+    await flushPromises();
+    expectChecked([false, false, false]);
+  },
+);
+
+test.each(stateCases)(
+  "it should apply the configured $state default to a standalone $name from the $gesture",
+  async ({ name, state, Control, gesture }) => {
+    const onChange = vi.fn();
+
+    render(() => {
+      return h(
+        BridgeUIProvider,
+        { components: { [name]: { defaultProps: { [state]: true } } } },
+        () => {
+          return h(Control, {
+            value: "first",
+            variant: "card",
+            endLabel: "First",
+            "onUpdate:modelValue": onChange,
+          });
+        },
+      );
+    });
+    await press(gesture, 0);
+
+    expectChecked([false]);
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
