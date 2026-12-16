@@ -9,6 +9,7 @@ afterEach(() => {
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
+import { BridgeUIProvider } from "@/Provider";
 
 test("it should apply the card variant outside a group", () => {
   const { container } = render(<Checkbox variant="card" endLabel="Email" />);
@@ -224,4 +225,81 @@ test("it should not toggle a card from a click inside a portal", () => {
   fireEvent.click(screen.getByText("Open"));
 
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("it should follow the color and the invalid state in the card", () => {
+  const { rerender, container } = render(
+    <Checkbox variant="card" color="success" endLabel="Email" />,
+  );
+  const card = container.querySelector(".group\\/form-control");
+
+  expect(card?.className).not.toContain("primary");
+  expect(card?.className).toContain("data-checked:border-success-500");
+
+  rerender(<Checkbox error variant="card" color="success" endLabel="Email" />);
+  expect(card?.className).toContain("data-checked:border-error-500");
+});
+
+test("it should use the primary card classes for a custom color without them", () => {
+  const { container } = render(
+    <BridgeUIProvider
+      components={{
+        Checkbox: {
+          defaultProps: { color: "brand" as never },
+          tokens: {
+            color: {
+              brand: { base: "", checked: "bg-brand", focus: "ring-brand" },
+            } as never,
+          },
+        },
+      }}
+    >
+      <Checkbox variant="card" endLabel="Email" />
+    </BridgeUIProvider>,
+  );
+  const card = container.querySelector(".group\\/form-control");
+
+  expect(card?.className).toContain("data-checked:border-primary-500");
+});
+
+test("it should stay indeterminate when the change is rejected", () => {
+  render(<Checkbox indeterminate checked={false} onChange={() => {}} />);
+  const input = screen.getByRole<HTMLInputElement>("checkbox");
+
+  fireEvent.click(input);
+
+  expect(input.checked).toBe(false);
+  expect(input.indeterminate).toBe(true);
+});
+
+test("it should mark the card only while its own control is checked", () => {
+  const { container } = render(
+    <Checkbox
+      variant="card"
+      endLabel="Custom"
+      slots={{
+        description: (
+          <select>
+            <option>Monthly</option>
+          </select>
+        ),
+      }}
+    />,
+  );
+  const card = container.querySelector(".group\\/form-control");
+
+  expect(card?.hasAttribute("data-checked")).toBe(false);
+
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(card?.hasAttribute("data-checked")).toBe(true);
+});
+
+test("it should not show a pointer on a readonly card", () => {
+  const { rerender, container } = render(<Checkbox variant="card" />);
+  const card = container.querySelector(".group\\/form-control");
+
+  expect(card?.classList.contains("cursor-pointer")).toBe(true);
+
+  rerender(<Checkbox readonly variant="card" />);
+  expect(card?.classList.contains("cursor-pointer")).toBe(false);
 });

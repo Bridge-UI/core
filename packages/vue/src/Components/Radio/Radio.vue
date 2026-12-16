@@ -24,6 +24,10 @@ defineSlots<RadioSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<RadioOwnProps>(), {
+  error: undefined,
+  disabled: undefined,
+  readonly: undefined,
+  required: undefined,
   hideErrorMessage: undefined,
 });
 

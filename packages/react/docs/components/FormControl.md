@@ -49,10 +49,10 @@ import { FormControl } from "@bridge-ui/react";
 | `classes`          | `FormControlClasses`     | —       | Classes for labels, description, error, and layout chrome.                                                                          |
 | `controlId`        | `string`                 | —       | Associates labels and helper text with a form control. When omitted, an id is generated automatically.                              |
 | `customProps`      | `FormControlCustomProps` | —       | Extra props for internal parts (`row`, `endLabel`, `description`, …).                                                               |
-| `description`      | `string`                 | —       | Helper text below the control row (hidden when invalid).                                                                            |
+| `description`      | `string`                 | —       | Helper text below the control row (hidden while the error message is shown).                                                        |
 | `disabled`         | `boolean`                | `false` | Whether the control is disabled.                                                                                                    |
 | `endLabel`         | `string`                 | —       | Inline-end label after the control (right in LTR, left in RTL).                                                                     |
-| `error`            | `boolean`                | `false` | When `true`, applies invalid styling on labels and hides description.                                                               |
+| `error`            | `boolean`                | `false` | When `true`, applies invalid styling on labels. The description gives way to the error message when it is shown.                    |
 | `errorMessage`     | `string`                 | —       | Error message below the control row.                                                                                                |
 | `field`            | `UseFormControlReturn`   | —       | Pre-composed form control API from a parent composable. Used by `<FormControl field={…} />`; not set on Checkbox, Radio, or Switch. |
 | `hideErrorMessage` | `boolean`                | `false` | When `true`, hides the error message and does not reserve space for it.                                                             |

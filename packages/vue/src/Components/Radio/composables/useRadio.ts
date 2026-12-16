@@ -98,6 +98,13 @@ export function useRadio(
     props: () => split.value.componentProps,
   });
 
+  const colorTokens = computed(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeRadio.value?.tokens?.color,
+    );
+  });
+
   const formControl = useFormControl(
     () => omit(currentProps.value, ["variant"]),
     {
@@ -106,7 +113,9 @@ export function useRadio(
       size: libDefaults.size ?? "sm",
     },
     {
+      colorTokens,
       componentName: "Radio",
+      color: () => merged.value.color,
       variant: () => merged.value.variant,
       groupError: () => group?.value.error,
     },
@@ -132,13 +141,8 @@ export function useRadio(
   });
 
   const colorClasses = computed(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeRadio.value?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens.value,
       color: merged.value.color,
       invalid: formControl.invalidated.value,
     });

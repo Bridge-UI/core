@@ -142,9 +142,10 @@ test("it should render description when description prop is provided", () => {
   expect(wrapper.text()).toContain("Helper text");
 });
 
-test("it should hide description when field is invalid", () => {
+test("it should hide the description while the error message is shown", () => {
   const wrapper = mountFormControl({
     error: true,
+    errorMessage: "Required",
     description: "Helper text",
   });
 
@@ -269,4 +270,16 @@ test("it should render end label from slot", () => {
   });
 
   expect(slotWrapper.text()).toContain("Slot label");
+});
+
+test("it should keep the description when the error message is hidden", () => {
+  const wrapper = mountFormControl({
+    error: true,
+    description: "Helper",
+    hideErrorMessage: true,
+    errorMessage: "Required",
+  });
+
+  expect(wrapper.text()).toContain("Helper");
+  expect(wrapper.text()).not.toContain("Required");
 });

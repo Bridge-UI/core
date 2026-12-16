@@ -1,7 +1,7 @@
 // ** External Imports
-import { get, isNil, isNull, isUndefined, omit } from "es-toolkit/compat";
+import { get, isNull, isUndefined, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 
 // ** Core Imports
 import {
@@ -25,6 +25,7 @@ import {
 
 // ** Local Imports
 import { RadioGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlChecked } from "@/Components/FormControl/hooks/useControlChecked";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import type {
   RadioClasses,
@@ -104,6 +105,13 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     componentName: "Radio",
   });
 
+  const { checked, fieldRef, isControlled, setUncontrolledChecked } =
+    useControlChecked(componentProps);
+
+  const colorTokens = useMemo(() => {
+    return mergeBridgeUILayeredClasses(colorProps, bridgeRadio?.tokens?.color);
+  }, [bridgeRadio?.tokens?.color]);
+
   const formControl = useFormControl(
     omit(groupedProps, ["variant"]),
     {
@@ -112,6 +120,9 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
       size: libDefaults.size ?? "sm",
     },
     {
+      checked,
+      colorTokens,
+      color: merged.color,
       componentName: "Radio",
       variant: merged.variant,
       groupError: group?.error,
@@ -137,34 +148,13 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     props: componentProps,
   });
 
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(() => {
-    return Boolean(componentProps.defaultChecked);
-  });
-
-  const isControlled = derived(() => {
-    return !isNil(componentProps.checked);
-  });
-
-  const checked = derived(() => {
-    if (isControlled) {
-      return Boolean(merged.checked);
-    }
-
-    return uncontrolledChecked;
-  });
-
   const colorClasses = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeRadio?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens,
       color: merged.color,
       invalid: formControl.invalidated,
     });
-  }, [formControl.invalidated, merged.color, bridgeRadio?.tokens?.color]);
+  }, [colorTokens, merged.color, formControl.invalidated]);
 
   const sizeClasses = useMemo(() => {
     const classes = mergeBridgeUILayeredClasses(
@@ -253,7 +243,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
 
   const fieldBind = derived(() => {
     return mergePartBind(
-      {},
+      { ref: fieldRef },
       {},
       cn({
         "relative inline-flex shrink-0 items-center": true,
@@ -272,6 +262,5 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     inputBind,
     formControl,
     controlBind,
-    isCard: formControl.isCard,
   };
 }

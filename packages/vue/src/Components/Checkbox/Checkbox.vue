@@ -29,6 +29,11 @@ defineSlots<CheckboxSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CheckboxOwnProps>(), {
+  error: undefined,
+  disabled: undefined,
+  readonly: undefined,
+  required: undefined,
+  indeterminate: undefined,
   hideErrorMessage: undefined,
 });
 
@@ -51,6 +56,7 @@ const {
   isChecked,
   formControl,
   controlBind,
+  syncIndeterminate,
 } = useCheckbox(
   () => ({ ...attrs, ...props }),
   {
@@ -60,6 +66,13 @@ const {
   },
   checked,
 );
+
+async function onInputChange(event: Event) {
+  await onChange(event);
+
+  // The browser clears it on click, even when the change is rejected.
+  syncIndeterminate();
+}
 </script>
 
 <template>
@@ -76,7 +89,7 @@ const {
         ref="inputRef"
         v-bind="inputBind"
         :checked="isChecked"
-        v-on:change="onChange"
+        v-on:change="onInputChange"
         v-on:click="formControl.preventReadonlyChange"
       />
 

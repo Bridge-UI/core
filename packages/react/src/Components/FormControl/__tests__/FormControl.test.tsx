@@ -106,8 +106,14 @@ test("it should render description when description prop is provided", () => {
   expect(screen.getByText("Helper text")).toBeTruthy();
 });
 
-test("it should hide description when field is invalid", () => {
-  render(<FormControlHarness error description="Helper text" />);
+test("it should hide the description while the error message is shown", () => {
+  render(
+    <FormControlHarness
+      error
+      errorMessage="Required"
+      description="Helper text"
+    />,
+  );
 
   expect(screen.queryByText("Helper text")).toBeNull();
 });
@@ -208,4 +214,18 @@ test("it should render end label from slots", () => {
   );
 
   expect(screen.getByText("Slot label")).toBeTruthy();
+});
+
+test("it should keep the description when the error message is hidden", () => {
+  render(
+    <FormControlHarness
+      error
+      hideErrorMessage
+      description="Helper"
+      errorMessage="Required"
+    />,
+  );
+
+  expect(screen.getByText("Helper")).toBeTruthy();
+  expect(screen.queryByText("Required")).toBeNull();
 });

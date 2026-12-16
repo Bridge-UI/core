@@ -83,7 +83,7 @@ export function useCheckbox(
 
       return {
         name: context.name,
-        disabled: context.isOptionDisabled(groupValue, disabled),
+        disabled: context.isOptionDisabled(groupValue) || disabled,
       };
     },
   );
@@ -105,6 +105,17 @@ export function useCheckbox(
     props: () => split.value.componentProps,
   });
 
+  const isChecked = computed(() => {
+    return Boolean(toValue(checked));
+  });
+
+  const colorTokens = computed(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeCheckbox.value?.tokens?.color,
+    );
+  });
+
   const formControl = useFormControl(
     () => omit(currentProps.value, ["variant"]),
     {
@@ -113,7 +124,10 @@ export function useCheckbox(
       size: libDefaults.size ?? "sm",
     },
     {
+      colorTokens,
+      checked: isChecked,
       componentName: "Checkbox",
+      color: () => merged.value.color,
       variant: () => merged.value.variant,
       groupError: () => group?.value.error,
     },
@@ -128,18 +142,9 @@ export function useCheckbox(
     props: () => split.value.componentProps,
   });
 
-  const isChecked = computed(() => {
-    return Boolean(toValue(checked));
-  });
-
   const colorClasses = computed(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeCheckbox.value?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens.value,
       color: merged.value.color,
       invalid: formControl.invalidated.value,
     });
@@ -163,11 +168,13 @@ export function useCheckbox(
     return get(classes, merged.value.rounded ?? "sm");
   });
 
-  watchEffect(() => {
+  function syncIndeterminate() {
     if (inputRef.value) {
       inputRef.value.indeterminate = Boolean(merged.value.indeterminate);
     }
-  });
+  }
+
+  watchEffect(syncIndeterminate);
 
   const inputBind = computed(() => {
     return mergePartBind(
@@ -243,5 +250,6 @@ export function useCheckbox(
     isChecked,
     formControl,
     controlBind,
+    syncIndeterminate,
   };
 }

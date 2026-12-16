@@ -36,8 +36,8 @@ export function useControlGroupSelection(
     return isControlGroupValueSelected(currentValue.value, value);
   }
 
-  function isOptionDisabled(value: SelectValue, disabled = false) {
-    if (props.disabled || disabled) {
+  function isOptionDisabled(value: SelectValue) {
+    if (props.disabled) {
       return true;
     }
 

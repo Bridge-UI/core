@@ -79,7 +79,7 @@ export function useSwitch(
 
       return {
         name: context.name,
-        disabled: context.isOptionDisabled(groupValue, disabled),
+        disabled: context.isOptionDisabled(groupValue) || disabled,
       };
     },
   );
@@ -101,6 +101,17 @@ export function useSwitch(
     props: () => split.value.componentProps,
   });
 
+  const isChecked = computed(() => {
+    return Boolean(toValue(checked));
+  });
+
+  const colorTokens = computed(() => {
+    return mergeBridgeUILayeredClasses(
+      colorProps,
+      bridgeSwitch.value?.tokens?.color,
+    );
+  });
+
   const formControl = useFormControl(
     () => omit(currentProps.value, ["variant"]),
     {
@@ -109,7 +120,10 @@ export function useSwitch(
       size: libDefaults.size ?? "sm",
     },
     {
+      colorTokens,
+      checked: isChecked,
       componentName: "Switch",
+      color: () => merged.value.color,
       variant: () => merged.value.variant,
       groupError: () => group?.value.error,
     },
@@ -124,18 +138,9 @@ export function useSwitch(
     props: () => split.value.componentProps,
   });
 
-  const isChecked = computed(() => {
-    return Boolean(toValue(checked));
-  });
-
   const colorClasses = computed(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeSwitch.value?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens.value,
       color: merged.value.color,
       invalid: formControl.invalidated.value,
     });

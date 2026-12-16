@@ -24,6 +24,10 @@ defineSlots<SwitchSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SwitchOwnProps>(), {
+  error: undefined,
+  disabled: undefined,
+  readonly: undefined,
+  required: undefined,
   hideErrorMessage: undefined,
 });
 

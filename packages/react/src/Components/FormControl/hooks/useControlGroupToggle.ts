@@ -51,7 +51,7 @@ export function useControlGroupToggle<TProps extends ControlGroupToggleProps>(
     ...inheritedProps,
     name: group.name,
     checked: group.isSelected(groupValue),
-    disabled: group.isOptionDisabled(groupValue, props.disabled),
+    disabled: group.isOptionDisabled(groupValue) || props.disabled,
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
       props.onChange?.(event);
       group.onToggle(groupValue, event.target);

@@ -50,8 +50,8 @@ export function useControlGroupSelection({
   );
 
   const isOptionDisabled = useCallback(
-    (optionValue: SelectValue, optionDisabled = false) => {
-      if (disabled || optionDisabled) {
+    (optionValue: SelectValue) => {
+      if (disabled) {
         return true;
       }
 

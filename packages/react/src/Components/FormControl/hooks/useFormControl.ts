@@ -1,13 +1,15 @@
 // ** External Imports
 import { get, omit, pick } from "es-toolkit/compat";
-import type { InputHTMLAttributes } from "react";
-import { useId } from "react";
+import type { InputHTMLAttributes, MouseEvent } from "react";
+import { useId, useRef } from "react";
 
 // ** Core Imports
 import type { ControlGroupVariant } from "@bridge-ui/core/Domain";
+import { activateControlCard } from "@bridge-ui/core/Runtime";
 import { labelSizeProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
+  getColorToken,
   joinIdRefs,
   splitComponentProps,
   type LibDefaultsShape,
@@ -61,6 +63,21 @@ type FormControlMerged = MergeLibDefaults<
  */
 export type FormControlOptions = {
   /**
+   * Whether the control is checked, for the card.
+   */
+  checked?: boolean;
+
+  /**
+   * Color of the control, also applied to the card.
+   */
+  color?: string;
+
+  /**
+   * Color tokens of the control, with the classes of the card.
+   */
+  colorTokens?: { primary?: { card?: string } };
+
+  /**
    * Public registry key that owns FormControl chrome defaults/tokens.
    * Defaults to `FormControl`; Checkbox / Radio / Switch pass their own key
    * so chrome cascades (`FormControl` → parent).
@@ -68,8 +85,7 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
-   * Whether the parent group is invalid. Applies the invalid state but keeps
-   * the description, which only gives way to the control's own error.
+   * Whether the parent group is invalid.
    */
   groupError?: boolean;
 
@@ -85,6 +101,8 @@ export function useFormControl(
   options: FormControlOptions = {},
 ) {
   const autoId = useId();
+
+  const activatingCard = useRef(false);
 
   const { componentProps, inheritedAttrs } = splitComponentProps<
     Omit<FormControlProps, "field">,
@@ -147,6 +165,10 @@ export function useFormControl(
     return Boolean(merged.disabled);
   });
 
+  const isChecked = derived(() => {
+    return options.checked === true;
+  });
+
   const isReadonly = derived(() => {
     return Boolean(merged.readonly);
   });
@@ -166,10 +188,7 @@ export function useFormControl(
   });
 
   const hidesDescription = derived(() => {
-    return (
-      merged.error === true ||
-      (showErrorMessageContent && reservesErrorMessageSpace)
-    );
+    return showErrorMessageContent && reservesErrorMessageSpace;
   });
 
   const ariaDescribedBy = derived(() => {
@@ -182,11 +201,7 @@ export function useFormControl(
       ids.push(`${controlId}-description`);
     }
 
-    if (
-      invalidated &&
-      reservesErrorMessageSpace &&
-      hasSlotOrProp(slots, "errorMessage", merged.errorMessage)
-    ) {
+    if (hidesDescription) {
       ids.push(`${controlId}-error`);
     }
 
@@ -202,25 +217,58 @@ export function useFormControl(
     return get(labelSizeProps, merged.size ?? "md");
   });
 
-  const rootBind = derived(() => {
+  const cardColorClasses = derived((): string | undefined => {
+    const classes = getColorToken({
+      color: options.color,
+      invalid: invalidated,
+      tokens: options.colorTokens,
+    });
+
+    return classes?.card ?? options.colorTokens?.primary?.card;
+  });
+
+  const rootPartBind = derived(() => {
     return mergePartBind(
       customProps?.root,
       {
         className: cn(inheritedAttrs.className),
         ...pick(inheritedAttrs, ["style"]),
       },
-      cn(
-        {
-          "group/form-control relative w-full": true,
-          "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
-          [mergedClasses.root ?? ""]: true,
-        },
-        {
-          "cursor-pointer rounded-md border border-dark-200 p-3 transition has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500/30 dark:border-dark-700 dark:has-[:checked]:bg-primary-950":
-            isCard,
-        },
-      ),
+      cn({
+        "group/form-control relative w-full": true,
+        "aria-disabled:pointer-events-none aria-disabled:select-none aria-disabled:opacity-60 aria-disabled:cursor-not-allowed": true,
+        "rounded-md border border-dark-200 p-3 transition has-[>div>label>input:focus-visible]:ring-2 dark:border-dark-700":
+          isCard,
+        "cursor-pointer": isCard && !isReadonly,
+        [cardColorClasses ?? ""]: isCard,
+        [mergedClasses.root ?? ""]: true,
+      }),
     );
+  });
+
+  function onCardClick(event: MouseEvent<HTMLDivElement>) {
+    if (activatingCard.current) {
+      return;
+    }
+
+    rootPartBind.onClick?.(event);
+
+    if (!isDisabled && !isReadonly && !event.defaultPrevented) {
+      activatingCard.current = true;
+      try {
+        activateControlCard(event.currentTarget, event.target, controlId);
+      } finally {
+        activatingCard.current = false;
+      }
+    }
+  }
+
+  const rootBind = derived(() => {
+    if (!isCard) {
+      return rootPartBind;
+    }
+
+    return { ...rootPartBind, onClick: onCardClick };
   });
 
   const rowBind = derived(() => {
@@ -299,6 +347,7 @@ export function useFormControl(
     isCard,
     rowBind,
     rootBind,
+    isChecked,
     controlId,
     isDisabled,
     isReadonly,

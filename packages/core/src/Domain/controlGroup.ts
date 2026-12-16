@@ -93,9 +93,9 @@ export interface ControlGroupContextBase<TColor, TSize> {
  */
 export interface ControlGroupSelectionState {
   /**
-   * Checks whether an option is disabled, including group constraints.
+   * Checks whether the group disables an option.
    */
-  isOptionDisabled: (value: SelectValue, disabled?: boolean) => boolean;
+  isOptionDisabled: (value: SelectValue) => boolean;
 
   /**
    * Checks whether an option is selected.
@@ -136,7 +136,8 @@ export function resolveControlGroupValue(
 
 /**
  * Merges the state of a group into the props of a control. The control's own
- * appearance wins, and either side can disable it or make it read-only.
+ * appearance wins, and either side can disable it or make it read-only. State
+ * that neither side sets stays unset, so the configured defaults apply.
  */
 export function inheritControlGroupProps<
   TProps extends ControlGroupInheritedProps,
@@ -146,8 +147,8 @@ export function inheritControlGroupProps<
     size: props.size ?? group.size,
     color: props.color ?? group.color,
     variant: props.variant ?? group.variant,
-    disabled: Boolean(props.disabled || group.disabled),
-    readonly: Boolean(props.readonly || group.readonly),
+    disabled: group.disabled || props.disabled,
+    readonly: group.readonly || props.readonly,
     customProps: {
       ...props.customProps,
       input: {

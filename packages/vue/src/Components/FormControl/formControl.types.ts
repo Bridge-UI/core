@@ -103,7 +103,8 @@ export interface FormControlOwnProps {
   customProps?: FormControlCustomProps;
 
   /**
-   * Helper text below the control row (hidden when invalid).
+   * Helper text below the control row (hidden while the error
+   * message is shown).
    *
    * @default undefined
    */
@@ -124,7 +125,8 @@ export interface FormControlOwnProps {
   endLabel?: string;
 
   /**
-   * When `true`, applies invalid styling on labels and hides description.
+   * When `true`, applies invalid styling on labels. The description gives way
+   * to the error message when it is shown.
    *
    * @default false
    */
@@ -198,7 +200,8 @@ export interface FormControlSlots {
   default?: Slot<undefined>;
 
   /**
-   * Helper text below the control row (hidden when invalid).
+   * Helper text below the control row (hidden while the error
+   * message is shown).
    */
   description?: Slot<undefined>;
 

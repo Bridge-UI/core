@@ -1,7 +1,7 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
+import { get, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 
 // ** Core Imports
 import {
@@ -21,6 +21,7 @@ import {
 
 // ** Local Imports
 import { SwitchGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlChecked } from "@/Components/FormControl/hooks/useControlChecked";
 import { useControlGroupToggle } from "@/Components/FormControl/hooks/useControlGroupToggle";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import type {
@@ -75,6 +76,13 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     componentName: "Switch",
   });
 
+  const { checked, fieldRef, isControlled, setUncontrolledChecked } =
+    useControlChecked(componentProps);
+
+  const colorTokens = useMemo(() => {
+    return mergeBridgeUILayeredClasses(colorProps, bridgeSwitch?.tokens?.color);
+  }, [bridgeSwitch?.tokens?.color]);
+
   const formControl = useFormControl(
     omit(groupedProps, ["variant"]),
     {
@@ -83,6 +91,9 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
       size: libDefaults.size ?? "sm",
     },
     {
+      checked,
+      colorTokens,
+      color: merged.color,
       componentName: "Switch",
       variant: merged.variant,
       groupError: group?.error,
@@ -107,34 +118,13 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     props: componentProps,
   });
 
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(() => {
-    return Boolean(componentProps.defaultChecked);
-  });
-
-  const isControlled = derived(() => {
-    return !isNil(componentProps.checked);
-  });
-
-  const checked = derived(() => {
-    if (isControlled) {
-      return Boolean(merged.checked);
-    }
-
-    return uncontrolledChecked;
-  });
-
   const colorClasses = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      colorProps,
-      bridgeSwitch?.tokens?.color,
-    );
-
     return getColorToken({
-      tokens: classes,
+      tokens: colorTokens,
       color: merged.color,
       invalid: formControl.invalidated,
     });
-  }, [formControl.invalidated, merged.color, bridgeSwitch?.tokens?.color]);
+  }, [colorTokens, merged.color, formControl.invalidated]);
 
   const sizeClasses = useMemo(() => {
     const classes = mergeBridgeUILayeredClasses(
@@ -223,7 +213,7 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
 
   const fieldBind = derived(() => {
     return mergePartBind(
-      {},
+      { ref: fieldRef },
       {},
       cn({
         "relative inline-flex shrink-0 select-none": true,
@@ -241,6 +231,5 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     trackBind,
     fieldBind,
     formControl,
-    isCard: formControl.isCard,
   };
 }
