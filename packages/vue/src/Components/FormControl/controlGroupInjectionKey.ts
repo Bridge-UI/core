@@ -38,14 +38,11 @@ export interface SwitchGroupContextValue
     ControlGroupSelectionState,
     ControlGroupContextBase<SwitchProps["color"], SwitchProps["size"]> {}
 
-export const CHECKBOX_GROUP_INJECTION_KEY: InjectionKey<
-  ComputedRef<CheckboxGroupContextValue>
-> = Symbol("CheckboxGroup");
+export const CHECKBOX_GROUP_INJECTION_KEY: InjectionKey<null | ComputedRef<CheckboxGroupContextValue>> =
+  Symbol("CheckboxGroup");
 
-export const SWITCH_GROUP_INJECTION_KEY: InjectionKey<
-  ComputedRef<SwitchGroupContextValue>
-> = Symbol("SwitchGroup");
+export const SWITCH_GROUP_INJECTION_KEY: InjectionKey<null | ComputedRef<SwitchGroupContextValue>> =
+  Symbol("SwitchGroup");
 
-export const RADIO_GROUP_INJECTION_KEY: InjectionKey<
-  ComputedRef<RadioGroupContextValue>
-> = Symbol("RadioGroup");
+export const RADIO_GROUP_INJECTION_KEY: InjectionKey<null | ComputedRef<RadioGroupContextValue>> =
+  Symbol("RadioGroup");

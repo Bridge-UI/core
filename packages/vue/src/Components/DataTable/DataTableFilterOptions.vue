@@ -4,9 +4,12 @@ import type { DataTableFilterOption } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
+import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
 import { Radio } from "@/Components/Radio";
 
 defineOptions({ inheritAttrs: false, name: "DataTableFilterOptions" });
+
+resetControlGroups();
 
 const props = withDefaults(
   defineProps<{
@@ -63,6 +66,7 @@ function isSelected(value: string) {
       <Checkbox
         :size="size"
         v-if="multiple"
+        variant="default"
         hide-error-message
         :end-label="option.label"
         :model-value="isSelected(option.value)"
@@ -72,6 +76,7 @@ function isSelected(value: string) {
         v-else
         :name="name"
         :size="size"
+        variant="default"
         hide-error-message
         :value="option.value"
         :model-value="draft[0]"

@@ -14,11 +14,14 @@ import { afterEach, expect, test, vi } from "vitest";
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
+import { CheckboxGroup } from "@/Components/CheckboxGroup";
 import { DataTable } from "@/Components/DataTable";
 import type {
   DataTableColumn,
   DataTableFilters,
 } from "@/Components/DataTable/dataTable.types";
+import { RadioGroup } from "@/Components/RadioGroup";
+import { BridgeUIProvider } from "@/Provider";
 
 afterEach(() => {
   cleanup();
@@ -1499,4 +1502,62 @@ test("it should size the footer text with the chrome controls", () => {
   expect(screen.getByText("Page 1 of 2").classList.contains("text-sm")).toBe(
     true,
   );
+});
+
+test("it should keep the default variant in selection controls", () => {
+  render(
+    <BridgeUIProvider
+      components={{ Checkbox: { defaultProps: { variant: "card" } } }}
+    >
+      <DataTable rows={rows} selection={[]} columns={columns} />
+    </BridgeUIProvider>,
+  );
+  const checkboxes = screen.getAllByRole("checkbox");
+
+  expect(checkboxes.length).toBeGreaterThan(0);
+  expect(
+    checkboxes.every((checkbox) => {
+      return !checkbox
+        .closest(".group\\/form-control")
+        ?.classList.contains("border");
+    }),
+  ).toBe(true);
+});
+
+test("it should keep its selection controls out of a surrounding group", () => {
+  const onChange = vi.fn();
+  const onSelectionChange = vi.fn();
+
+  const { rerender } = render(
+    <RadioGroup value="a" onChange={onChange}>
+      <DataTable
+        rows={rows}
+        selection={[]}
+        columns={columns}
+        selectionMode="single"
+        getRowId={(row) => row.id}
+        onSelectionChange={onSelectionChange}
+      />
+    </RadioGroup>,
+  );
+  fireEvent.click(screen.getAllByRole("radio")[0]!);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onSelectionChange).toHaveBeenCalledTimes(1);
+
+  rerender(
+    <CheckboxGroup error readonly>
+      <DataTable
+        rows={rows}
+        selection={[]}
+        columns={columns}
+        getRowId={(row) => row.id}
+        onSelectionChange={onSelectionChange}
+      />
+    </CheckboxGroup>,
+  );
+  const [selectAll] = screen.getAllByRole<HTMLInputElement>("checkbox");
+
+  expect(selectAll?.readOnly).toBe(false);
+  expect(selectAll?.hasAttribute("aria-invalid")).toBe(false);
 });

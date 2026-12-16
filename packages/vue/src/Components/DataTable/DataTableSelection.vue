@@ -7,9 +7,12 @@ import { useResolveMessage } from "@/Adapters/I18n";
 import { Checkbox } from "@/Components/Checkbox";
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
 import type { DataTableCustomProps } from "@/Components/DataTable/dataTable.types";
+import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
 import { Radio } from "@/Components/Radio";
 
 defineOptions({ inheritAttrs: false, name: "DataTableSelection" });
+
+resetControlGroups();
 
 const props = defineProps<{
   checkboxProps?: DataTableCustomProps["checkbox"];
@@ -41,6 +44,7 @@ const ariaLabel = computed(() => {
 <template>
   <Checkbox
     :size="size"
+    variant="default"
     hide-error-message
     :model-value="checked"
     :aria-label="ariaLabel"
@@ -55,6 +59,7 @@ const ariaLabel = computed(() => {
     :size="size"
     :name="name"
     :value="value"
+    variant="default"
     hide-error-message
     :aria-label="ariaLabel"
     v-bind="radioProps"

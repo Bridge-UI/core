@@ -14,8 +14,11 @@ import { Checkbox } from "@/Components/Checkbox";
 import { useDataTableColumnsMenu } from "@/Components/DataTable/composables/useDataTableColumnsMenu";
 import DataTableToolbarButton from "@/Components/DataTable/DataTableToolbarButton.vue";
 import { FieldOverlay } from "@/Components/FieldOverlay";
+import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
 
 defineOptions({ inheritAttrs: false, name: "DataTableColumnsMenu" });
+
+resetControlGroups();
 
 const props = withDefaults(
   defineProps<{
@@ -93,6 +96,7 @@ const {
             class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
           >
             <Checkbox
+              variant="default"
               hide-error-message
               :size="controlSize"
               :end-label="item.label"

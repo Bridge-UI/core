@@ -19,6 +19,7 @@ import { Button } from "@/Components/Button";
 import { Checkbox } from "@/Components/Checkbox";
 import { DataTableFilterOptions } from "@/Components/DataTable/DataTableFilterOptions";
 import { FieldOverlay } from "@/Components/FieldOverlay";
+import { ControlGroupReset } from "@/Components/FormControl/ControlGroupReset";
 import { Icon } from "@/Components/Icon";
 import { TextField } from "@/Components/TextField";
 import { derived, useBreakpoint } from "@/Utils";
@@ -161,14 +162,17 @@ export function DataTableFilterMenu({
                     });
                   }}
                 >
-                  <Checkbox
-                    hideErrorMessage
-                    size={controlSize}
-                    checked={allSelected}
-                    indeterminate={allIndeterminate}
-                    classes={{ root: "pointer-events-none" }}
-                    endLabel={resolveMessage("Select all items")}
-                  />
+                  <ControlGroupReset>
+                    <Checkbox
+                      hideErrorMessage
+                      variant="default"
+                      size={controlSize}
+                      checked={allSelected}
+                      indeterminate={allIndeterminate}
+                      classes={{ root: "pointer-events-none" }}
+                      endLabel={resolveMessage("Select all items")}
+                    />
+                  </ControlGroupReset>
                 </div>
               ) : null}
 
