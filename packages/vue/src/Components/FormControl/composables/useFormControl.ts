@@ -93,6 +93,12 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
+   * Whether the control is inside a group. It then reserves the error row only
+   * when it has its own error message.
+   */
+  grouped?: boolean;
+
+  /**
    * Whether the parent group is invalid.
    */
   groupError?: MaybeRefOrGetter<boolean | undefined>;
@@ -148,8 +154,16 @@ export function useFormControl(
     libDefaults: {
       ...libDefaults,
       get hideErrorMessage() {
-        if (toValue(options.variant)) {
-          return isCard.value;
+        if (isCard.value) {
+          return true;
+        }
+
+        if (options.grouped) {
+          return !hasSlotOrProp(
+            slots,
+            "errorMessage",
+            split.value.componentProps.errorMessage,
+          );
         }
 
         return libDefaults.hideErrorMessage;

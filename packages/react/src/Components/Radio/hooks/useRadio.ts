@@ -126,6 +126,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
       color: merged.color,
       componentName: "Radio",
       variant: merged.variant,
+      grouped: Boolean(group),
       groupError: group?.error,
     },
   );

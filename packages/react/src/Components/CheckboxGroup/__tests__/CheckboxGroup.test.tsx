@@ -90,32 +90,32 @@ test("it should respect the configured checkbox error message visibility in a ca
   expect(screen.queryByText("Required")).toBeTruthy();
 });
 
-test("it should reserve error space according to each resolved variant", () => {
+test("it should reserve error space only for options with an error message", () => {
   const { rerender } = render(
     <CheckboxGroup variant="default">
-      <Checkbox endLabel="Inherited" />
-      <Checkbox variant="card" endLabel="Card" />
+      <Checkbox endLabel="Plain" />
+      <Checkbox endLabel="Message" errorMessage="Required" />
     </CheckboxGroup>,
   );
-  const inherited = screen.getByRole("checkbox", { name: "Inherited" });
-  const card = screen.getByRole("checkbox", { name: "Card" });
+  const plain = screen
+    .getByRole("checkbox", { name: "Plain" })
+    .closest(".group\\/form-control");
+  const message = screen
+    .getByRole("checkbox", { name: "Message" })
+    .closest(".group\\/form-control");
 
-  expect(card.closest(".group\\/form-control")?.querySelector("p")).toBeNull();
-  expect(
-    inherited.closest(".group\\/form-control")?.querySelector("p"),
-  ).toBeTruthy();
+  expect(plain?.querySelector("p")).toBeNull();
+  expect(message?.querySelector("p")).toBeTruthy();
+
   rerender(
     <CheckboxGroup variant="card">
-      <Checkbox endLabel="Inherited" />
-      <Checkbox endLabel="Card" variant="default" />
+      <Checkbox endLabel="Plain" />
+      <Checkbox endLabel="Message" errorMessage="Required" />
     </CheckboxGroup>,
   );
-  expect(
-    inherited.closest(".group\\/form-control")?.querySelector("p"),
-  ).toBeNull();
-  expect(
-    card.closest(".group\\/form-control")?.querySelector("p"),
-  ).toBeTruthy();
+
+  expect(plain?.querySelector("p")).toBeNull();
+  expect(message?.querySelector("p")).toBeNull();
 });
 
 test("it should render a labeled group and preserve the option order", () => {

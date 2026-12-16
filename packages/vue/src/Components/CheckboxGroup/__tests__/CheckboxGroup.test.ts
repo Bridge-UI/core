@@ -85,20 +85,20 @@ test("it should respect the configured checkbox error message visibility in a ca
   expect(wrapper.text()).toContain("Required");
 });
 
-test("it should reserve error space according to each resolved variant", async () => {
+test("it should reserve error space only for options with an error message", async () => {
   const wrapper = mount(CheckboxGroup, {
     props: { variant: "default" },
     slots: {
       default: () => [
-        h(Checkbox, { endLabel: "Inherited" }),
-        h(Checkbox, { variant: "card", endLabel: "Card" }),
+        h(Checkbox, { endLabel: "Plain" }),
+        h(Checkbox, { endLabel: "Message", errorMessage: "Required" }),
       ],
     },
   });
   const controls = wrapper.findAll(".group\\/form-control");
 
-  expect(controls[0]?.find("p").exists()).toBe(true);
-  expect(controls[1]?.find("p").exists()).toBe(false);
+  expect(controls[1]?.find("p").exists()).toBe(true);
+  expect(controls[0]?.find("p").exists()).toBe(false);
   await wrapper.setProps({ variant: "card" });
   expect(controls[0]?.find("p").exists()).toBe(false);
   expect(controls[1]?.find("p").exists()).toBe(false);

@@ -130,6 +130,7 @@ export function useRadio(
       colorTokens,
       checked: isChecked,
       componentName: "Radio",
+      grouped: Boolean(group),
       color: () => merged.value.color,
       variant: () => merged.value.variant,
       groupError: () => group?.value.error,
