@@ -7,6 +7,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  watch,
   type Ref,
 } from "vue";
 
@@ -38,11 +39,15 @@ export function useRadioModel(
 ) {
   const instance = getCurrentInstance();
 
-  const uncontrolledChecked = ref(Boolean(props.defaultChecked));
-
-  const inputRef = ref<null | HTMLInputElement>(null);
-
   let stopObserving: undefined | (() => void);
+
+  /**
+   * Whether the browser moved the selection to another radio with the same name
+   * while the model of this one still holds its value.
+   */
+  const deselected = ref(false);
+  const inputRef = ref<null | HTMLInputElement>(null);
+  const uncontrolledChecked = ref(Boolean(props.defaultChecked));
 
   const ownValue = computed(() => {
     return props.value ?? NATIVE_RADIO_VALUE;
@@ -59,6 +64,10 @@ export function useRadioModel(
       return group.value.value ?? undefined;
     }
 
+    if (deselected.value) {
+      return undefined;
+    }
+
     if (!isNil(model.value) && isControlled()) {
       return model.value;
     }
@@ -68,6 +77,19 @@ export function useRadioModel(
     }
 
     return undefined;
+  });
+
+  function getModelProp() {
+    return instance?.props.modelValue;
+  }
+
+  // The local model does not change when the parent sets the value it holds.
+  watch([model, getModelProp], ([value]) => {
+    deselected.value = false;
+
+    if (!isNil(value)) {
+      uncontrolledChecked.value = false;
+    }
   });
 
   /**
@@ -96,9 +118,13 @@ export function useRadioModel(
       return;
     }
 
+    deselected.value = false;
+
     if (isControlled()) {
-      uncontrolledChecked.value = false;
       model.value = ownValue.value;
+
+      // A bound model that stays empty, as in a wrapper without `v-model`.
+      uncontrolledChecked.value = isUndefined(model.value);
     } else {
       uncontrolledChecked.value = true;
 
@@ -119,6 +145,7 @@ export function useRadioModel(
     await nextTick();
 
     if (selected.checked) {
+      deselected.value = true;
       uncontrolledChecked.value = false;
     }
 

@@ -597,3 +597,99 @@ test.each(controls)(
     expect(root.hasAttribute("aria-invalid")).toBe(false);
   },
 );
+
+test.each(controls)(
+  "it should change a standalone $name when its model stays undefined",
+  async ({ single, Control }) => {
+    const onChange = vi.fn();
+
+    render(() => {
+      return h(Control, {
+        value: "first",
+        variant: "card",
+        modelValue: undefined,
+        "onUpdate:modelValue": onChange,
+      });
+    });
+    await press("input", 0);
+
+    expectChecked([true]);
+    expect(onChange.mock.calls).toEqual([[single ? "first" : true]]);
+  },
+);
+
+test.each(controls)(
+  "it should clear a standalone $name when its model is reset",
+  async ({ Control }) => {
+    const value = ref<unknown>();
+
+    render(() => {
+      return h(Control, {
+        value: "first",
+        variant: "card",
+        modelValue: value.value,
+        "onUpdate:modelValue": (next: unknown) => (value.value = next),
+      });
+    });
+    await press("input", 0);
+    expectChecked([true]);
+
+    value.value = undefined;
+    await flushPromises();
+    expectChecked([false]);
+  },
+);
+
+test("it should move the selection between radios that only receive the model", async () => {
+  const value = ref("first");
+
+  render(() =>
+    h(
+      "form",
+      ["first", "second"].map((option) => {
+        return h(Radio, {
+          key: option,
+          name: "plan",
+          value: option,
+          variant: "card",
+          modelValue: value.value,
+        });
+      }),
+    ),
+  );
+
+  await press("input", 1);
+  expectChecked([false, true]);
+  expect(new FormData(document.querySelector("form")!).get("plan")).toBe(
+    "second",
+  );
+
+  await press("input", 0);
+  expectChecked([true, false]);
+
+  value.value = "second";
+  await flushPromises();
+  expectChecked([false, true]);
+});
+
+test("it should move the selection between radios whose model stays undefined", async () => {
+  render(
+    () =>
+      ["first", "second"].map((option) => {
+        return h(Radio, {
+          key: option,
+          name: "plan",
+          value: option,
+          variant: "card",
+          modelValue: undefined,
+          "onUpdate:modelValue": vi.fn(),
+        });
+      }) as unknown as VNode,
+  );
+
+  await press("input", 0);
+  expectChecked([true, false]);
+
+  await press("input", 1);
+  expectChecked([false, true]);
+});

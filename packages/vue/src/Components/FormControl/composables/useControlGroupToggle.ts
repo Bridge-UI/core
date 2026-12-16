@@ -1,6 +1,13 @@
 // ** External Imports
-import { isUndefined } from "es-toolkit/compat";
-import { computed, nextTick, ref, type ComputedRef, type Ref } from "vue";
+import { isNil, isUndefined } from "es-toolkit/compat";
+import {
+  computed,
+  nextTick,
+  ref,
+  watch,
+  type ComputedRef,
+  type Ref,
+} from "vue";
 
 // ** Core Imports
 import {
@@ -32,6 +39,17 @@ export function useControlGroupToggle(
     return model.value ?? uncontrolledChecked.value;
   });
 
+  // The model owns the state once it has a value, so clearing it unchecks.
+  watch(
+    model,
+    (value) => {
+      if (!isNil(value)) {
+        uncontrolledChecked.value = false;
+      }
+    },
+    { immediate: true },
+  );
+
   async function onChange(event: Event) {
     const target = event.target as HTMLInputElement;
 
@@ -39,7 +57,9 @@ export function useControlGroupToggle(
       group.value.onToggle(groupValue.value, target);
     } else {
       model.value = target.checked;
-      uncontrolledChecked.value = target.checked;
+
+      // A bound model that stays empty, as in a wrapper without `v-model`.
+      uncontrolledChecked.value = isNil(model.value) && target.checked;
     }
 
     // Vue leaves the native state alone when the parent rejects the change.
