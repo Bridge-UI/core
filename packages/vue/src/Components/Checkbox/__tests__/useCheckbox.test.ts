@@ -90,3 +90,21 @@ test("it should hide native input visually", () => {
 
   expect(inputBind.value.class).toContain("sr-only");
 });
+
+test("it should fill the control when indeterminate and unchecked", () => {
+  const { isChecked, controlBind } = mountUseCheckbox({ indeterminate: true });
+
+  expect(isChecked.value).toBe(false);
+  expect(controlBind.value.class).toContain("bg-primary-600");
+  expect(controlBind.value.class).not.toContain("border-dark-300");
+});
+
+test("it should draw the indeterminate bar in the icon color", () => {
+  const { indeterminateBind } = mountUseCheckbox({
+    color: "black",
+    indeterminate: true,
+  });
+
+  expect(indeterminateBind.value.class).toContain("bg-current");
+  expect(indeterminateBind.value.class).toContain("dark:text-black");
+});
