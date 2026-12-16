@@ -31,6 +31,8 @@ const controls = [
   { single: false, name: "Checkbox", Control: Checkbox, Group: CheckboxGroup },
 ] as unknown as ControlCase[];
 
+const multipleControls = controls.filter(({ single }) => !single);
+
 const gestures = ["card", "input", "label"] as const;
 
 const cases = controls.flatMap((control) => {
@@ -437,3 +439,64 @@ test("it should keep an uncontrolled radio selected when a sibling rejects the c
 
   await waitFor(() => expectChecked([true, false]));
 });
+
+/**
+ * React does not report the change of a radio selected again in the same event.
+ */
+test.each(multipleControls)(
+  "it should keep every change of a controlled $name group in the same event",
+  ({ Group, Control }) => {
+    const onChange = vi.fn();
+
+    function Example() {
+      const [value, setValue] = useState<unknown>([]);
+
+      function onGroupChange(next: unknown) {
+        onChange(next);
+        setValue(next);
+      }
+
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              getInputs()[1]!.click();
+              getInputs()[0]!.click();
+            }}
+          />
+          <Group value={value} onChange={onGroupChange}>
+            {renderOptions(Control)}
+          </Group>
+        </>
+      );
+    }
+
+    render(<Example />);
+    act(() => document.querySelector("button")!.click());
+
+    expectChecked([true, true, false]);
+    expect(onChange.mock.calls).toEqual([[["second"]], [["first", "second"]]]);
+  },
+);
+
+test.each(multipleControls)(
+  "it should forget the changes that the parent of a $name group rejects",
+  ({ Group, Control }) => {
+    const onChange = vi.fn();
+
+    render(
+      <Group value={["first"]} onChange={onChange}>
+        {renderOptions(Control)}
+      </Group>,
+    );
+    press("input", 1);
+    press("input", 2);
+
+    expectChecked([true, false, false]);
+    expect(onChange.mock.calls).toEqual([
+      [["first", "second"]],
+      [["first", "third"]],
+    ]);
+  },
+);

@@ -1,6 +1,6 @@
 // ** External Imports
 import { isUndefined } from "es-toolkit/compat";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 // ** Local Imports
 import { derived } from "@/Utils";
@@ -14,11 +14,13 @@ export function useControlGroupState<TValue>(
   onChange?: (value: TValue) => void,
 ) {
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const [, refresh] = useReducer((count: number) => count + 1, 0);
 
   /**
-   * Latest uncontrolled value, for updates made before the next render.
+   * Value of an update that was not rendered yet, for the updates made after it
+   * in the same event.
    */
-  const latestValue = useRef(defaultValue);
+  const pendingValue = useRef<null | { value: TValue }>(null);
 
   const currentValue = derived(() => {
     if (isUndefined(value)) {
@@ -28,23 +30,33 @@ export function useControlGroupState<TValue>(
     return value;
   });
 
+  // The rendered value is the accepted one, even when it did not change.
+  useEffect(() => {
+    pendingValue.current = null;
+  });
+
   const updateValue = useCallback(
     (getNextValue: (previous: TValue) => TValue) => {
-      const previous = isUndefined(value) ? latestValue.current : value;
+      const pending = pendingValue.current;
+      const previous = pending ? pending.value : currentValue;
       const nextValue = getNextValue(previous);
 
       if (nextValue === previous) {
         return;
       }
 
+      pendingValue.current = { value: nextValue };
+
+      // Renders the group when the parent rejects the change.
+      refresh();
+
       if (isUndefined(value)) {
-        latestValue.current = nextValue;
         setUncontrolledValue(nextValue);
       }
 
       onChange?.(nextValue);
     },
-    [value, onChange],
+    [value, onChange, currentValue],
   );
 
   return { updateValue, currentValue };

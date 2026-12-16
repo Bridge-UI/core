@@ -20,7 +20,7 @@ export function useRadioGroup(
   const attrs = useAttrs();
   const groupId = useId();
 
-  const { setValue, currentValue } = useControlGroupState(
+  const { updateValue, currentValue } = useControlGroupState(
     model,
     props.defaultValue ?? null,
   );
@@ -31,7 +31,7 @@ export function useRadioGroup(
 
   function onSelect(value: SelectValue) {
     if (!props.disabled && !props.readonly) {
-      setValue(value);
+      updateValue(() => value);
     }
   }
 

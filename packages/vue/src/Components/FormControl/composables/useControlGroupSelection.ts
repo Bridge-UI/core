@@ -27,7 +27,7 @@ export function useControlGroupSelection(
   props: ControlGroupSelectionProps,
   model: Ref<undefined | SelectValue[]>,
 ) {
-  const { setValue, currentValue } = useControlGroupState(
+  const { updateValue, currentValue } = useControlGroupState(
     model,
     props.defaultValue ?? [],
   );
@@ -52,16 +52,9 @@ export function useControlGroupSelection(
       return;
     }
 
-    const nextValue = toggleControlGroupValue(
-      currentValue.value,
-      value,
-      input,
-      props.max,
-    );
-
-    if (nextValue !== currentValue.value) {
-      setValue(nextValue);
-    }
+    updateValue((previous) => {
+      return toggleControlGroupValue(previous, value, input, props.max);
+    });
   }
 
   return computed((): ControlGroupSelectionState => {

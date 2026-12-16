@@ -27,6 +27,8 @@ const controls = [
   { single: false, name: "Checkbox", Control: Checkbox, Group: CheckboxGroup },
 ] as unknown as ControlCase[];
 
+const multipleControls = controls.filter(({ single }) => !single);
+
 const gestures = ["card", "input", "label"] as const;
 
 const cases = controls.flatMap((control) => {
@@ -522,3 +524,55 @@ test("it should keep an uncontrolled radio selected when a sibling rejects the c
 
   expectChecked([true, false]);
 });
+
+test.each(controls)(
+  "it should keep every change of a controlled $name group in the same event",
+  async ({ Group, single, Control }) => {
+    const onChange = vi.fn();
+    const value = ref<unknown>(single ? "first" : []);
+
+    render(() =>
+      h(
+        Group,
+        {
+          modelValue: value.value,
+          "onUpdate:modelValue": (next: unknown) => {
+            onChange(next);
+            value.value = next;
+          },
+        },
+        () => renderOptions(Control),
+      ),
+    );
+    getInputs()[1]!.click();
+    getInputs()[0]!.click();
+    await flushPromises();
+
+    expectChecked([true, !single, false]);
+    expect(onChange.mock.calls).toEqual([
+      [single ? "second" : ["second"]],
+      [single ? "first" : ["first", "second"]],
+    ]);
+  },
+);
+
+test.each(multipleControls)(
+  "it should forget the changes that the parent of a $name group rejects",
+  async ({ Group, Control }) => {
+    const onChange = vi.fn();
+
+    render(() =>
+      h(Group, { modelValue: ["first"], "onUpdate:modelValue": onChange }, () =>
+        renderOptions(Control),
+      ),
+    );
+    await press("input", 1);
+    await press("input", 2);
+
+    expectChecked([true, false, false]);
+    expect(onChange.mock.calls).toEqual([
+      [["first", "second"]],
+      [["first", "third"]],
+    ]);
+  },
+);
