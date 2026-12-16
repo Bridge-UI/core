@@ -31,7 +31,7 @@ A group `error` applies the invalid state to every option and keeps their descri
 
 ## Select all
 
-To replace the removed `selectAll` prop, render a controlled checkbox without a `value` and manage the selection yourself:
+To add a "select all" option, render a controlled checkbox without a `value` and manage the selection yourself:
 
 ```vue
 <script setup lang="ts">
