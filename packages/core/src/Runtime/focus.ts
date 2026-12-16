@@ -93,13 +93,16 @@ function isSelectingText(target: Element) {
 
 /**
  * Activates a card's native input when its non-interactive surface is clicked.
- * Selecting the text of the card does not activate it.
+ * Selecting the text of the card with a drag does not activate it. Every click
+ * of a double click does, even though the browser selects a word.
  */
 export function activateControlCard(
   root: HTMLElement,
-  target: null | EventTarget,
+  event: Pick<MouseEvent, "detail" | "target">,
   controlId: string,
 ) {
+  const target = event.target;
+
   // React events bubble through portals, so the target may be outside the card.
   if (!(target instanceof Element) || !root.contains(target)) {
     return;
@@ -111,7 +114,7 @@ export function activateControlCard(
     return;
   }
 
-  if (isSelectingText(target)) {
+  if (event.detail < 2 && isSelectingText(target)) {
     return;
   }
 

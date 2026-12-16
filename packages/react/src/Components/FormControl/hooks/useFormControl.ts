@@ -256,7 +256,7 @@ export function useFormControl(
     if (!isDisabled && !isReadonly && !event.defaultPrevented) {
       activatingCard.current = true;
       try {
-        activateControlCard(event.currentTarget, event.target, controlId);
+        activateControlCard(event.currentTarget, event, controlId);
       } finally {
         activatingCard.current = false;
       }

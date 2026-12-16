@@ -274,7 +274,7 @@ export function useFormControl(
     ) {
       activatingCard = true;
       try {
-        activateControlCard(event.currentTarget, event.target, controlId.value);
+        activateControlCard(event.currentTarget, event, controlId.value);
       } finally {
         activatingCard = false;
       }
