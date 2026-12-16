@@ -221,3 +221,41 @@ test("it should use the size configured for the switch inside a group", () => {
     expected,
   );
 });
+
+test("it should name the group with its label and mark it as required", () => {
+  render(
+    <SwitchGroup required label="Type">
+      <Switch value="order" endLabel="Order" />
+    </SwitchGroup>,
+  );
+  const group = screen.getByRole("group", { name: /Type/ });
+
+  expect(group.getAttribute("aria-required")).toBeNull();
+  expect(group.querySelector("legend")?.textContent).toBe("Type*");
+});
+
+test("it should replace the group description with its error message", () => {
+  const { rerender } = render(
+    <SwitchGroup description="Pick one" errorMessage="Required field">
+      <Switch value="order" endLabel="Order" />
+    </SwitchGroup>,
+  );
+  const group = screen.getByRole("group");
+  const option = screen.getByRole("switch");
+  const description = screen.getByText("Pick one");
+
+  expect(screen.queryByText("Required field")).toBeNull();
+  expect(group.getAttribute("aria-describedby")).toBe(description.id);
+  expect(option.getAttribute("aria-describedby")).toBe(description.id);
+
+  rerender(
+    <SwitchGroup error description="Pick one" errorMessage="Required field">
+      <Switch value="order" endLabel="Order" />
+    </SwitchGroup>,
+  );
+  const message = screen.getByText("Required field");
+
+  expect(screen.queryByText("Pick one")).toBeNull();
+  expect(group.getAttribute("aria-describedby")).toBe(message.id);
+  expect(option.getAttribute("aria-describedby")).toBe(message.id);
+});

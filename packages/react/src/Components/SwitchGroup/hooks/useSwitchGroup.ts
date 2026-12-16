@@ -3,5 +3,5 @@ import { useSelectionGroup } from "@/Components/FormControl/hooks/useSelectionGr
 import type { SwitchGroupProps } from "@/Components/SwitchGroup/switchGroup.types";
 
 export function useSwitchGroup(props: SwitchGroupProps) {
-  return useSelectionGroup(props);
+  return useSelectionGroup(props, "Switch");
 }

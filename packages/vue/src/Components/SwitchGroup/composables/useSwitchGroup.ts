@@ -13,5 +13,5 @@ export function useSwitchGroup(
   props: SwitchGroupOwnProps,
   model: Ref<undefined | SelectValue[]>,
 ) {
-  return useSelectionGroup(props, model, SWITCH_GROUP_INJECTION_KEY);
+  return useSelectionGroup(props, model, SWITCH_GROUP_INJECTION_KEY, "Switch");
 }

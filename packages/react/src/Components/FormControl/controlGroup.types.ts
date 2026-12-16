@@ -13,6 +13,13 @@ export interface ControlGroupOwnProps {
   children?: ReactNode;
 
   /**
+   * Helper text below the options. Hidden while the error message is shown.
+   *
+   * @default undefined
+   */
+  description?: string;
+
+  /**
    * Whether every control is disabled.
    *
    * @default false
@@ -25,6 +32,20 @@ export interface ControlGroupOwnProps {
    * @default false
    */
   error?: boolean;
+
+  /**
+   * Error message below the options, shown when `error` is set.
+   *
+   * @default undefined
+   */
+  errorMessage?: string;
+
+  /**
+   * The legend of the group.
+   *
+   * @default undefined
+   */
+  label?: string;
 
   /**
    * The name shared by the native inputs. Generated when not set.
@@ -41,9 +62,41 @@ export interface ControlGroupOwnProps {
   readonly?: boolean;
 
   /**
+   * Shows the required asterisk on the legend. `RadioGroup` also sets
+   * `aria-required`.
+   *
+   * @default false
+   */
+  required?: boolean;
+
+  /**
+   * Custom content for the legend and the messages.
+   *
+   * @default undefined
+   */
+  slots?: ControlGroupSlots;
+
+  /**
    * Default visual style for child controls.
    *
    * @default "default"
    */
   variant?: ControlGroupVariant;
+}
+
+export interface ControlGroupSlots {
+  /**
+   * Helper text below the options.
+   */
+  description?: ReactNode;
+
+  /**
+   * Custom error message content.
+   */
+  errorMessage?: ReactNode;
+
+  /**
+   * Custom legend content.
+   */
+  label?: ReactNode;
 }

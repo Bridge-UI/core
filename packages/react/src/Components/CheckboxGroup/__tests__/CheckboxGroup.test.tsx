@@ -432,3 +432,41 @@ test("it should expose the readonly state only on the options", () => {
     "true",
   );
 });
+
+test("it should name the group with its label and mark it as required", () => {
+  render(
+    <CheckboxGroup required label="Type">
+      <Checkbox value="order" endLabel="Order" />
+    </CheckboxGroup>,
+  );
+  const group = screen.getByRole("group", { name: /Type/ });
+
+  expect(group.getAttribute("aria-required")).toBeNull();
+  expect(group.querySelector("legend")?.textContent).toBe("Type*");
+});
+
+test("it should replace the group description with its error message", () => {
+  const { rerender } = render(
+    <CheckboxGroup description="Pick one" errorMessage="Required field">
+      <Checkbox value="order" endLabel="Order" />
+    </CheckboxGroup>,
+  );
+  const group = screen.getByRole("group");
+  const option = screen.getByRole("checkbox");
+  const description = screen.getByText("Pick one");
+
+  expect(screen.queryByText("Required field")).toBeNull();
+  expect(group.getAttribute("aria-describedby")).toBe(description.id);
+  expect(option.getAttribute("aria-describedby")).toBe(description.id);
+
+  rerender(
+    <CheckboxGroup error description="Pick one" errorMessage="Required field">
+      <Checkbox value="order" endLabel="Order" />
+    </CheckboxGroup>,
+  );
+  const message = screen.getByText("Required field");
+
+  expect(screen.queryByText("Pick one")).toBeNull();
+  expect(group.getAttribute("aria-describedby")).toBe(message.id);
+  expect(option.getAttribute("aria-describedby")).toBe(message.id);
+});
