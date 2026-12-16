@@ -14,6 +14,7 @@ import type {
   ChartPieRose,
   ChartPieVariant,
 } from "@/Domain/chartPart";
+import type { ControlGroupVariant } from "@/Domain/controlGroup";
 import type { QrCodeErrorLevel } from "@/Domain/qrCode";
 import type { RichTextTool } from "@/Domain/richText";
 import type {
@@ -856,7 +857,7 @@ export interface CheckboxConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof CheckboxRounded;
     size: keyof CheckboxSize;
-    variant: "card" | "default";
+    variant: ControlGroupVariant;
   }>;
   tokens: Partial<{
     color: Record<string, CheckboxColorItem>;
@@ -1434,7 +1435,7 @@ export interface RadioConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof RadioRounded;
     size: keyof RadioSize;
-    variant: "card" | "default";
+    variant: ControlGroupVariant;
   }>;
   tokens: Partial<{
     color: Record<string, RadioColorItem>;
@@ -1655,7 +1656,7 @@ export interface SwitchConfigBase {
     hideErrorMessage: boolean;
     rounded: keyof SwitchRounded;
     size: keyof SwitchSize;
-    variant: "card" | "default";
+    variant: ControlGroupVariant;
   }>;
   tokens: Partial<{
     color: Record<string, SwitchColorItem>;

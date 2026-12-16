@@ -1,5 +1,5 @@
 // ** External Imports
-import type { HTMLAttributes } from "vue";
+import type { FieldsetHTMLAttributes } from "vue";
 
 // ** Core Imports
 import type { SelectValue } from "@bridge-ui/core/Domain";
@@ -15,28 +15,34 @@ import type { RadioProps } from "@/Components/Radio/radio.types";
 
 export interface RadioGroupEmits extends ControlGroupEmits<null | SelectValue> {}
 
-export type RadioGroupOwnProps = ControlGroupOwnProps & {
+export interface RadioGroupOwnProps extends ControlGroupOwnProps {
   /**
    * Color of the radio options.
+   *
+   * @default "primary"
    */
   color?: RadioProps["color"];
 
   /**
    * Initial selection when uncontrolled.
+   *
+   * @default undefined
    */
   defaultValue?: null | SelectValue;
 
   /**
    * Size of the radio options.
+   *
+   * @default "md"
    */
   size?: RadioProps["size"];
-};
+}
 
-export type RadioGroupSlots = ControlGroupSlots;
+export interface RadioGroupSlots extends ControlGroupSlots {}
 
 export type RadioGroupProps = MergeHtmlProps<
   RadioGroupOwnProps,
-  HTMLAttributes
+  FieldsetHTMLAttributes
 > & {
   /**
    * The selected value, bound with `v-model`.

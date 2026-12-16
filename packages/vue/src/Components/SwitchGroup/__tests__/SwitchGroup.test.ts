@@ -1,7 +1,7 @@
 // ** External Imports
 import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
-import { h } from "vue";
+import { h, nextTick, ref } from "vue";
 
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
@@ -22,8 +22,8 @@ test("it should share the group name and update values from child switches", asy
   await switches[0]?.setValue(true);
 
   expect(switches).toHaveLength(2);
-  expect(switches[0]?.attributes("name")).toBe(switches[1]?.attributes("name"));
   expect(wrapper.emitted("update:modelValue")).toEqual([[["orders"]]]);
+  expect(switches[0]?.attributes("name")).toBe(switches[1]?.attributes("name"));
 });
 
 test("it should apply card and custom classes to grouped switches", () => {
@@ -135,5 +135,71 @@ test("it should unregister the previous option when its value changes", async ()
   await wrapper.setProps({ modelValue: ["first", "third"] });
   await wrapper.findAll('input[type="checkbox"]')[1]?.setValue(true);
 
-  expect(wrapper.emitted("update:modelValue")).toEqual([[["second", "third"]]]);
+  expect(wrapper.emitted("update:modelValue")).toEqual([
+    [["second", "third", "first"]],
+  ]);
+});
+
+test("it should keep selected values without a rendered option", async () => {
+  const wrapper = mount(SwitchGroup, {
+    props: { modelValue: ["email", "sms"] },
+    slots: {
+      default: () => [
+        h(Switch, { value: "email", endLabel: "Email" }),
+        h(Switch, { value: "push", endLabel: "Push" }),
+      ],
+    },
+  });
+
+  await wrapper.findAll("input")[1]?.setValue(true);
+
+  expect(wrapper.emitted("update:modelValue")).toEqual([
+    [["email", "push", "sms"]],
+  ]);
+});
+
+test("it should emit values in the rendered order when an option mounts later", async () => {
+  const showSms = ref(false);
+
+  const wrapper = mount(SwitchGroup, {
+    props: { modelValue: ["email", "push"] },
+    slots: {
+      default: () => [
+        h(Switch, { key: "email", value: "email", endLabel: "Email" }),
+        showSms.value
+          ? h(Switch, { key: "sms", value: "sms", endLabel: "SMS" })
+          : null,
+        h(Switch, { key: "push", value: "push", endLabel: "Push" }),
+      ],
+    },
+  });
+
+  showSms.value = true;
+  await nextTick();
+  await wrapper.findAll("input")[1]?.setValue(true);
+
+  expect(wrapper.emitted("update:modelValue")).toEqual([
+    [["email", "sms", "push"]],
+  ]);
+});
+
+test("it should keep option descriptions when the group is invalid", () => {
+  const wrapper = mount(SwitchGroup, {
+    props: { error: true },
+    slots: {
+      default: () =>
+        h(Switch, {
+          value: "email",
+          endLabel: "Email",
+          description: "Daily summary",
+        }),
+    },
+  });
+  const input = wrapper.find("input");
+
+  expect(wrapper.text()).toContain("Daily summary");
+  expect(input.attributes("aria-invalid")).toBe("true");
+  expect(input.attributes("aria-describedby")).toBe(
+    `${input.attributes("id")}-description`,
+  );
 });

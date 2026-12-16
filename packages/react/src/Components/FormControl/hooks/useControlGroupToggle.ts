@@ -1,60 +1,60 @@
 // ** External Imports
-import { isNumber, isString } from "es-toolkit";
 import { isNull, isUndefined } from "es-toolkit/compat";
-import { useEffect, useRef } from "react";
+import type { ChangeEvent } from "react";
 
 // ** Core Imports
-import type { SelectValue } from "@bridge-ui/core/Domain";
+import {
+  inheritControlGroupProps,
+  resolveControlGroupValue,
+  type ControlGroupInheritedProps,
+  type ControlGroupInheritedState,
+  type ControlGroupSelectionState,
+} from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import type {
-  CheckboxGroupContextValue,
-  SwitchGroupContextValue,
-} from "@/Components/FormControl/controlGroup.context";
 import { derived } from "@/Utils";
 
-export function useControlGroupToggle(
-  group: null | SwitchGroupContextValue | CheckboxGroupContextValue,
-  value: unknown,
-  disabled: boolean | undefined,
-) {
-  const unregisterOption = useRef<undefined | (() => void)>(undefined);
+type ControlGroupToggleProps = ControlGroupInheritedProps & {
+  checked?: boolean;
+  name?: string;
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+  value?: unknown;
+};
 
-  const groupValue = derived<undefined | SelectValue>(() => {
-    if (isNumber(value) || isString(value)) {
-      return value;
-    }
+type ControlGroupToggleContext<TProps extends ControlGroupToggleProps> =
+  ControlGroupSelectionState &
+    ControlGroupInheritedState<TProps> & { name: string };
 
-    return undefined;
+/**
+ * Returns the props of a checkbox or switch merged with the state of its
+ * group. Without a group, the props are returned unchanged.
+ */
+export function useControlGroupToggle<TProps extends ControlGroupToggleProps>(
+  group: null | ControlGroupToggleContext<TProps>,
+  props: TProps,
+): TProps {
+  const groupValue = derived(() => {
+    return resolveControlGroupValue(props.value);
   });
 
-  const registerOption = derived(() => {
-    return group?.registerOption;
-  });
+  if (isNull(group)) {
+    return props;
+  }
 
-  const isGrouped = derived(() => {
-    return !isNull(group) && !isUndefined(groupValue);
-  });
+  const inheritedProps = inheritControlGroupProps(props, group);
 
-  useEffect(() => {
-    if (isGrouped && !isUndefined(groupValue) && registerOption) {
-      return () => {
-        unregisterOption.current?.();
-        unregisterOption.current = undefined;
-      };
-    }
+  if (isUndefined(groupValue)) {
+    return inheritedProps;
+  }
 
-    return undefined;
-  }, [isGrouped, groupValue, registerOption]);
-
-  useEffect(() => {
-    if (isGrouped && !isUndefined(groupValue)) {
-      unregisterOption.current = registerOption?.(
-        groupValue,
-        Boolean(disabled),
-      );
-    }
-  }, [disabled, isGrouped, groupValue, registerOption]);
-
-  return { isGrouped, groupValue };
+  return {
+    ...inheritedProps,
+    name: group.name,
+    checked: group.isSelected(groupValue),
+    disabled: group.isOptionDisabled(groupValue, props.disabled),
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      props.onChange?.(event);
+      group.onToggle(groupValue, event.target);
+    },
+  };
 }

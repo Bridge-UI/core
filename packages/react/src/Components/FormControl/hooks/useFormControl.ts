@@ -4,6 +4,7 @@ import type { InputHTMLAttributes } from "react";
 import { useId } from "react";
 
 // ** Core Imports
+import type { ControlGroupVariant } from "@bridge-ui/core/Domain";
 import { labelSizeProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
@@ -14,7 +15,6 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlOwnProps,
@@ -66,6 +66,12 @@ export type FormControlOptions = {
    * so chrome cascades (`FormControl` → parent).
    */
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
+
+  /**
+   * Whether the parent group is invalid. Applies the invalid state but keeps
+   * the description, which only gives way to the control's own error.
+   */
+  groupError?: boolean;
 
   /**
    * Visual style of the control.
@@ -134,7 +140,7 @@ export function useFormControl(
   });
 
   const invalidated = derived(() => {
-    return merged.error === true;
+    return merged.error === true || options.groupError === true;
   });
 
   const isDisabled = derived(() => {
@@ -159,11 +165,18 @@ export function useFormControl(
     );
   });
 
+  const hidesDescription = derived(() => {
+    return (
+      merged.error === true ||
+      (showErrorMessageContent && reservesErrorMessageSpace)
+    );
+  });
+
   const ariaDescribedBy = derived(() => {
     const ids: string[] = [];
 
     if (
-      !invalidated &&
+      !hidesDescription &&
       hasSlotOrProp(slots, "description", merged.description)
     ) {
       ids.push(`${controlId}-description`);
@@ -295,6 +308,7 @@ export function useFormControl(
     ariaDescribedBy,
     descriptionBind,
     errorMessageBind,
+    hidesDescription,
     inputInheritedAttrs,
     showErrorMessageContent,
     reservesErrorMessageSpace,

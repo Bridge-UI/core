@@ -1,5 +1,5 @@
 // ** External Imports
-import type { HTMLAttributes } from "vue";
+import type { FieldsetHTMLAttributes } from "vue";
 
 // ** Core Imports
 import type { SelectValue } from "@bridge-ui/core/Domain";
@@ -13,35 +13,43 @@ import type {
   ControlGroupSlots,
 } from "@/Components/FormControl/controlGroup.types";
 
-export type CheckboxGroupEmits = ControlGroupEmits<SelectValue[]>;
+export interface CheckboxGroupEmits extends ControlGroupEmits<SelectValue[]> {}
 
-export type CheckboxGroupOwnProps = ControlGroupOwnProps & {
+export interface CheckboxGroupOwnProps extends ControlGroupOwnProps {
   /**
    * Color of the checkbox options.
+   *
+   * @default "primary"
    */
   color?: CheckboxProps["color"];
 
   /**
    * Initial selection when uncontrolled.
+   *
+   * @default undefined
    */
   defaultValue?: SelectValue[];
 
   /**
    * Maximum number of selected options.
+   *
+   * @default undefined
    */
   max?: number;
 
   /**
    * Size of the checkbox options.
+   *
+   * @default "md"
    */
   size?: CheckboxProps["size"];
-};
+}
 
-export type CheckboxGroupSlots = ControlGroupSlots;
+export interface CheckboxGroupSlots extends ControlGroupSlots {}
 
 export type CheckboxGroupProps = MergeHtmlProps<
   CheckboxGroupOwnProps,
-  HTMLAttributes
+  FieldsetHTMLAttributes
 > & {
   /**
    * The selected values, bound with `v-model`.

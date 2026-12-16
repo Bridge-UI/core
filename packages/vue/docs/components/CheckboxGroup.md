@@ -25,6 +25,10 @@ import { Checkbox } from "@bridge-ui/vue/Components/Checkbox";
 
 A visible `legend` is recommended for the group name; `aria-label` or `aria-labelledby` can be used instead. Card surfaces activate their controls when clicked.
 
+Selected values without a rendered option, such as the ones hidden by a filter, are kept after the rendered ones and count toward `max`. Remove them from `modelValue` when an option no longer exists.
+
+A group `error` applies the invalid state to every option and keeps their descriptions, unless an option shows its own `errorMessage`.
+
 ## Select all
 
 To replace the removed `selectAll` prop, render a controlled checkbox without a `value` and manage the selection yourself:
@@ -71,7 +75,6 @@ The checkbox without a `value` inherits styling and state but is not included in
 | `max`               | `number`               | —           | Maximum number of selected children.                     |
 | `name`              | `string`               | generated   | Name shared by child checkbox inputs.                    |
 | `readonly`          | `boolean`              | `false`     | Prevents changing the selected values.                   |
-| `required`          | `boolean`              | `false`     | Sets `aria-required` on the fieldset.                    |
 | `size`              | `CheckboxSize`         | `"md"`      | Size inherited by child checkboxes.                      |
 | `modelValue`        | `(string \| number)[]` | —           | Selected values, bound with `v-model`.                   |
 | `variant`           | `"default" \| "card"`  | `"default"` | Visual style of each child option.                       |

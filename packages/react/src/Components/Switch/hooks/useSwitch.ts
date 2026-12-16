@@ -1,7 +1,7 @@
 // ** External Imports
 import { get, isNil, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 // ** Core Imports
 import {
@@ -20,6 +20,8 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { SwitchGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlGroupToggle } from "@/Components/FormControl/hooks/useControlGroupToggle";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import type {
   SwitchClasses,
@@ -52,11 +54,14 @@ type SwitchLibDefaults = LibDefaultsShape<
 type SwitchMerged = MergeLibDefaults<SwitchOwnProps, SwitchLibDefaults>;
 
 export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
+  const group = useContext(SwitchGroupContext);
+  const groupedProps = useControlGroupToggle(group, props);
+
   const { componentProps } = splitComponentProps<
     SwitchProps,
     typeof switchBridgeKeys
   >({
-    props,
+    props: groupedProps,
     bridgeKeys: switchBridgeKeys,
   });
 
@@ -71,7 +76,7 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
   });
 
   const formControl = useFormControl(
-    omit(props, ["variant"]),
+    omit(groupedProps, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
@@ -80,6 +85,7 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
     {
       componentName: "Switch",
       variant: merged.variant,
+      groupError: group?.error,
     },
   );
 
@@ -170,6 +176,7 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
         role: "switch",
         type: "checkbox",
         onChange: handleChange,
+        "aria-readonly": formControl.isReadonly || undefined,
         "aria-describedby": joinIdRefs(
           formControl.controlBind["aria-describedby"],
           customProps?.input?.["aria-describedby"],

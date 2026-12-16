@@ -1,8 +1,15 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
-import { computed, toValue, useAttrs, type MaybeRefOrGetter } from "vue";
+import { get, isNil, isUndefined, omit } from "es-toolkit/compat";
+import {
+  computed,
+  inject,
+  toValue,
+  useAttrs,
+  type MaybeRefOrGetter,
+} from "vue";
 
 // ** Core Imports
+import { selectValuesEqual } from "@bridge-ui/core/Domain";
 import {
   radioColorProps as colorProps,
   radioRoundedProps as roundedProps,
@@ -23,6 +30,8 @@ import {
   formControlBridgeKeys,
   useFormControl,
 } from "@/Components/FormControl";
+import { useControlGroupProps } from "@/Components/FormControl/composables/useControlGroupProps";
+import { RADIO_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import type {
   RadioClasses,
   RadioOwnProps,
@@ -58,11 +67,24 @@ export function useRadio(
   modelValue: MaybeRefOrGetter<number | string | undefined>,
 ) {
   const attrs = useAttrs();
+  const group = inject(RADIO_GROUP_INJECTION_KEY, null);
+
+  const currentProps = useControlGroupProps(
+    group,
+    () => ({ ...attrs, ...toValue(props) }),
+    (context, { value }) => {
+      if (isUndefined(value)) {
+        return {};
+      }
+
+      return { name: context.name, defaultChecked: false };
+    },
+  );
 
   const split = computed(() => {
     return splitComponentProps<RadioOwnProps, typeof radioBridgeKeys>({
+      props: currentProps.value,
       bridgeKeys: radioBridgeKeys,
-      props: { ...attrs, ...toValue(props) },
     });
   });
 
@@ -77,10 +99,7 @@ export function useRadio(
   });
 
   const formControl = useFormControl(
-    () => {
-      const currentProps = { ...attrs, ...toValue(props) };
-      return omit(currentProps, ["variant"]);
-    },
+    () => omit(currentProps.value, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
@@ -89,6 +108,7 @@ export function useRadio(
     {
       componentName: "Radio",
       variant: () => merged.value.variant,
+      groupError: () => group?.value.error,
     },
   );
 
@@ -104,7 +124,11 @@ export function useRadio(
   const isChecked = computed(() => {
     const selected = toValue(modelValue);
 
-    return !isNil(selected) && selected === merged.value.value;
+    if (isNil(selected) || isNil(merged.value.value)) {
+      return false;
+    }
+
+    return selectValuesEqual(selected, merged.value.value);
   });
 
   const colorClasses = computed(() => {

@@ -27,9 +27,9 @@ function FormControl({ field, children }: FormControlComponentProps) {
 
     if (
       api.isCard &&
-      !event.defaultPrevented &&
       !api.isDisabled &&
-      !api.isReadonly
+      !api.isReadonly &&
+      !event.defaultPrevented
     ) {
       activatingCard.current = true;
       try {
@@ -56,7 +56,7 @@ function FormControl({ field, children }: FormControlComponentProps) {
         <FormControlLabel api={api} name="endLabel" />
       </div>
 
-      {!api.invalidated &&
+      {!api.hidesDescription &&
         hasSlotOrProp(api.slots, "description", api.merged.description) && (
           <p {...api.descriptionBind}>
             {hasNamedSlot(api.slots, "description")

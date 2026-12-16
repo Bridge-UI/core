@@ -290,3 +290,13 @@ test("it should not render FormControl props as attributes on the checkbox input
   expect(control.attributes("description")).toBeUndefined();
   expect(control.attributes("hideerrormessage")).toBeUndefined();
 });
+
+test("it should restore the native state when the parent rejects the change", async () => {
+  const wrapper = mount(Checkbox, {
+    props: { modelValue: false, "onUpdate:modelValue": () => {} },
+  });
+
+  await wrapper.find("input").setValue(true);
+
+  expect(wrapper.find("input").element.checked).toBe(false);
+});

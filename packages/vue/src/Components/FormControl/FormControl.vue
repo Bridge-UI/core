@@ -21,6 +21,7 @@ const props = defineProps<{
 }>();
 
 const slots = useSlots();
+
 let activatingCard = false;
 
 const api = computed((): UseFormControlReturn => {
@@ -91,7 +92,7 @@ function onClick(event: PointerEvent) {
     <p
       v-bind="api.descriptionBind.value"
       v-if="
-        !api.invalidated.value &&
+        !api.hidesDescription.value &&
         hasSlotOrProp(slots, 'description', api.merged.value.description)
       "
     >

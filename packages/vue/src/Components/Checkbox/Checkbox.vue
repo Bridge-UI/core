@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // ** External Imports
-import { isUndefined } from "es-toolkit/compat";
 import { computed, inject, useAttrs } from "vue";
 
 // ** Core Imports
@@ -19,7 +18,6 @@ import {
   FormControl,
 } from "@/Components/FormControl";
 import { useControlGroupToggle } from "@/Components/FormControl/composables/useControlGroupToggle";
-import { mergeControlGroupOptionProps } from "@/Components/FormControl/controlGroup.utils";
 import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 import { presentSlotNames } from "@/Utils";
 
@@ -36,12 +34,7 @@ const props = withDefaults(defineProps<CheckboxOwnProps>(), {
 
 const model = defineModel<boolean | undefined>({ default: undefined });
 
-const { checked, onChange, groupValue } = useControlGroupToggle(
-  group,
-  props,
-  attrs,
-  model,
-);
+const { checked, onChange } = useControlGroupToggle(group, props, model);
 
 const iconAdapter = useIconAdapter();
 
@@ -59,40 +52,7 @@ const {
   formControl,
   controlBind,
 } = useCheckbox(
-  () => {
-    const checkboxProps = { ...attrs, ...props };
-
-    if (!group) {
-      return checkboxProps;
-    }
-
-    const customProps = mergeControlGroupOptionProps(
-      undefined,
-      props.customProps,
-      group.ariaDescribedBy.value,
-    );
-
-    const inheritedProps = {
-      ...checkboxProps,
-      customProps,
-      size: props.size ?? group.size.value,
-      color: props.color ?? group.color.value,
-      variant: props.variant ?? group.variant.value,
-      error: Boolean(props.error || group.error.value),
-      disabled: Boolean(props.disabled || group.disabled.value),
-      readonly: Boolean(props.readonly || group.readonly.value),
-    };
-
-    if (isUndefined(groupValue.value)) {
-      return inheritedProps;
-    }
-
-    return {
-      ...inheritedProps,
-      name: group.name.value,
-      disabled: group.isOptionDisabled(groupValue.value, props.disabled),
-    };
-  },
+  () => ({ ...attrs, ...props }),
   {
     size: "md",
     rounded: "sm",

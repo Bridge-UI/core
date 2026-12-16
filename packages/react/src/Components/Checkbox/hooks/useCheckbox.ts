@@ -1,7 +1,7 @@
 // ** External Imports
 import { get, isNil, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 // ** Core Imports
 import { resolveIconSource } from "@bridge-ui/core/Adapters";
@@ -28,6 +28,8 @@ import type {
   CheckboxOwnProps,
   CheckboxProps,
 } from "@/Components/Checkbox/checkbox.types";
+import { CheckboxGroupContext } from "@/Components/FormControl/controlGroup.context";
+import { useControlGroupToggle } from "@/Components/FormControl/hooks/useControlGroupToggle";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import {
   derived,
@@ -59,13 +61,15 @@ export function useCheckbox(
   props: CheckboxProps,
   libDefaults: CheckboxLibDefaults,
 ) {
+  const group = useContext(CheckboxGroupContext);
   const iconAdapter = useIconAdapter();
+  const groupedProps = useControlGroupToggle(group, props);
 
   const { componentProps } = splitComponentProps<
     CheckboxProps,
     typeof checkboxBridgeKeys
   >({
-    props,
+    props: groupedProps,
     bridgeKeys: checkboxBridgeKeys,
   });
 
@@ -80,7 +84,7 @@ export function useCheckbox(
   });
 
   const formControl = useFormControl(
-    omit(props, ["variant"]),
+    omit(groupedProps, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
@@ -88,6 +92,7 @@ export function useCheckbox(
     },
     {
       variant: merged.variant,
+      groupError: group?.error,
       componentName: "Checkbox",
     },
   );
@@ -188,6 +193,7 @@ export function useCheckbox(
         ref: inputRef,
         type: "checkbox",
         onChange: handleChange,
+        "aria-readonly": formControl.isReadonly || undefined,
         "aria-describedby": joinIdRefs(
           formControl.controlBind["aria-describedby"],
           customProps?.input?.["aria-describedby"],

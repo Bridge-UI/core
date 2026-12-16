@@ -8,24 +8,27 @@ interface ControlGroupFrameProps extends FieldsetHTMLAttributes<HTMLFieldSetElem
   children: ReactNode;
   error?: boolean;
   readonly?: boolean;
-  required?: boolean;
 }
 
 export function ControlGroupFrame({
+  role,
   error,
   children,
   readonly,
-  required,
   className,
   ...attrs
 }: ControlGroupFrameProps) {
   return (
     <fieldset
       {...attrs}
+      role={role}
+      data-bridge-control-group
       aria-invalid={error || undefined}
-      aria-readonly={readonly || undefined}
-      aria-required={required || undefined}
-      className={cn("min-w-0 border-0 p-0", className)}
+      aria-readonly={(role === "radiogroup" && readonly) || undefined}
+      className={cn({
+        "min-w-0 border-0 p-0": true,
+        [className ?? ""]: true,
+      })}
     >
       {children}
     </fieldset>

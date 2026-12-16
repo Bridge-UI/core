@@ -5,11 +5,13 @@ import type { Ref } from "vue";
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { useControlGroupState } from "@/Components/FormControl/composables/useControlGroupState";
+import { useSelectionGroup } from "@/Components/FormControl/composables/useSelectionGroup";
+import { SWITCH_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
+import type { SwitchGroupOwnProps } from "@/Components/SwitchGroup/switchGroup.types";
 
 export function useSwitchGroup(
+  props: SwitchGroupOwnProps,
   model: Ref<undefined | SelectValue[]>,
-  defaultValue: SelectValue[],
 ) {
-  return useControlGroupState(model, defaultValue);
+  return useSelectionGroup(props, model, SWITCH_GROUP_INJECTION_KEY);
 }

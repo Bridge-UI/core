@@ -31,6 +31,10 @@ import { Switch } from "@bridge-ui/react/Components/Switch";
 
 A visible `legend` is recommended for the group name; `aria-label` or `aria-labelledby` can be used instead. Card surfaces activate their controls when clicked.
 
+Values without a rendered switch are kept after the rendered ones. Remove them from `value` when a switch no longer exists.
+
+A group `error` applies the invalid state to every switch and keeps their descriptions, unless a switch shows its own `errorMessage`.
+
 ## Props
 
 | Prop       | Type                   | Default     | Description                                            |
@@ -40,7 +44,6 @@ A visible `legend` is recommended for the group name; `aria-label` or `aria-labe
 | `error`    | `boolean`              | `false`     | Applies invalid state to the group and child switches. |
 | `name`     | `string`               | generated   | Name shared by child switch inputs.                    |
 | `readonly` | `boolean`              | `false`     | Prevents changing the selected values.                 |
-| `required` | `boolean`              | `false`     | Sets `aria-required` on the fieldset.                  |
 | `size`     | `SwitchSize`           | `"md"`      | Size inherited by child switches.                      |
 | `value`    | `(string \| number)[]` | —           | Values of enabled switches.                            |
 | `variant`  | `"default" \| "card"`  | `"default"` | Visual style of each child option.                     |

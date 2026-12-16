@@ -1,19 +1,7 @@
-// ** Core Imports
-import type { SelectValue } from "@bridge-ui/core/Domain";
-
 // ** Local Imports
-import { useControlGroupState } from "@/Components/FormControl/hooks/useControlGroupState";
+import type { CheckboxGroupProps } from "@/Components/CheckboxGroup/checkboxGroup.types";
+import { useSelectionGroup } from "@/Components/FormControl/hooks/useSelectionGroup";
 
-export interface UseCheckboxGroupOptions {
-  defaultValue?: SelectValue[];
-  onChange?: (value: SelectValue[]) => void;
-  value?: SelectValue[];
-}
-
-export function useCheckboxGroup({
-  value,
-  onChange,
-  defaultValue,
-}: UseCheckboxGroupOptions) {
-  return useControlGroupState(value, defaultValue ?? [], onChange);
+export function useCheckboxGroup(props: CheckboxGroupProps) {
+  return useSelectionGroup(props);
 }

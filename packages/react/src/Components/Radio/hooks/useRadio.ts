@@ -1,9 +1,13 @@
 // ** External Imports
-import { get, isNil, omit } from "es-toolkit/compat";
+import { get, isNil, isNull, isUndefined, omit } from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 // ** Core Imports
+import {
+  inheritControlGroupProps,
+  selectValuesEqual,
+} from "@bridge-ui/core/Domain";
 import {
   radioColorProps as colorProps,
   radioRoundedProps as roundedProps,
@@ -20,6 +24,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { RadioGroupContext } from "@/Components/FormControl/controlGroup.context";
 import { useFormControl } from "@/Components/FormControl/hooks/useFormControl";
 import type {
   RadioClasses,
@@ -53,11 +58,39 @@ type RadioLibDefaults = LibDefaultsShape<
 type RadioMerged = MergeLibDefaults<RadioOwnProps, RadioLibDefaults>;
 
 export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
+  const group = useContext(RadioGroupContext);
+
+  const groupedProps = derived((): RadioProps => {
+    if (isNull(group)) {
+      return props;
+    }
+
+    const { value } = props;
+    const inheritedProps = inheritControlGroupProps(props, group);
+
+    if (isUndefined(value)) {
+      return inheritedProps;
+    }
+
+    return {
+      ...inheritedProps,
+      name: group.name,
+      checked: !isNull(group.value) && selectValuesEqual(group.value, value),
+      onChange: (event) => {
+        props.onChange?.(event);
+
+        if (!props.disabled) {
+          group.onSelect(value);
+        }
+      },
+    };
+  });
+
   const { componentProps } = splitComponentProps<
     RadioProps,
     typeof radioBridgeKeys
   >({
-    props,
+    props: groupedProps,
     bridgeKeys: radioBridgeKeys,
   });
 
@@ -72,7 +105,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
   });
 
   const formControl = useFormControl(
-    omit(props, ["variant"]),
+    omit(groupedProps, ["variant"]),
     {
       error: false,
       hideErrorMessage: false,
@@ -81,6 +114,7 @@ export function useRadio(props: RadioProps, libDefaults: RadioLibDefaults) {
     {
       componentName: "Radio",
       variant: merged.variant,
+      groupError: group?.error,
     },
   );
 

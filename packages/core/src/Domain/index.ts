@@ -191,14 +191,22 @@ export type {
   RgbaColor,
 } from "@/Domain/color";
 export {
+  getControlGroupName,
+  inheritControlGroupProps,
+  isControlGroupLimitReached,
   isControlGroupValueSelected,
-  normalizeControlGroupSelection,
-  toggleAllControlGroupValues,
+  orderControlGroupSelection,
+  resolveControlGroupValue,
+  syncControlGroupRadios,
   toggleControlGroupValue,
 } from "@/Domain/controlGroup";
 export type {
-  ControlGroupOption,
+  ControlGroupContextBase,
+  ControlGroupInheritedProps,
+  ControlGroupInheritedState,
   ControlGroupSelection,
+  ControlGroupSelectionState,
+  ControlGroupVariant,
 } from "@/Domain/controlGroup";
 export {
   DATATABLE_AMBIGUOUS_PAGING_WARNING,

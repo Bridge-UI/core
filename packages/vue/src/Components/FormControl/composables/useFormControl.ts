@@ -13,6 +13,7 @@ import {
 } from "vue";
 
 // ** Core Imports
+import type { ControlGroupVariant } from "@bridge-ui/core/Domain";
 import { labelSizeProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
@@ -23,7 +24,6 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlOwnProps,
@@ -75,6 +75,12 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
+   * Whether the parent group is invalid. Applies the invalid state but keeps
+   * the description, which only gives way to the control's own error.
+   */
+  groupError?: MaybeRefOrGetter<boolean | undefined>;
+
+  /**
    * Visual style of the control.
    */
   variant?: MaybeRefOrGetter<undefined | ControlGroupVariant>;
@@ -103,6 +109,10 @@ export function useFormControl(
 
   const chrome = registryName === "FormControl" ? undefined : "FormControl";
 
+  const isCard = computed(() => {
+    return toValue(options.variant) === "card";
+  });
+
   const {
     merged,
     entry: bridgeFormControl,
@@ -119,8 +129,11 @@ export function useFormControl(
     libDefaults: {
       ...libDefaults,
       get hideErrorMessage() {
-        const variant = toValue(options.variant);
-        return variant ? variant === "card" : libDefaults.hideErrorMessage;
+        if (toValue(options.variant)) {
+          return isCard.value;
+        }
+
+        return libDefaults.hideErrorMessage;
       },
     },
   });
@@ -135,12 +148,8 @@ export function useFormControl(
     props: () => split.value.componentProps,
   });
 
-  const isCard = computed(() => {
-    return toValue(options.variant) === "card";
-  });
-
   const invalidated = computed(() => {
-    return merged.value.error === true;
+    return merged.value.error === true || toValue(options.groupError) === true;
   });
 
   const isDisabled = computed(() => {
@@ -168,11 +177,18 @@ export function useFormControl(
     );
   });
 
+  const hidesDescription = computed(() => {
+    return (
+      merged.value.error === true ||
+      (showErrorMessageContent.value && reservesErrorMessageSpace.value)
+    );
+  });
+
   const ariaDescribedBy = computed(() => {
     const ids: string[] = [];
 
     if (
-      !invalidated.value &&
+      !hidesDescription.value &&
       hasSlotOrProp(slots, "description", merged.value.description)
     ) {
       ids.push(`${controlId.value}-description`);
@@ -310,6 +326,7 @@ export function useFormControl(
     fieldLabelProps,
     descriptionBind,
     errorMessageBind,
+    hidesDescription,
     preventReadonlyChange,
     showErrorMessageContent,
     reservesErrorMessageSpace,

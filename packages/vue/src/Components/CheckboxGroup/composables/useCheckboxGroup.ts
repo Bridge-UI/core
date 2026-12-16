@@ -5,11 +5,13 @@ import type { Ref } from "vue";
 import type { SelectValue } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
-import { useControlGroupState } from "@/Components/FormControl/composables/useControlGroupState";
+import type { CheckboxGroupOwnProps } from "@/Components/CheckboxGroup/checkboxGroup.types";
+import { useSelectionGroup } from "@/Components/FormControl/composables/useSelectionGroup";
+import { CHECKBOX_GROUP_INJECTION_KEY } from "@/Components/FormControl/controlGroupInjectionKey";
 
 export function useCheckboxGroup(
+  props: CheckboxGroupOwnProps,
   model: Ref<undefined | SelectValue[]>,
-  defaultValue: SelectValue[],
 ) {
-  return useControlGroupState(model, defaultValue);
+  return useSelectionGroup(props, model, CHECKBOX_GROUP_INJECTION_KEY);
 }

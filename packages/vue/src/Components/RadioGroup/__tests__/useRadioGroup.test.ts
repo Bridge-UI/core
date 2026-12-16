@@ -3,26 +3,51 @@ import { mount } from "@vue/test-utils";
 import { expect, test } from "vitest";
 import { defineComponent, h, ref } from "vue";
 
+// ** Core Imports
+import type { SelectValue } from "@bridge-ui/core/Domain";
+
 // ** Local Imports
-import { useRadioGroup } from "@/Components/RadioGroup/composables/useRadioGroup";
+import type { RadioGroupOwnProps } from "@/Components/RadioGroup";
+import { useRadioGroup } from "@/Components/RadioGroup";
 
-test("it should update an uncontrolled radio selection", () => {
-  let currentValue: ReturnType<typeof useRadioGroup>["currentValue"];
-  let setValue: ReturnType<typeof useRadioGroup>["setValue"];
+function setup(props: RadioGroupOwnProps) {
+  let state: undefined | ReturnType<typeof useRadioGroup>;
 
-  const Wrapper = defineComponent({
-    setup() {
-      const model = ref<null | string>();
-      const state = useRadioGroup(model, null);
-      currentValue = state.currentValue;
-      setValue = state.setValue;
+  mount(
+    defineComponent({
+      setup() {
+        state = useRadioGroup(props, ref<null | SelectValue>());
 
-      return () => h("div");
-    },
-  });
+        return () => h("div");
+      },
+    }),
+  );
 
-  mount(Wrapper);
-  setValue!("monthly");
+  return state!;
+}
 
-  expect(currentValue!.value).toBe("monthly");
+test("it should update the uncontrolled selection", () => {
+  const state = setup({});
+
+  state.contextValue.value.onSelect("yearly");
+
+  expect(state.contextValue.value.value).toBe("yearly");
+});
+
+test("it should keep the selection when the group is readonly", () => {
+  const state = setup({ readonly: true, defaultValue: "monthly" });
+
+  state.contextValue.value.onSelect("yearly");
+
+  expect(state.contextValue.value.value).toBe("monthly");
+});
+
+test("it should expose the group state to the root and the options", () => {
+  const state = setup({ size: "lg", error: true, name: "group" });
+
+  expect(state.rootBind.value.error).toBe(true);
+  expect(state.contextValue.value.size).toBe("lg");
+  expect(state.contextValue.value.error).toBe(true);
+  expect(state.contextValue.value.name).toBe("group");
+  expect(state.rootBind.value.role).toBe("radiogroup");
 });

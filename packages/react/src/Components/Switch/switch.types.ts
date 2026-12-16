@@ -2,6 +2,7 @@
 import type { InputHTMLAttributes } from "react";
 
 // ** Core Imports
+import type { ControlGroupVariant } from "@bridge-ui/core/Domain";
 import type {
   SwitchColor,
   SwitchRounded,
@@ -10,7 +11,6 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
-import type { ControlGroupVariant } from "@/Components/FormControl/controlGroup.types";
 import type {
   FormControlClasses,
   FormControlCustomProps,
