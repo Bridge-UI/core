@@ -15,6 +15,7 @@ function Checkbox(props: CheckboxProps) {
     inputBind,
     formControl,
     controlBind,
+    indeterminateBind,
   } = useCheckbox(props, {
     size: "md",
     rounded: "sm",
@@ -37,9 +38,7 @@ function Checkbox(props: CheckboxProps) {
             />
           )}
 
-          {props.indeterminate && (
-            <span className="block h-0.5 w-[55%] rounded-full bg-white" />
-          )}
+          {props.indeterminate && <span {...indeterminateBind} />}
         </span>
       </label>
     </FormControl>

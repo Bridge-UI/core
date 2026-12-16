@@ -66,3 +66,20 @@ test("it should use error color on control when invalid and checked", () => {
 
   expect(result.current.controlBind.className).toContain("bg-error-600");
 });
+
+test("it should fill the control when indeterminate and unchecked", () => {
+  const { result } = renderUseCheckbox({ checked: false, indeterminate: true });
+
+  expect(result.current.checked).toBe(false);
+  expect(result.current.controlBind.className).toContain("bg-primary-600");
+  expect(result.current.controlBind.className).not.toContain("border-dark-300");
+});
+
+test("it should draw the indeterminate bar in the icon color", () => {
+  const { result } = renderUseCheckbox({ color: "black", indeterminate: true });
+
+  expect(result.current.indeterminateBind.className).toContain("bg-current");
+  expect(result.current.indeterminateBind.className).toContain(
+    "dark:text-black",
+  );
+});

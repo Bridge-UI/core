@@ -109,6 +109,10 @@ export function useCheckbox(
     return Boolean(toValue(checked));
   });
 
+  const isFilled = computed(() => {
+    return isChecked.value || Boolean(merged.value.indeterminate);
+  });
+
   const colorTokens = computed(() => {
     return mergeBridgeUILayeredClasses(
       colorProps,
@@ -210,8 +214,8 @@ export function useCheckbox(
         "pointer-events-none": true,
         [sizeClasses.value ?? ""]: true,
         [roundedClasses.value ?? ""]: true,
-        [colorClasses.value?.base ?? ""]: !isChecked.value,
-        [colorClasses.value?.checked ?? ""]: isChecked.value,
+        [colorClasses.value?.base ?? ""]: !isFilled.value,
+        [colorClasses.value?.checked ?? ""]: isFilled.value,
         [mergedClasses.value.control ?? ""]: true,
       }),
     );
@@ -226,6 +230,15 @@ export function useCheckbox(
         [mergedClasses.value.icon ?? ""]: true,
       }),
     );
+  });
+
+  const indeterminateBind = computed(() => {
+    return {
+      class: cn({
+        "block h-0.5 w-[55%] rounded-full bg-current": true,
+        [colorClasses.value?.icon ?? "text-white"]: true,
+      }),
+    };
   });
 
   const fieldBind = computed(() => {
@@ -250,6 +263,7 @@ export function useCheckbox(
     isChecked,
     formControl,
     controlBind,
+    indeterminateBind,
     syncIndeterminate,
   };
 }

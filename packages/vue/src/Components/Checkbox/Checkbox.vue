@@ -56,6 +56,7 @@ const {
   isChecked,
   formControl,
   controlBind,
+  indeterminateBind,
   syncIndeterminate,
 } = useCheckbox(
   () => ({ ...attrs, ...props }),
@@ -101,10 +102,7 @@ async function onInputChange(event: Event) {
           :class="cn('h-[65%] w-[65%]', iconBind.class)"
         />
 
-        <span
-          v-else-if="merged.indeterminate"
-          class="block h-0.5 w-[55%] rounded-full bg-white"
-        />
+        <span v-bind="indeterminateBind" v-else-if="merged.indeterminate" />
       </span>
     </label>
   </FormControl>

@@ -87,6 +87,10 @@ export function useCheckbox(
   const { checked, fieldRef, isControlled, setUncontrolledChecked } =
     useControlChecked(componentProps);
 
+  const isFilled = derived(() => {
+    return checked || Boolean(merged.indeterminate);
+  });
+
   const colorTokens = useMemo(() => {
     return mergeBridgeUILayeredClasses(
       colorProps,
@@ -221,8 +225,8 @@ export function useCheckbox(
         "pointer-events-none": true,
         [sizeClasses ?? ""]: true,
         [roundedClasses ?? ""]: true,
-        [colorClasses?.base ?? ""]: !checked,
-        [colorClasses?.checked ?? ""]: checked,
+        [colorClasses?.base ?? ""]: !isFilled,
+        [colorClasses?.checked ?? ""]: isFilled,
         "focus-visible:outline-none": true,
         [mergedClasses.control ?? ""]: true,
       }),
@@ -238,6 +242,15 @@ export function useCheckbox(
         [mergedClasses.icon ?? ""]: true,
       }),
     );
+  });
+
+  const indeterminateBind = derived(() => {
+    return {
+      className: cn({
+        "block h-0.5 w-[55%] rounded-full bg-current": true,
+        [colorClasses?.icon ?? "text-white"]: true,
+      }),
+    };
   });
 
   const fieldBind = derived(() => {
@@ -260,6 +273,7 @@ export function useCheckbox(
     inputBind,
     formControl,
     controlBind,
+    indeterminateBind,
     CheckIcon: resolveIconSource<IconElement>("check", iconAdapter)!,
   };
 }
