@@ -500,3 +500,19 @@ test.each(multipleControls)(
     ]);
   },
 );
+
+test.each(controls)(
+  "it should keep the aria-invalid of a $name group",
+  ({ Group }) => {
+    const { rerender } = render(<Group aria-invalid="true" />);
+    const root = document.querySelector("fieldset")!;
+
+    expect(root.getAttribute("aria-invalid")).toBe("true");
+
+    rerender(<Group error />);
+    expect(root.getAttribute("aria-invalid")).toBe("true");
+
+    rerender(<Group />);
+    expect(root.hasAttribute("aria-invalid")).toBe(false);
+  },
+);

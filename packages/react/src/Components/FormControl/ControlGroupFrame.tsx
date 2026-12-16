@@ -18,13 +18,14 @@ export function ControlGroupFrame({
   readonly,
   className,
   groupName,
+  "aria-invalid": ariaInvalid,
   ...attrs
 }: ControlGroupFrameProps) {
   return (
     <fieldset
       {...attrs}
       role={role}
-      aria-invalid={error || undefined}
+      aria-invalid={error || ariaInvalid}
       data-bridge-control-group={groupName}
       aria-readonly={(role === "radiogroup" && readonly) || undefined}
       className={cn({

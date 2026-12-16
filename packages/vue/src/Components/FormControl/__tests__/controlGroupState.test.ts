@@ -576,3 +576,24 @@ test.each(multipleControls)(
     ]);
   },
 );
+
+test.each(controls)(
+  "it should keep the aria-invalid of a $name group",
+  async ({ Group }) => {
+    const props = ref<Record<string, unknown>>({ "aria-invalid": "true" });
+
+    render(() => h(Group, props.value));
+
+    const root = document.querySelector("fieldset")!;
+
+    expect(root.getAttribute("aria-invalid")).toBe("true");
+
+    props.value = { error: true };
+    await flushPromises();
+    expect(root.getAttribute("aria-invalid")).toBe("true");
+
+    props.value = {};
+    await flushPromises();
+    expect(root.hasAttribute("aria-invalid")).toBe(false);
+  },
+);
