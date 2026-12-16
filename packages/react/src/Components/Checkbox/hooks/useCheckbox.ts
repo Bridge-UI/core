@@ -173,6 +173,12 @@ export function useCheckbox(
       return;
     }
 
+    // React reports the change even when the click is cancelled, but the browser
+    // undoes it.
+    if (event.nativeEvent.defaultPrevented) {
+      return;
+    }
+
     if (!isControlled) {
       setUncontrolledChecked(event.target.checked);
     }

@@ -1,5 +1,10 @@
 // ** External Imports
-import { useState, type ComponentType, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 // ** Local Imports
 import { Checkbox } from "@/Components/Checkbox";
@@ -140,6 +145,41 @@ controls.forEach(({ name, Group, single, Control }) => {
 
     pressCard(0);
     expectChecked([false]);
+  });
+
+  test(`it should not change a ${name} when the click is cancelled`, () => {
+    const onChange = cy.stub().as("onChange");
+
+    cy.mount(
+      <>
+        <Control
+          value="first"
+          variant="card"
+          onChange={onChange}
+          endLabel="Standalone"
+          onClick={(event: MouseEvent) => event.preventDefault()}
+        />
+        <Group onChange={onChange} defaultValue={first}>
+          <Control value="first" variant="card" endLabel="First" />
+          <Control
+            value="second"
+            variant="card"
+            endLabel="Second"
+            onClick={(event: MouseEvent) => event.preventDefault()}
+          />
+        </Group>
+      </>,
+    );
+
+    pressLabel("Standalone");
+    expectChecked([false, true, false]);
+
+    pressLabel("Second");
+    expectChecked([false, true, false]);
+
+    pressCard(2);
+    expectChecked([false, true, false]);
+    cy.get("@onChange").should("not.have.been.called");
   });
 
   test(`it should keep a ${name} group in step on reset`, () => {
