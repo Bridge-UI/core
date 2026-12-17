@@ -150,7 +150,7 @@ export interface FormControlOwnProps {
   /**
    * When `true`, hides the error message and does not reserve space for it.
    *
-   * @default false (true for Checkbox, Radio and Switch with the card variant)
+   * @default false (true for Checkbox, Radio and Switch inside a group)
    */
   hideErrorMessage?: boolean;
 

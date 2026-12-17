@@ -85,8 +85,8 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
-   * Whether the control is inside a group. It then reserves the error row only
-   * when it has its own error message.
+   * Whether the control is inside a group. It then hides the error message,
+   * whatever the configured default, unless it has its own.
    */
   grouped?: boolean;
 
@@ -107,7 +107,6 @@ export function useFormControl(
   options: FormControlOptions = {},
 ) {
   const autoId = useId();
-
   const activatingCard = useRef(false);
 
   const { componentProps, inheritedAttrs } = splitComponentProps<
@@ -118,25 +117,38 @@ export function useFormControl(
     bridgeKeys: formControlBridgeKeys,
   });
 
-  const registryName = options.componentName ?? "FormControl";
+  const isCard = derived(() => {
+    return options.variant === "card";
+  });
 
-  const chrome = registryName === "FormControl" ? undefined : "FormControl";
-  const isCard = options.variant === "card";
+  const registryName = derived(() => {
+    return options.componentName ?? "FormControl";
+  });
 
-  const hidesErrorMessageByDefault = derived(() => {
-    if (isCard) {
-      return true;
+  const chrome = derived(() => {
+    if (registryName === "FormControl") {
+      return undefined;
     }
 
-    if (options.grouped) {
-      return !hasSlotOrProp(
-        props.slots,
-        "errorMessage",
-        componentProps.errorMessage,
-      );
+    return "FormControl";
+  });
+
+  // Passed as a prop, so the group wins over the configured default.
+  const resolvedProps = derived(() => {
+    if (!options.grouped) {
+      return componentProps;
     }
 
-    return libDefaults.hideErrorMessage;
+    return {
+      ...componentProps,
+      hideErrorMessage:
+        componentProps.hideErrorMessage ??
+        !hasSlotOrProp(
+          props.slots,
+          "errorMessage",
+          componentProps.errorMessage,
+        ),
+    };
   });
 
   const {
@@ -148,12 +160,9 @@ export function useFormControl(
     NonNullable<FormControlOptions["componentName"]>
   >({
     chrome,
-    props: componentProps,
+    libDefaults,
+    props: resolvedProps,
     componentName: registryName,
-    libDefaults: {
-      ...libDefaults,
-      hideErrorMessage: hidesErrorMessageByDefault,
-    },
   });
 
   const slots = derived(() => {

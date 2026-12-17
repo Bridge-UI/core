@@ -1,5 +1,5 @@
 // ** External Imports
-import { renderHook } from "@testing-library/react";
+import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 // ** Local Imports
@@ -11,6 +11,7 @@ import {
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 
 afterEach(() => {
+  cleanup();
   resetLayerStackForTests();
   document.body.style.overflow = "";
 });

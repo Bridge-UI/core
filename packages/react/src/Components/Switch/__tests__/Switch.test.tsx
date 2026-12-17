@@ -9,23 +9,18 @@ afterEach(() => {
 // ** Local Imports
 import { Switch } from "@/Components/Switch";
 
-test("it should use the variant default for error message visibility", () => {
+test("it should show the error message in every variant unless it is hidden", () => {
   const { rerender } = render(
     <Switch error variant="card" errorMessage="Required" />,
   );
 
-  expect(screen.queryByText("Required")).toBeNull();
+  expect(screen.queryByText("Required")).toBeTruthy();
   rerender(<Switch error variant="default" errorMessage="Required" />);
   expect(screen.queryByText("Required")).toBeTruthy();
   rerender(
-    <Switch
-      error
-      variant="card"
-      errorMessage="Required"
-      hideErrorMessage={false}
-    />,
+    <Switch error variant="card" hideErrorMessage errorMessage="Required" />,
   );
-  expect(screen.queryByText("Required")).toBeTruthy();
+  expect(screen.queryByText("Required")).toBeNull();
 });
 
 test("it should apply the card variant outside a group", () => {

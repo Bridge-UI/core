@@ -93,7 +93,7 @@ import { Radio } from "@bridge-ui/react/Components/Radio";
 
 See [FormControl](./FormControl.md).
 
-`hideErrorMessage` defaults to `true` for the `card` variant and `false` for `default`. Inside a `RadioGroup`, the `default` variant also hides it unless the control has an `errorMessage`. Set it explicitly to override this behavior. The description stays visible while the error message is hidden.
+`hideErrorMessage` defaults to `false`, and the provider can change this default. Inside a `RadioGroup`, it is always `true`, whatever the variant or the provider, unless the control has its own `errorMessage`. Set it on the control to override this behavior. The description stays visible while the error message is hidden.
 
 The `card` variant follows `color`, and the `error` palette when invalid. The root has `data-checked` while the control is checked. For a custom color, set the `card` classes in its token, such as `data-checked:border-brand-500`; without them, the card uses the ones of `primary`.
 

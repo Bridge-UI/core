@@ -93,8 +93,8 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
-   * Whether the control is inside a group. It then reserves the error row only
-   * when it has its own error message.
+   * Whether the control is inside a group. It then hides the error message,
+   * whatever the configured default, unless it has its own.
    */
   grouped?: boolean;
 
@@ -130,12 +130,36 @@ export function useFormControl(
     });
   });
 
-  const registryName = options.componentName ?? "FormControl";
-
-  const chrome = registryName === "FormControl" ? undefined : "FormControl";
-
   const isCard = computed(() => {
     return toValue(options.variant) === "card";
+  });
+
+  const registryName = computed(() => {
+    return options.componentName ?? "FormControl";
+  });
+
+  const chrome = computed(() => {
+    if (registryName.value === "FormControl") {
+      return undefined;
+    }
+
+    return "FormControl";
+  });
+
+  // Passed as a prop, so the group wins over the configured default.
+  const resolvedProps = computed(() => {
+    const { componentProps } = split.value;
+
+    if (!options.grouped) {
+      return componentProps;
+    }
+
+    return {
+      ...componentProps,
+      hideErrorMessage:
+        componentProps.hideErrorMessage ??
+        !hasSlotOrProp(slots, "errorMessage", componentProps.errorMessage),
+    };
   });
 
   const {
@@ -147,27 +171,10 @@ export function useFormControl(
     NonNullable<FormControlOptions["componentName"]>
   >({
     chrome,
-    componentName: registryName,
+    libDefaults,
+    componentName: registryName.value,
     props: () => {
-      return split.value.componentProps;
-    },
-    libDefaults: {
-      ...libDefaults,
-      get hideErrorMessage() {
-        if (isCard.value) {
-          return true;
-        }
-
-        if (options.grouped) {
-          return !hasSlotOrProp(
-            slots,
-            "errorMessage",
-            split.value.componentProps.errorMessage,
-          );
-        }
-
-        return libDefaults.hideErrorMessage;
-      },
+      return resolvedProps.value;
     },
   });
 

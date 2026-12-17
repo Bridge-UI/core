@@ -1,5 +1,5 @@
 // ** External Imports
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 // ** Core Imports
@@ -13,6 +13,7 @@ import {
 } from "@/Components/Modal";
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   resetLayerStackForTests();
   document.body.style.overflow = "";

@@ -34,7 +34,7 @@ Selected values without a rendered option, such as the ones hidden by a filter, 
 
 A group `error` applies the invalid state to every option and keeps their descriptions, unless an option shows its own `errorMessage`.
 
-The error message shows only while `error` is set, in place of the description, and does not reserve a row. Inside a group, an option reserves its own error row only when it has an `errorMessage`. Set `hideErrorMessage` to `false` to always reserve it.
+The error message shows only while `error` is set, in place of the description, and does not reserve a row. Inside a group, an option reserves its own error row only when it has an `errorMessage`, even if the provider sets `hideErrorMessage` to `false`. Set `hideErrorMessage` on an option to override this.
 
 ## Select all
 

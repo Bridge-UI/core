@@ -62,8 +62,8 @@ export function useCheckbox(
   props: CheckboxProps,
   libDefaults: CheckboxLibDefaults,
 ) {
-  const group = useContext(CheckboxGroupContext);
   const iconAdapter = useIconAdapter();
+  const group = useContext(CheckboxGroupContext);
   const groupedProps = useControlGroupToggle(group, props);
 
   const { componentProps } = splitComponentProps<

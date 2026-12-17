@@ -61,13 +61,13 @@ test("it should resolve error message visibility from the variant and explicit p
   expect(wrapper.text()).not.toContain("Hidden error");
   await wrapper.setProps({ variant: "card" });
   expect(wrapper.text()).toContain("Visible");
-  expect(wrapper.text()).not.toContain("Required");
+  expect(wrapper.text()).toContain("Required");
   expect(wrapper.text()).not.toContain("Hidden error");
   await wrapper.setProps({ variant: "default" });
   expect(wrapper.text()).toContain("Required");
 });
 
-test("it should respect the configured checkbox error message visibility in a card", () => {
+test("it should ignore the configured error message visibility inside a group", () => {
   const wrapper = mount(BridgeUIProvider, {
     props: {
       components: {
@@ -75,13 +75,23 @@ test("it should respect the configured checkbox error message visibility in a ca
       },
     },
     slots: {
-      default: () =>
-        h(CheckboxGroup, { variant: "card" }, () =>
-          h(Checkbox, { error: true, errorMessage: "Required" }),
-        ),
+      default: () => [
+        h(Checkbox, { endLabel: "Outside" }),
+        h(CheckboxGroup, null, () => [
+          h(Checkbox, { endLabel: "Plain" }),
+          h(Checkbox, {
+            error: true,
+            endLabel: "Message",
+            errorMessage: "Required",
+          }),
+        ]),
+      ],
     },
   });
+  const [outside, plain] = wrapper.findAll(".group\\/form-control");
 
+  expect(plain?.find("p").exists()).toBe(false);
+  expect(outside?.find("p").exists()).toBe(true);
   expect(wrapper.text()).toContain("Required");
 });
 
@@ -100,8 +110,8 @@ test("it should reserve error space only for options with an error message", asy
   expect(controls[1]?.find("p").exists()).toBe(true);
   expect(controls[0]?.find("p").exists()).toBe(false);
   await wrapper.setProps({ variant: "card" });
+  expect(controls[1]?.find("p").exists()).toBe(true);
   expect(controls[0]?.find("p").exists()).toBe(false);
-  expect(controls[1]?.find("p").exists()).toBe(false);
 });
 
 test("it should manage child selection and disable unchecked children at max", async () => {
