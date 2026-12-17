@@ -130,12 +130,20 @@ export function useFormControl(
     });
   });
 
-  const registryName = options.componentName ?? "FormControl";
-
-  const chrome = registryName === "FormControl" ? undefined : "FormControl";
-
   const isCard = computed(() => {
     return toValue(options.variant) === "card";
+  });
+
+  const registryName = computed(() => {
+    return options.componentName ?? "FormControl";
+  });
+
+  const chrome = computed(() => {
+    if (registryName.value === "FormControl") {
+      return undefined;
+    }
+
+    return "FormControl";
   });
 
   // Passed as a prop, so the group wins over the configured default.
@@ -164,7 +172,7 @@ export function useFormControl(
   >({
     chrome,
     libDefaults,
-    componentName: registryName,
+    componentName: registryName.value,
     props: () => {
       return resolvedProps.value;
     },
