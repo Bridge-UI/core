@@ -6,6 +6,7 @@ import { h, nextTick } from "vue";
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 import { RadioGroup } from "@/Components/RadioGroup";
+import { BridgeUIProvider } from "@/Provider";
 
 test("it should share the group name and update selection from child radios", async () => {
   const wrapper = mount(RadioGroup, {
@@ -177,4 +178,69 @@ test("it should restore the selection of cards inside a shadow root", async () =
   expect(errorHandler).not.toHaveBeenCalled();
   wrapper.unmount();
   host.remove();
+});
+
+test("it should name the group with its label and mark it as required", () => {
+  const wrapper = mount(RadioGroup, {
+    props: { label: "Type", required: true },
+    slots: { default: () => h(Radio, { value: "order", endLabel: "Order" }) },
+  });
+
+  expect(wrapper.find("legend").text()).toBe("Type*");
+  expect(wrapper.attributes("aria-required")).toBe("true");
+});
+
+test("it should replace the group description with its error message", async () => {
+  const wrapper = mount(RadioGroup, {
+    props: { description: "Pick one", errorMessage: "Required field" },
+    slots: { default: () => h(Radio, { value: "order", endLabel: "Order" }) },
+  });
+  const option = wrapper.find("input");
+  const description = wrapper.find("p");
+
+  expect(description.text()).toBe("Pick one");
+  expect(wrapper.text()).not.toContain("Required field");
+  expect(option.attributes("aria-describedby")).toBe(description.element.id);
+  expect(wrapper.attributes("aria-describedby")).toBe(description.element.id);
+
+  await wrapper.setProps({ error: true });
+  const message = wrapper.find("p");
+
+  expect(message.text()).toBe("Required field");
+  expect(wrapper.text()).not.toContain("Pick one");
+  expect(option.attributes("aria-describedby")).toBe(message.element.id);
+  expect(wrapper.attributes("aria-describedby")).toBe(message.element.id);
+});
+
+test("it should keep the description and the ids set on an invalid group without a message", () => {
+  const wrapper = mount(RadioGroup, {
+    attrs: { "aria-describedby": "hint" },
+    props: { error: true, description: "Pick one" },
+  });
+
+  expect(wrapper.attributes("aria-describedby")).toBe(
+    `hint ${wrapper.find("p").element.id}`,
+  );
+});
+
+test("it should render the slots instead of the label and the message", () => {
+  const wrapper = mount(RadioGroup, {
+    props: { error: true, label: "Type", errorMessage: "Required field" },
+    slots: {
+      label: () => h("b", "Kind"),
+      errorMessage: () => h("i", "Pick a kind"),
+    },
+  });
+
+  expect(wrapper.find("p").text()).toBe("Pick a kind");
+  expect(wrapper.find("legend").text()).toBe("Kind");
+});
+
+test("it should size the legend like the options configured in the provider", () => {
+  const wrapper = mount(BridgeUIProvider, {
+    slots: { default: () => h(RadioGroup, { label: "Type" }) },
+    props: { components: { Radio: { defaultProps: { size: "sm" } } } },
+  });
+
+  expect(wrapper.find("legend").classes()).toContain("text-xs");
 });

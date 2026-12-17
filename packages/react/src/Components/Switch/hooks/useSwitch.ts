@@ -96,6 +96,7 @@ export function useSwitch(props: SwitchProps, libDefaults: SwitchLibDefaults) {
       color: merged.color,
       componentName: "Switch",
       variant: merged.variant,
+      grouped: Boolean(group),
       groupError: group?.error,
     },
   );

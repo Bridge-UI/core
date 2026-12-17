@@ -13,5 +13,10 @@ export function useCheckboxGroup(
   props: CheckboxGroupOwnProps,
   model: Ref<undefined | SelectValue[]>,
 ) {
-  return useSelectionGroup(props, model, CHECKBOX_GROUP_INJECTION_KEY);
+  return useSelectionGroup(
+    props,
+    model,
+    CHECKBOX_GROUP_INJECTION_KEY,
+    "Checkbox",
+  );
 }

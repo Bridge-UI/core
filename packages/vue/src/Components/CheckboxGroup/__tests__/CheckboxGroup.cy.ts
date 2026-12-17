@@ -67,7 +67,7 @@ test("it should inherit the variant and select all from a controlled card", () =
 
   cy.mount(Example);
   cy.get(".group\\/form-control").first().should("not.have.class", "border");
-  cy.get(".group\\/form-control").first().find("p").should("exist");
+  cy.get(".group\\/form-control").first().find("p").should("not.exist");
   cy.contains("button", "Card").click();
   cy.get(".group\\/form-control").first().should("have.class", "border");
   cy.get(".group\\/form-control").first().find("p").should("not.exist");

@@ -13,6 +13,7 @@ import type { MergeHtmlProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import type { ControlGroupOwnProps } from "@/Components/FormControl/controlGroup.types";
+import { useControlGroupField } from "@/Components/FormControl/hooks/useControlGroupField";
 import { useControlGroupSelection } from "@/Components/FormControl/hooks/useControlGroupSelection";
 import { derived } from "@/Utils";
 
@@ -33,10 +34,11 @@ type SelectionGroupContextValue<TColor, TSize> = ControlGroupSelectionState &
 
 /**
  * State and binds of the groups that hold several values: `CheckboxGroup` and
- * `SwitchGroup`.
+ * `SwitchGroup`. `componentName` is the registry key of the options.
  */
 export function useSelectionGroup<TColor, TSize>(
   props: SelectionGroupProps<TColor, TSize>,
+  componentName: "Switch" | "Checkbox",
 ) {
   const groupId = useId();
 
@@ -45,14 +47,19 @@ export function useSelectionGroup<TColor, TSize>(
     name,
     size,
     color,
+    label,
+    slots,
     value,
     variant,
     children,
     onChange,
+    description,
     defaultValue,
+    errorMessage,
     error = false,
     disabled = false,
     readonly = false,
+    required = false,
     ...inheritedAttrs
   } = props;
 
@@ -69,9 +76,20 @@ export function useSelectionGroup<TColor, TSize>(
     return getControlGroupName(name, groupId);
   });
 
-  const ariaDescribedBy = derived(() => {
-    return inheritedAttrs["aria-describedby"];
+  const field = useControlGroupField({
+    size,
+    error,
+    label,
+    slots,
+    groupId,
+    required,
+    description,
+    errorMessage,
+    componentName,
+    ariaDescribedBy: inheritedAttrs["aria-describedby"],
   });
+
+  const ariaDescribedBy = field.describedBy;
 
   const contextValue = useMemo((): SelectionGroupContextValue<
     TColor,
@@ -104,8 +122,10 @@ export function useSelectionGroup<TColor, TSize>(
     return {
       ...inheritedAttrs,
       error,
+      field,
       disabled,
       readonly,
+      required,
       groupName: inputName,
     };
   });

@@ -123,6 +123,7 @@ export function useSwitch(
       colorTokens,
       checked: isChecked,
       componentName: "Switch",
+      grouped: Boolean(group),
       color: () => merged.value.color,
       variant: () => merged.value.variant,
       groupError: () => group?.value.error,

@@ -3,9 +3,9 @@ import { computed, provide, useAttrs, useId, type Ref } from "vue";
 
 // ** Core Imports
 import { getControlGroupName, type SelectValue } from "@bridge-ui/core/Domain";
-import { joinIdRefs } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useControlGroupField } from "@/Components/FormControl/composables/useControlGroupField";
 import { useControlGroupState } from "@/Components/FormControl/composables/useControlGroupState";
 import {
   RADIO_GROUP_INJECTION_KEY,
@@ -25,9 +25,7 @@ export function useRadioGroup(
     props.defaultValue ?? null,
   );
 
-  const ariaDescribedBy = computed(() => {
-    return joinIdRefs(attrs["aria-describedby"] as string | undefined);
-  });
+  const field = useControlGroupField(props, groupId, "Radio");
 
   function onSelect(value: SelectValue) {
     if (!props.disabled && !props.readonly) {
@@ -45,7 +43,7 @@ export function useRadioGroup(
       error: props.error === true,
       disabled: props.disabled === true,
       readonly: props.readonly === true,
-      ariaDescribedBy: ariaDescribedBy.value,
+      ariaDescribedBy: field.value.describedBy,
       name: getControlGroupName(props.name, groupId),
     };
   });
@@ -57,8 +55,10 @@ export function useRadioGroup(
       role: "radiogroup",
       ...attrs,
       error: props.error,
+      field: field.value,
       disabled: props.disabled,
       readonly: props.readonly,
+      required: props.required,
       groupName: contextValue.value.name,
     };
   });

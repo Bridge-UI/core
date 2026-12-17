@@ -85,6 +85,12 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
+   * Whether the control is inside a group. It then reserves the error row only
+   * when it has its own error message.
+   */
+  grouped?: boolean;
+
+  /**
    * Whether the parent group is invalid.
    */
   groupError?: boolean;
@@ -117,6 +123,22 @@ export function useFormControl(
   const chrome = registryName === "FormControl" ? undefined : "FormControl";
   const isCard = options.variant === "card";
 
+  const hidesErrorMessageByDefault = derived(() => {
+    if (isCard) {
+      return true;
+    }
+
+    if (options.grouped) {
+      return !hasSlotOrProp(
+        props.slots,
+        "errorMessage",
+        componentProps.errorMessage,
+      );
+    }
+
+    return libDefaults.hideErrorMessage;
+  });
+
   const {
     merged,
     entry: bridgeFormControl,
@@ -130,7 +152,7 @@ export function useFormControl(
     componentName: registryName,
     libDefaults: {
       ...libDefaults,
-      hideErrorMessage: options.variant ? isCard : libDefaults.hideErrorMessage,
+      hideErrorMessage: hidesErrorMessageByDefault,
     },
   });
 

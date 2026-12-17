@@ -16,9 +16,9 @@ import {
   type ControlGroupSelectionState,
   type SelectValue,
 } from "@bridge-ui/core/Domain";
-import { joinIdRefs } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useControlGroupField } from "@/Components/FormControl/composables/useControlGroupField";
 import { useControlGroupSelection } from "@/Components/FormControl/composables/useControlGroupSelection";
 import type { ControlGroupOwnProps } from "@/Components/FormControl/controlGroup.types";
 
@@ -35,6 +35,7 @@ type SelectionGroupContextValue<TColor, TSize> = ControlGroupSelectionState &
 /**
  * State and binds of the groups that hold several values: `CheckboxGroup` and
  * `SwitchGroup`. Provides the state to the controls through `injectionKey`.
+ * `componentName` is the registry key of the options.
  */
 export function useSelectionGroup<TColor, TSize>(
   props: SelectionGroupProps<TColor, TSize>,
@@ -42,15 +43,14 @@ export function useSelectionGroup<TColor, TSize>(
   injectionKey: InjectionKey<null | ComputedRef<
     SelectionGroupContextValue<TColor, TSize>
   >>,
+  componentName: "Switch" | "Checkbox",
 ) {
   const attrs = useAttrs();
   const groupId = useId();
 
   const selection = useControlGroupSelection(props, model);
 
-  const ariaDescribedBy = computed(() => {
-    return joinIdRefs(attrs["aria-describedby"] as string | undefined);
-  });
+  const field = useControlGroupField(props, groupId, componentName);
 
   const contextValue = computed(
     (): SelectionGroupContextValue<TColor, TSize> => {
@@ -62,7 +62,7 @@ export function useSelectionGroup<TColor, TSize>(
         error: props.error === true,
         disabled: props.disabled === true,
         readonly: props.readonly === true,
-        ariaDescribedBy: ariaDescribedBy.value,
+        ariaDescribedBy: field.value.describedBy,
         name: getControlGroupName(props.name, groupId),
       };
     },
@@ -74,8 +74,10 @@ export function useSelectionGroup<TColor, TSize>(
     return {
       ...attrs,
       error: props.error,
+      field: field.value,
       disabled: props.disabled,
       readonly: props.readonly,
+      required: props.required,
       groupName: contextValue.value.name,
     };
   });

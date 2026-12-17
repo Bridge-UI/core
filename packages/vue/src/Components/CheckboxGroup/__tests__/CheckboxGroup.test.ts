@@ -85,20 +85,20 @@ test("it should respect the configured checkbox error message visibility in a ca
   expect(wrapper.text()).toContain("Required");
 });
 
-test("it should reserve error space according to each resolved variant", async () => {
+test("it should reserve error space only for options with an error message", async () => {
   const wrapper = mount(CheckboxGroup, {
     props: { variant: "default" },
     slots: {
       default: () => [
-        h(Checkbox, { endLabel: "Inherited" }),
-        h(Checkbox, { variant: "card", endLabel: "Card" }),
+        h(Checkbox, { endLabel: "Plain" }),
+        h(Checkbox, { endLabel: "Message", errorMessage: "Required" }),
       ],
     },
   });
   const controls = wrapper.findAll(".group\\/form-control");
 
-  expect(controls[0]?.find("p").exists()).toBe(true);
-  expect(controls[1]?.find("p").exists()).toBe(false);
+  expect(controls[1]?.find("p").exists()).toBe(true);
+  expect(controls[0]?.find("p").exists()).toBe(false);
   await wrapper.setProps({ variant: "card" });
   expect(controls[0]?.find("p").exists()).toBe(false);
   expect(controls[1]?.find("p").exists()).toBe(false);
@@ -421,4 +421,40 @@ test("it should expose the readonly state only on the options", () => {
 
   expect(wrapper.attributes("aria-readonly")).toBeUndefined();
   expect(wrapper.find("input").attributes("aria-readonly")).toBe("true");
+});
+
+test("it should name the group with its label and mark it as required", () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { label: "Type", required: true },
+    slots: {
+      default: () => h(Checkbox, { value: "order", endLabel: "Order" }),
+    },
+  });
+
+  expect(wrapper.find("legend").text()).toBe("Type*");
+  expect(wrapper.attributes("aria-required")).toBeUndefined();
+});
+
+test("it should replace the group description with its error message", async () => {
+  const wrapper = mount(CheckboxGroup, {
+    props: { description: "Pick one", errorMessage: "Required field" },
+    slots: {
+      default: () => h(Checkbox, { value: "order", endLabel: "Order" }),
+    },
+  });
+  const option = wrapper.find("input");
+  const description = wrapper.find("p");
+
+  expect(description.text()).toBe("Pick one");
+  expect(wrapper.text()).not.toContain("Required field");
+  expect(option.attributes("aria-describedby")).toBe(description.element.id);
+  expect(wrapper.attributes("aria-describedby")).toBe(description.element.id);
+
+  await wrapper.setProps({ error: true });
+  const message = wrapper.find("p");
+
+  expect(message.text()).toBe("Required field");
+  expect(wrapper.text()).not.toContain("Pick one");
+  expect(option.attributes("aria-describedby")).toBe(message.element.id);
+  expect(wrapper.attributes("aria-describedby")).toBe(message.element.id);
 });

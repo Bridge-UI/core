@@ -130,6 +130,7 @@ export function useCheckbox(
     {
       colorTokens,
       checked: isChecked,
+      grouped: Boolean(group),
       componentName: "Checkbox",
       color: () => merged.value.color,
       variant: () => merged.value.variant,

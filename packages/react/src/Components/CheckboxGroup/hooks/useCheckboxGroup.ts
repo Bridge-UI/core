@@ -3,5 +3,5 @@ import type { CheckboxGroupProps } from "@/Components/CheckboxGroup/checkboxGrou
 import { useSelectionGroup } from "@/Components/FormControl/hooks/useSelectionGroup";
 
 export function useCheckboxGroup(props: CheckboxGroupProps) {
-  return useSelectionGroup(props);
+  return useSelectionGroup(props, "Checkbox");
 }
