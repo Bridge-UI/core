@@ -71,22 +71,29 @@ test("it should resolve error message visibility from the variant and explicit p
       />
     </CheckboxGroup>,
   );
-  expect(screen.queryByText("Required")).toBeNull();
   expect(screen.queryByText("Visible")).toBeTruthy();
+  expect(screen.queryByText("Required")).toBeTruthy();
   expect(screen.queryByText("Hidden error")).toBeNull();
 });
 
-test("it should respect the configured checkbox error message visibility in a card", () => {
+test("it should ignore the configured error message visibility inside a group", () => {
   render(
     <BridgeUIProvider
       components={{ Checkbox: { defaultProps: { hideErrorMessage: false } } }}
     >
-      <CheckboxGroup variant="card">
-        <Checkbox error endLabel="Email" errorMessage="Required" />
+      <Checkbox endLabel="Outside" />
+      <CheckboxGroup>
+        <Checkbox endLabel="Plain" />
+        <Checkbox error endLabel="Message" errorMessage="Required" />
       </CheckboxGroup>
     </BridgeUIProvider>,
   );
+  const [outside, plain] = screen.getAllByRole("checkbox").map((checkbox) => {
+    return checkbox.closest(".group\\/form-control");
+  });
 
+  expect(plain?.querySelector("p")).toBeNull();
+  expect(outside?.querySelector("p")).toBeTruthy();
   expect(screen.queryByText("Required")).toBeTruthy();
 });
 
@@ -115,7 +122,7 @@ test("it should reserve error space only for options with an error message", () 
   );
 
   expect(plain?.querySelector("p")).toBeNull();
-  expect(message?.querySelector("p")).toBeNull();
+  expect(message?.querySelector("p")).toBeTruthy();
 });
 
 test("it should render a labeled group and preserve the option order", () => {

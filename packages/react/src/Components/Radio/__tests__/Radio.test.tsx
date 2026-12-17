@@ -9,23 +9,18 @@ afterEach(() => {
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 
-test("it should use the variant default for error message visibility", () => {
+test("it should show the error message in every variant unless it is hidden", () => {
   const { rerender } = render(
     <Radio error variant="card" errorMessage="Required" />,
   );
 
-  expect(screen.queryByText("Required")).toBeNull();
+  expect(screen.queryByText("Required")).toBeTruthy();
   rerender(<Radio error variant="default" errorMessage="Required" />);
   expect(screen.queryByText("Required")).toBeTruthy();
   rerender(
-    <Radio
-      error
-      variant="card"
-      errorMessage="Required"
-      hideErrorMessage={false}
-    />,
+    <Radio error variant="card" hideErrorMessage errorMessage="Required" />,
   );
-  expect(screen.queryByText("Required")).toBeTruthy();
+  expect(screen.queryByText("Required")).toBeNull();
 });
 
 test("it should apply the card variant outside a group", () => {

@@ -6,16 +6,16 @@ import { h } from "vue";
 // ** Local Imports
 import { Radio } from "@/Components/Radio";
 
-test("it should use the variant default for error message visibility", async () => {
+test("it should show the error message in every variant unless it is hidden", async () => {
   const wrapper = mount(Radio, {
     props: { error: true, variant: "card", errorMessage: "Required" },
   });
 
-  expect(wrapper.text()).not.toContain("Required");
+  expect(wrapper.text()).toContain("Required");
   await wrapper.setProps({ variant: "default" });
   expect(wrapper.text()).toContain("Required");
-  await wrapper.setProps({ variant: "card", hideErrorMessage: false });
-  expect(wrapper.text()).toContain("Required");
+  await wrapper.setProps({ variant: "card", hideErrorMessage: true });
+  expect(wrapper.text()).not.toContain("Required");
 });
 
 test("it should apply the card variant outside a group", () => {

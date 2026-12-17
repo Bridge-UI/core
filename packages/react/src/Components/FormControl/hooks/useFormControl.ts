@@ -85,8 +85,8 @@ export type FormControlOptions = {
   componentName?: "Radio" | "Switch" | "Checkbox" | "FormControl";
 
   /**
-   * Whether the control is inside a group. It then reserves the error row only
-   * when it has its own error message.
+   * Whether the control is inside a group. It then hides the error message,
+   * whatever the configured default, unless it has its own.
    */
   grouped?: boolean;
 
@@ -123,20 +123,22 @@ export function useFormControl(
   const chrome = registryName === "FormControl" ? undefined : "FormControl";
   const isCard = options.variant === "card";
 
-  const hidesErrorMessageByDefault = derived(() => {
-    if (isCard) {
-      return true;
+  // Passed as a prop, so the group wins over the configured default.
+  const resolvedProps = derived(() => {
+    if (!options.grouped) {
+      return componentProps;
     }
 
-    if (options.grouped) {
-      return !hasSlotOrProp(
-        props.slots,
-        "errorMessage",
-        componentProps.errorMessage,
-      );
-    }
-
-    return libDefaults.hideErrorMessage;
+    return {
+      ...componentProps,
+      hideErrorMessage:
+        componentProps.hideErrorMessage ??
+        !hasSlotOrProp(
+          props.slots,
+          "errorMessage",
+          componentProps.errorMessage,
+        ),
+    };
   });
 
   const {
@@ -148,12 +150,9 @@ export function useFormControl(
     NonNullable<FormControlOptions["componentName"]>
   >({
     chrome,
-    props: componentProps,
+    libDefaults,
+    props: resolvedProps,
     componentName: registryName,
-    libDefaults: {
-      ...libDefaults,
-      hideErrorMessage: hidesErrorMessageByDefault,
-    },
   });
 
   const slots = derived(() => {
