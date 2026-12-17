@@ -68,8 +68,8 @@ export function useCheckbox(
   checked: MaybeRefOrGetter<boolean | undefined>,
 ) {
   const attrs = useAttrs();
-  const group = inject(CHECKBOX_GROUP_INJECTION_KEY, null);
   const inputRef = ref<null | HTMLInputElement>(null);
+  const group = inject(CHECKBOX_GROUP_INJECTION_KEY, null);
 
   const currentProps = useControlGroupProps(
     group,

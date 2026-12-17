@@ -107,7 +107,6 @@ export function useFormControl(
   options: FormControlOptions = {},
 ) {
   const autoId = useId();
-
   const activatingCard = useRef(false);
 
   const { componentProps, inheritedAttrs } = splitComponentProps<
@@ -118,10 +117,21 @@ export function useFormControl(
     bridgeKeys: formControlBridgeKeys,
   });
 
-  const registryName = options.componentName ?? "FormControl";
+  const isCard = derived(() => {
+    return options.variant === "card";
+  });
 
-  const chrome = registryName === "FormControl" ? undefined : "FormControl";
-  const isCard = options.variant === "card";
+  const registryName = derived(() => {
+    return options.componentName ?? "FormControl";
+  });
+
+  const chrome = derived(() => {
+    if (registryName === "FormControl") {
+      return undefined;
+    }
+
+    return "FormControl";
+  });
 
   // Passed as a prop, so the group wins over the configured default.
   const resolvedProps = derived(() => {
