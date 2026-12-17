@@ -38,7 +38,7 @@ Values without a rendered switch are kept after the rendered ones. Remove them f
 
 A group `error` applies the invalid state to every switch and keeps their descriptions, unless a switch shows its own `errorMessage`.
 
-The error message shows only while `error` is set, in place of the description, and does not reserve a row. Inside a group, a switch reserves its own error row only when it has an `errorMessage`. Set `hideErrorMessage` to `false` to always reserve it.
+The error message shows only while `error` is set, in place of the description, and does not reserve a row. Inside a group, a switch reserves its own error row only when it has an `errorMessage`, even if the provider sets `hideErrorMessage` to `false`. Set `hideErrorMessage` on a switch to override this.
 
 ## Props
 
