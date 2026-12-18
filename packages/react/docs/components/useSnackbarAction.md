@@ -74,6 +74,14 @@ Snackbars use the `position` of the host. Pass `position` to show one somewhere 
 snackbar.open({ title: "Copied", position: "top-center" });
 ```
 
+### Stack
+
+The snackbars of each position stack behind the newest one, with the edges of two others showing. The stack spreads out while the pointer or the focus is inside, or after a tap until the next tap outside, and every timer in it pauses. Set `stacked={false}` on the host to list them one after another:
+
+```tsx
+<BridgeSnackbarHost stacked={false}>{children}</BridgeSnackbarHost>
+```
+
 ## API
 
 | Method              | Description                    |
@@ -87,6 +95,17 @@ snackbar.open({ title: "Copied", position: "top-center" });
 | `stackSize`         | Current stack depth            |
 
 **open() options:** `title`, `description`, `color`, `duration`, `position`, `onClose`, `onClosed`
+
+### BridgeSnackbarHost
+
+| Prop         | Type                       | Default         | Description                                                               |
+| ------------ | -------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `max`        | `number`                   | —               | Maximum open snackbars. The oldest closes when a new one would exceed it. |
+| `position`   | `SnackbarPosition`         | "bottom-center" | Default position. `open({ position })` overrides it.                      |
+| `snackbar`   | `BridgeSnackbarShellProps` | —               | Default options for every snackbar of the host.                           |
+| `stacked`    | `boolean`                  | `true`          | Whether the snackbars of a position stack behind the newest one.          |
+| `teleportTo` | `string \| false`          | "body"          | Portal target. `false` renders inline.                                    |
+| `timeout`    | `number \| false`          | 5000            | Default auto-dismiss delay in ms.                                         |
 
 ## Related components
 
