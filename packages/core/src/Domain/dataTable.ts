@@ -397,17 +397,19 @@ export function getDataTableFooterLayout(input: {
 
 /**
  * Total used in the selection summary (`selected of total`).
- * Prefers `totalCount` (server), otherwise the filtered row count.
+ * Prefers `totalCount` (server), otherwise every row in `rows`: the selection
+ * keeps rows that a search or a filter hides, so the filtered count could be
+ * smaller than the selected one.
  */
 export function getDataTableSelectionTotal(input: {
-  filteredCount: number;
+  rowCount: number;
   totalCount?: number;
 }): number {
   if (!isNil(input.totalCount)) {
     return input.totalCount;
   }
 
-  return input.filteredCount;
+  return input.rowCount;
 }
 
 /**
@@ -1524,4 +1526,245 @@ export function setDataTableColumnSearch(
   }
 
   return { ...(columnSearch ?? {}), [columnId]: query };
+}
+
+/**
+ * Every result selected through "Select all results" on server data: `null`
+ * for only the ids in `selection`, or every row that matches the current
+ * filters and search except the `excluded` ids.
+ */
+export type DataTableResultsSelection = null | { excluded: string[] };
+
+/**
+ * What the offer above the header shows: nothing, the offer to select every
+ * result, or the note that every result is selected.
+ */
+export type DataTableSelectAllOffer = "none" | "offer" | "selected";
+
+/**
+ * Whether the table may select every result on server data: when
+ * `resultsSelection` or its handler is bound.
+ */
+export function isDataTableResultsSelectionEnabled(
+  resultsSelection: undefined | DataTableResultsSelection,
+  hasResultsSelectionHandler: boolean,
+): boolean {
+  return resultsSelection !== undefined || hasResultsSelectionHandler;
+}
+
+/**
+ * Whether a row is selected while every result is.
+ */
+export function isDataTableRowInResults(
+  resultsSelection: DataTableResultsSelection,
+  rowId: string,
+): boolean {
+  return (
+    resultsSelection !== null && !resultsSelection.excluded.includes(rowId)
+  );
+}
+
+/**
+ * Next `resultsSelection` after checking or unchecking one row while every
+ * result is selected. `null` once every result is unchecked.
+ */
+export function toggleDataTableResultsRow(
+  resultsSelection: DataTableResultsSelection,
+  rowId: string,
+  selected: boolean,
+  totalCount: number,
+): DataTableResultsSelection {
+  return toggleDataTableResultsPage(
+    resultsSelection,
+    [rowId],
+    selected,
+    totalCount,
+  );
+}
+
+/**
+ * Next `resultsSelection` after the header checkbox, while every result is
+ * selected: it checks or unchecks the rows of the page. `null` once every
+ * result is unchecked.
+ */
+export function toggleDataTableResultsPage(
+  resultsSelection: DataTableResultsSelection,
+  pageIds: string[],
+  selected: boolean,
+  totalCount: number,
+): DataTableResultsSelection {
+  if (resultsSelection === null) {
+    return null;
+  }
+
+  const excluded = selected
+    ? difference(resultsSelection.excluded, pageIds)
+    : union(resultsSelection.excluded, pageIds);
+
+  if (excluded.length >= totalCount) {
+    return null;
+  }
+
+  return { excluded };
+}
+
+/**
+ * How many rows are selected: the ids in `selection`, or every result but
+ * the excluded ones.
+ */
+export function getDataTableSelectedCount(input: {
+  resultsSelection: DataTableResultsSelection;
+  selection: string[];
+  totalCount: number;
+}): number {
+  if (input.resultsSelection !== null) {
+    return Math.max(
+      0,
+      input.totalCount - input.resultsSelection.excluded.length,
+    );
+  }
+
+  return input.selection.length;
+}
+
+/**
+ * Header checkbox state while every result is selected: the page rows that
+ * are not excluded count as selected.
+ */
+export function getDataTableResultsSelectAllState(
+  pageIds: string[],
+  resultsSelection: DataTableResultsSelection,
+): { checked: boolean; indeterminate: boolean } {
+  if (resultsSelection === null) {
+    return { checked: false, indeterminate: false };
+  }
+
+  return getDataTableSelectAllState(
+    pageIds,
+    difference(pageIds, resultsSelection.excluded),
+  );
+}
+
+/**
+ * Whether to offer selecting every result, after the header checkbox selected
+ * the whole page. On client data every filtered row is known (`resultIds`).
+ * On server data the offer needs `resultsSelection` to be enabled.
+ */
+export function getDataTableSelectAllOffer(input: {
+  multiple: boolean;
+  pageIds: string[];
+  resultIds?: string[];
+  resultsEnabled: boolean;
+  resultsSelection: DataTableResultsSelection;
+  selection: string[];
+  serverPaged: boolean;
+  totalCount: number;
+}): DataTableSelectAllOffer {
+  if (!input.multiple || input.pageIds.length === 0) {
+    return "none";
+  }
+
+  if (input.serverPaged) {
+    if (!input.resultsEnabled) {
+      return "none";
+    }
+
+    if (input.resultsSelection !== null) {
+      return "selected";
+    }
+
+    const pageSelected = getDataTableSelectAllState(
+      input.pageIds,
+      input.selection,
+    ).checked;
+
+    return pageSelected && input.totalCount > input.pageIds.length
+      ? "offer"
+      : "none";
+  }
+
+  const resultIds = input.resultIds ?? [];
+
+  if (resultIds.length <= input.pageIds.length) {
+    return "none";
+  }
+
+  if (difference(resultIds, input.selection).length === 0) {
+    return "selected";
+  }
+
+  return getDataTableSelectAllState(input.pageIds, input.selection).checked
+    ? "offer"
+    : "none";
+}
+
+/**
+ * Fields of an action in the actions menu, shared by React and Vue.
+ */
+export type DataTableActionItemBase<C> = {
+  /**
+   * `"error"` for destructive actions.
+   */
+  color?: "error";
+
+  /**
+   * Always disabled.
+   */
+  disabled?: boolean;
+
+  /**
+   * Menu label.
+   */
+  label: string;
+
+  /**
+   * Disabled while nothing is selected.
+   */
+  needsSelection?: boolean;
+
+  /**
+   * Runs the action with the state of the table.
+   */
+  onSelect?: (context: C) => void;
+};
+
+/**
+ * What an action receives: the state the app sends to its endpoint, and a
+ * way to clear the selection afterwards.
+ */
+export type DataTableActionContext = {
+  clearSelection: () => void;
+  columnSearch: DataTableColumnSearch;
+  filters: DataTableFilters;
+  resultsSelection: DataTableResultsSelection;
+  search: string;
+  selection: string[];
+  sorting: DataTableSorting;
+};
+
+/**
+ * Whether an action is disabled: always, or while nothing is selected.
+ */
+export function isDataTableActionDisabled(
+  item: Pick<DataTableActionItemBase<unknown>, "disabled" | "needsSelection">,
+  selectedCount: number,
+): boolean {
+  return (
+    item.disabled === true ||
+    (item.needsSelection === true && selectedCount === 0)
+  );
+}
+
+/**
+ * Whether any action depends on the selection, so the actions button shows
+ * the selected count.
+ */
+export function hasDataTableSelectionActions(
+  groups: {
+    items: Pick<DataTableActionItemBase<unknown>, "needsSelection">[];
+  }[],
+): boolean {
+  return groups.some((group) => {
+    return group.items.some((item) => item.needsSelection === true);
+  });
 }

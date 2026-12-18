@@ -31,12 +31,17 @@ import {
   getDataTableResetHiddenColumnIds,
   getDataTableResolvedPageCount,
   getDataTableResolvedPerPage,
+  getDataTableResultsSelectAllState,
+  getDataTableSelectAllOffer,
   getDataTableSelectAllState,
+  getDataTableSelectedCount,
   getDataTableSelectionTotal,
   getDataTableSortIcon,
   getDataTableSortLabel,
   getDataTableStickyInsets,
   getDataTableStickyPing,
+  hasDataTableSelectionActions,
+  isDataTableActionDisabled,
   isDataTableClientPaged,
   isDataTableColumnFilterable,
   isDataTableColumnFiltered,
@@ -46,6 +51,8 @@ import {
   isDataTableExpandEnabled,
   isDataTablePagingAmbiguous,
   isDataTablePerPageEnabled,
+  isDataTableResultsSelectionEnabled,
+  isDataTableRowInResults,
   isDataTableSearchEnabled,
   isDataTableSelectionEnabled,
   isDataTableSelectionMultiple,
@@ -67,6 +74,8 @@ import {
   toggleDataTableColumnVisibility,
   toggleDataTableFilterDraft,
   toggleDataTablePageSelection,
+  toggleDataTableResultsPage,
+  toggleDataTableResultsRow,
   toggleDataTableRowExpansion,
   toggleDataTableRowSelection,
   toggleDataTableSorting,
@@ -159,11 +168,11 @@ describe("getDataTableFooterLayout", () => {
 });
 
 describe("getDataTableSelectionTotal", () => {
-  test("it should prefer totalCount over the filtered count", () => {
-    expect(
-      getDataTableSelectionTotal({ totalCount: 68, filteredCount: 10 }),
-    ).toBe(68);
-    expect(getDataTableSelectionTotal({ filteredCount: 10 })).toBe(10);
+  test("it should prefer totalCount over the row count", () => {
+    expect(getDataTableSelectionTotal({ rowCount: 10 })).toBe(10);
+    expect(getDataTableSelectionTotal({ rowCount: 10, totalCount: 68 })).toBe(
+      68,
+    );
   });
 });
 
@@ -820,5 +829,193 @@ describe("getDataTableColumnCssWidth", () => {
     expect(getDataTableColumnCssWidth(120)).toBe("120px");
     expect(getDataTableColumnCssWidth("8rem")).toBe("8rem");
     expect(getDataTableColumnCssWidth(undefined, true)).toBe("3rem");
+  });
+});
+
+describe("isDataTableResultsSelectionEnabled", () => {
+  test("it should enable results selection when the value or its handler is bound", () => {
+    expect(isDataTableResultsSelectionEnabled(null, false)).toBe(true);
+    expect(isDataTableResultsSelectionEnabled(undefined, true)).toBe(true);
+    expect(isDataTableResultsSelectionEnabled(undefined, false)).toBe(false);
+  });
+});
+
+describe("isDataTableRowInResults", () => {
+  test("it should select every row but the excluded ones", () => {
+    expect(isDataTableRowInResults(null, "1")).toBe(false);
+    expect(isDataTableRowInResults({ excluded: ["2"] }, "1")).toBe(true);
+    expect(isDataTableRowInResults({ excluded: ["2"] }, "2")).toBe(false);
+  });
+});
+
+describe("toggleDataTableResultsRow", () => {
+  test("it should exclude an unchecked row and include it again when checked", () => {
+    expect(toggleDataTableResultsRow(null, "1", false, 10)).toBeNull();
+    expect(
+      toggleDataTableResultsRow({ excluded: ["1"] }, "1", true, 10),
+    ).toEqual({
+      excluded: [],
+    });
+    expect(toggleDataTableResultsRow({ excluded: [] }, "1", false, 10)).toEqual(
+      {
+        excluded: ["1"],
+      },
+    );
+  });
+
+  test("it should clear the results selection once every result is unchecked", () => {
+    expect(
+      toggleDataTableResultsRow({ excluded: ["1"] }, "2", false, 2),
+    ).toBeNull();
+  });
+});
+
+describe("toggleDataTableResultsPage", () => {
+  test("it should exclude or include every row of the page", () => {
+    expect(
+      toggleDataTableResultsPage({ excluded: ["9"] }, ["1", "2"], false, 10),
+    ).toEqual({ excluded: ["9", "1", "2"] });
+    expect(
+      toggleDataTableResultsPage(
+        { excluded: ["1", "9"] },
+        ["1", "2"],
+        true,
+        10,
+      ),
+    ).toEqual({ excluded: ["9"] });
+  });
+});
+
+describe("getDataTableSelectedCount", () => {
+  test("it should count the selection or every result but the excluded ones", () => {
+    expect(
+      getDataTableSelectedCount({
+        totalCount: 50,
+        selection: ["1", "2"],
+        resultsSelection: null,
+      }),
+    ).toBe(2);
+    expect(
+      getDataTableSelectedCount({
+        selection: [],
+        totalCount: 50,
+        resultsSelection: { excluded: ["1"] },
+      }),
+    ).toBe(49);
+  });
+});
+
+describe("getDataTableResultsSelectAllState", () => {
+  test("it should check the page rows that are not excluded", () => {
+    expect(getDataTableResultsSelectAllState(["1", "2"], null)).toEqual({
+      checked: false,
+      indeterminate: false,
+    });
+    expect(
+      getDataTableResultsSelectAllState(["1", "2"], { excluded: [] }),
+    ).toEqual({ checked: true, indeterminate: false });
+    expect(
+      getDataTableResultsSelectAllState(["1", "2"], { excluded: ["2"] }),
+    ).toEqual({ checked: false, indeterminate: true });
+  });
+});
+
+describe("getDataTableSelectAllOffer", () => {
+  const base = {
+    multiple: true,
+    serverPaged: false,
+    pageIds: ["1", "2"],
+    resultsEnabled: false,
+    resultsSelection: null,
+  };
+
+  test("it should offer every filtered row once the client page is selected", () => {
+    const resultIds = ["1", "2", "3"];
+
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: ["1"],
+      }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: ["1", "2"],
+      }),
+    ).toBe("offer");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: resultIds,
+      }),
+    ).toBe("selected");
+  });
+
+  test("it should not offer anything when the results fit in one page", () => {
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        totalCount: 2,
+        resultIds: ["1", "2"],
+        selection: ["1", "2"],
+      }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        totalCount: 3,
+        multiple: false,
+        selection: ["1", "2"],
+        resultIds: ["1", "2", "3"],
+      }),
+    ).toBe("none");
+  });
+
+  test("it should offer every server result only when results selection is enabled", () => {
+    const server = { ...base, totalCount: 40, serverPaged: true };
+
+    expect(
+      getDataTableSelectAllOffer({ ...server, selection: ["1", "2"] }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...server,
+        resultsEnabled: true,
+        selection: ["1", "2"],
+      }),
+    ).toBe("offer");
+    expect(
+      getDataTableSelectAllOffer({
+        ...server,
+        selection: [],
+        resultsEnabled: true,
+        resultsSelection: { excluded: [] },
+      }),
+    ).toBe("selected");
+  });
+});
+
+describe("isDataTableActionDisabled", () => {
+  test("it should disable an action always or while nothing is selected", () => {
+    expect(isDataTableActionDisabled({}, 0)).toBe(false);
+    expect(isDataTableActionDisabled({ disabled: true }, 3)).toBe(true);
+    expect(isDataTableActionDisabled({ needsSelection: true }, 0)).toBe(true);
+    expect(isDataTableActionDisabled({ needsSelection: true }, 1)).toBe(false);
+  });
+});
+
+describe("hasDataTableSelectionActions", () => {
+  test("it should tell whether any action needs the selection", () => {
+    expect(hasDataTableSelectionActions([{ items: [{}] }])).toBe(false);
+    expect(
+      hasDataTableSelectionActions([{ items: [{}, { needsSelection: true }] }]),
+    ).toBe(true);
   });
 });
