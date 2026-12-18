@@ -404,3 +404,69 @@ test("it should pick a date inside the filter menu", () => {
 
   cy.contains("Created at: from").should("be.visible");
 });
+
+type Member = { id: string; name: string; role: string; team: string };
+
+const pinnedColumns: DataTableColumn<Member>[] = [
+  { id: "name", width: 160, header: "Name", sticky: "start" },
+  { id: "role", width: 160, header: "Role", sticky: "start" },
+  { id: "team", header: "Team" },
+];
+
+const teamRows: Member[] = [
+  { id: "1", name: "Ada", team: "Core", role: "Engineer" },
+];
+
+const teamColumns: DataTableColumn<Member>[] = [
+  { id: "name", header: "Name" },
+  { id: "role", header: "Role" },
+];
+
+test("it should resize a pinned column and move the next offset", () => {
+  cy.mount(DataTable, {
+    props: { rows: teamRows, resizable: true, columns: pinnedColumns },
+  });
+
+  cy.get('[aria-label="Resize Name"]').then(($handle) => {
+    const rect = $handle[0].getBoundingClientRect();
+
+    cy.wrap($handle).trigger("pointerdown", { button: 0, clientX: rect.x });
+    cy.window().trigger("pointermove", { clientX: rect.x + 80 });
+    cy.window().trigger("pointerup");
+  });
+
+  cy.get('th[data-column-id="name"]').invoke("outerWidth").should("eq", 240);
+  cy.get('th[data-column-id="role"]').should("have.css", "left", "240px");
+});
+
+test("it should reorder the columns by dragging in the Columns panel", () => {
+  cy.mount(DataTable, {
+    props: { rows: teamRows, reorderable: true, columns: teamColumns },
+  });
+
+  cy.contains("button", "Columns").click();
+  cy.get('li[data-column-id="role"]').then(($row) => {
+    const rect = $row[0].getBoundingClientRect();
+
+    cy.get('[aria-label="Move Name"]').trigger("pointerdown", { button: 0 });
+    cy.window().trigger("pointermove", { clientY: rect.bottom + 4 });
+    cy.window().trigger("pointerup");
+  });
+
+  cy.get("th").first().should("have.text", "Role");
+  cy.get("th").last().should("have.text", "Name");
+});
+
+test("it should reorder the columns from the keyboard and keep the focus", () => {
+  cy.mount(DataTable, {
+    props: { rows: teamRows, reorderable: true, columns: teamColumns },
+  });
+
+  cy.contains("button", "Columns").click();
+  cy.get('[aria-label="Move Role"]').focus().trigger("keydown", {
+    key: "ArrowUp",
+  });
+
+  cy.get("th").first().should("have.text", "Role");
+  cy.focused().should("have.attr", "aria-label", "Move Role");
+});

@@ -136,6 +136,9 @@ type DataTableHeadBind = ReturnType<
 type DataTableCellBind = ReturnType<
   ReturnType<typeof useDataTable>["getCellBind"]
 >;
+type DataTableResizeHandleBind = ReturnType<
+  ReturnType<typeof useDataTable>["getResizeHandleBind"]
+>;
 
 const DataTableHeadCell = memo(function DataTableHeadCell({
   header,
@@ -148,6 +151,7 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
   filterOverlay,
   selectAllState,
   selectionMultiple,
+  getResizeHandleBind,
   onCommitColumnFilter,
 }: {
   checkboxProps?: DataTableCustomProps["checkbox"];
@@ -157,6 +161,9 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
     header: DataTableHeaderView,
   ) => "center" | DataTableHeaderView["align"];
   getHeadBind: (header: DataTableHeaderView) => DataTableHeadBind;
+  getResizeHandleBind: (
+    header: DataTableHeaderView,
+  ) => DataTableResizeHandleBind;
   header: DataTableHeaderView;
   onCommitColumnFilter: (
     columnId: string,
@@ -222,6 +229,8 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
           />
         ) : null}
       </div>
+
+      {header.resizable ? <span {...getResizeHandleBind(header)} /> : null}
     </TableHead>
   );
 });
@@ -404,6 +413,9 @@ function DataTable<T extends Record<string, unknown>>(
     visibilityEnabled,
     activeFiltersBind,
     onSelectAllResults,
+    defaultColumnOrder,
+    getResizeHandleBind,
+    onColumnOrderChange,
     paginationSlotProps,
     onClearActiveFilters,
     onCommitColumnFilter,
@@ -489,6 +501,9 @@ function DataTable<T extends Record<string, unknown>>(
                 buttonSize={controlSize}
                 overlay={merged.columnsOverlay}
                 onChange={onHiddenColumnsChange}
+                reorderable={merged.reorderable}
+                defaultOrder={defaultColumnOrder}
+                onOrderChange={onColumnOrderChange}
                 showFooter={merged.columnsShowFooter}
               />
             ) : null}
@@ -587,6 +602,7 @@ function DataTable<T extends Record<string, unknown>>(
                       selectAllState={selectAllState}
                       filterOverlay={merged.filterOverlay}
                       selectionMultiple={selectionMultiple}
+                      getResizeHandleBind={getResizeHandleBind}
                       onCommitColumnFilter={onCommitColumnFilter}
                       checkboxProps={merged.customProps?.checkbox}
                     />

@@ -23,37 +23,49 @@ defineOptions({ inheritAttrs: false, name: "DataTableColumnsMenu" });
 const props = withDefaults(
   defineProps<{
     buttonSize?: ButtonOwnProps["size"];
+    defaultOrder: string[];
     items: DataTableVisibilityItem[];
     overlay?: FieldOverlayMode;
+    reorderable?: boolean;
     showFooter?: boolean;
   }>(),
   {
     overlay: "auto",
+    reorderable: false,
     showFooter: undefined,
   },
 );
 
 const emit = defineEmits<{
   change: [hiddenIds: string[]];
+  orderChange: [order: string[]];
 }>();
 
 const resolveMessage = useResolveMessage();
 const {
   show,
+  listRef,
   onApply,
   onReset,
-  isHidden,
-  itemRole,
   triggerRef,
   controlSize,
-  onToggleItem,
+  getItemBind,
+  announcement,
   onToggleShow,
-  onItemKeyDown,
+  orderedItems,
+  onHandleKeyDown,
   overlayCustomProps,
+  onHandlePointerDown,
   showFooter: showFooterResolved,
-} = useDataTableColumnsMenu(props, (hiddenIds) => {
-  emit("change", hiddenIds);
-});
+} = useDataTableColumnsMenu(
+  props,
+  (hiddenIds) => {
+    emit("change", hiddenIds);
+  },
+  (order) => {
+    emit("orderChange", order);
+  },
+);
 </script>
 
 <template>
@@ -81,7 +93,12 @@ const {
           })
         "
       >
+        <div role="status" class="sr-only" v-if="reorderable">
+          {{ announcement }}
+        </div>
+
         <div
+          ref="listRef"
           :class="
             cn({
               'flex max-h-60 flex-col overflow-y-auto overscroll-contain bridge-soft-scrollbar': true,
@@ -95,37 +112,39 @@ const {
               :custom-props="{ root: { role: 'none' } }"
             />
 
-            <ListItem
-              interactive
-              :key="item.id"
-              :primary="item.label"
-              v-for="item in items"
-              :classes="{
-                start: cn({
-                  invisible: isHidden(item),
-                  'opacity-50': !item.hideable,
-                }),
-                interactive: cn({
-                  'cursor-default hover:bg-transparent dark:hover:bg-transparent':
-                    !item.hideable,
-                }),
-              }"
-              :custom-props="{
-                root: { role: 'none' },
-                interactive: {
-                  role: itemRole,
-                  'aria-checked': !isHidden(item),
-                  'aria-disabled': !item.hideable || undefined,
-                  onClick: () => onToggleItem(item),
-                  onKeydown: (event: KeyboardEvent) =>
-                    onItemKeyDown(event, item),
-                },
-              }"
-            >
-              <template #start>
-                <Icon size="sm" icon="check" />
-              </template>
-            </ListItem>
+            <template :key="item.id" v-for="item in orderedItems">
+              <li
+                role="none"
+                v-if="reorderable"
+                :data-column-id="item.id"
+                class="flex items-center gap-1"
+              >
+                <ListItem interactive v-bind="getItemBind(item)">
+                  <template #start>
+                    <Icon size="sm" icon="check" />
+                  </template>
+                </ListItem>
+
+                <button
+                  type="button"
+                  data-column-handle=""
+                  v-on:keydown="onHandleKeyDown($event, item)"
+                  v-on:pointerdown="onHandlePointerDown($event, item)"
+                  :aria-label="
+                    resolveMessage('Move {{column}}', { column: item.label })
+                  "
+                  class="inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-dark-400 hover:bg-black/5 hover:text-dark-600 focus-visible:outline-2 focus-visible:outline-primary-500 active:cursor-grabbing dark:text-dark-500 dark:hover:bg-white/10 dark:hover:text-dark-300"
+                >
+                  <Icon size="sm" icon="gripVertical" />
+                </button>
+              </li>
+
+              <ListItem v-else interactive v-bind="getItemBind(item)">
+                <template #start>
+                  <Icon size="sm" icon="check" />
+                </template>
+              </ListItem>
+            </template>
           </List>
         </div>
 

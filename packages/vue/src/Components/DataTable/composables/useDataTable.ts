@@ -46,6 +46,7 @@ import {
 
 // ** Core Imports
 import {
+  applyDataTableColumnWidths,
   DATATABLE_AMBIGUOUS_PAGING_WARNING,
   DATATABLE_EXPAND_COLUMN_ID,
   DATATABLE_SELECTION_COLUMN_ID,
@@ -80,6 +81,7 @@ import {
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
   isDataTableVisibilityEnabled,
+  resolveDataTableColumnOrder,
   resolveDataTableHeaderViews,
   resolveDataTableRowCells,
   resolveDataTableRowId,
@@ -102,6 +104,7 @@ import {
   type DataTableColumnRange,
   type DataTableColumnRanges,
   type DataTableColumnSearch,
+  type DataTableColumnWidths,
   type DataTableFilters,
   type DataTablePaginationSlotProps,
   type DataTablePerPageSlotProps,
@@ -121,6 +124,8 @@ import {
 
 // ** Local Imports
 import { useDataTableActiveFilters } from "@/Components/DataTable/composables/useDataTableActiveFilters";
+import { useDataTableColumnResize } from "@/Components/DataTable/composables/useDataTableColumnResize";
+import { useDataTableHeaderWidths } from "@/Components/DataTable/composables/useDataTableHeaderWidths";
 import { useDataTableSelection } from "@/Components/DataTable/composables/useDataTableSelection";
 import type {
   DataTableActionContext,
@@ -156,14 +161,18 @@ const dataTableBridgeKeys = [
   "getRowId",
   "hoverable",
   "pageCount",
+  "resizable",
   "selection",
   "nextCursor",
   "prevCursor",
   "showSearch",
   "totalCount",
+  "columnOrder",
   "customProps",
+  "reorderable",
   "columnRanges",
   "columnSearch",
+  "columnWidths",
   "stickyHeader",
   "filterOverlay",
   "hiddenColumns",
@@ -219,8 +228,10 @@ export type DataTableRowView<T = unknown> = {
 };
 
 export type DataTableModels = {
+  columnOrder?: Ref<string[] | undefined>;
   columnRanges?: Ref<undefined | DataTableColumnRanges>;
   columnSearch: Ref<undefined | DataTableColumnSearch>;
+  columnWidths?: Ref<undefined | DataTableColumnWidths>;
   cursor?: Ref<undefined | PaginationCursor>;
   expanded: Ref<string[] | undefined>;
   filters: Ref<undefined | DataTableFilters>;
@@ -277,6 +288,11 @@ export function useDataTable<T extends Record<string, unknown>>(
     models.resultsSelection ?? ref<undefined | DataTableResultsSelection>();
   const columnRangesModel =
     models.columnRanges ?? ref<undefined | DataTableColumnRanges>();
+  const columnOrderModel = models.columnOrder ?? ref<string[] | undefined>();
+  const columnWidthsModel =
+    models.columnWidths ?? ref<undefined | DataTableColumnWidths>();
+
+  const tableScrollEl = ref<null | HTMLElement>(null);
 
   const split = computed(() => {
     return splitComponentProps<DataTableProps<T>, typeof dataTableBridgeKeys>({
@@ -291,7 +307,9 @@ export function useDataTable<T extends Record<string, unknown>>(
         sorting: models.sorting.value,
         expanded: models.expanded.value,
         selection: models.selection.value,
+        columnOrder: columnOrderModel.value,
         columnRanges: columnRangesModel.value,
+        columnWidths: columnWidthsModel.value,
         columnSearch: models.columnSearch.value,
         hiddenColumns: models.hiddenColumns.value,
         resultsSelection: resultsSelectionModel.value,
@@ -333,8 +351,19 @@ export function useDataTable<T extends Record<string, unknown>>(
     return get(variantClasses.value, merged.value.variant);
   });
 
-  const columns = computed(() => {
+  const baseColumns = computed(() => {
     return merged.value.columns ?? EMPTY_COLUMNS;
+  });
+
+  const columns = computed(() => {
+    return resolveDataTableColumnOrder(
+      applyDataTableColumnWidths(baseColumns.value, columnWidthsModel.value),
+      columnOrderModel.value,
+    );
+  });
+
+  const defaultColumnOrder = computed(() => {
+    return map(baseColumns.value, "id");
   });
 
   const columnsById = computed(() => {
@@ -364,7 +393,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     return isDataTableVisibilityEnabled(
       models.hiddenColumns.value,
       instance?.vnode.props?.["onUpdate:hiddenColumns"] !== undefined,
-      merged.value.showColumnVisibility,
+      merged.value.showColumnVisibility || merged.value.reorderable,
     );
   });
 
@@ -646,6 +675,29 @@ export function useDataTable<T extends Record<string, unknown>>(
     selectionMode: () => merged.value.selectionMode,
   });
 
+  const { resizing, getResizeHandleBind } = useDataTableColumnResize({
+    readWidths: () => columnWidthsModel.value ?? {},
+    applyWidths: (widths) => {
+      columnWidthsModel.value = widths;
+    },
+  });
+
+  const measuredWidths = useDataTableHeaderWidths({
+    resizing,
+    el: tableScrollEl,
+    columnIds: () => {
+      return map(head(table.getHeaderGroups())?.headers, "column.id");
+    },
+    enabled: () => {
+      return (
+        merged.value.resizable === true ||
+        columns.value.some((column) => {
+          return column.sticky !== undefined;
+        })
+      );
+    },
+  });
+
   const headerViews = computed((): DataTableHeaderView[] => {
     const headerGroup = head(table.getHeaderGroups());
 
@@ -653,6 +705,8 @@ export function useDataTable<T extends Record<string, unknown>>(
       filters: models.filters.value,
       sorting: models.sorting.value,
       columnsById: columnsById.value,
+      resizable: merged.value.resizable,
+      measuredWidths: measuredWidths.value,
       columnRanges: columnRangesModel.value,
       columnSearch: models.columnSearch.value,
       stickyHeader: stickyHeaderEnabled.value,
@@ -767,6 +821,7 @@ export function useDataTable<T extends Record<string, unknown>>(
   }
 
   function bindTableScrollEl(el: null | HTMLElement) {
+    tableScrollEl.value = el;
     tableScrollObserver?.disconnect();
     tableScrollObserver = undefined;
     applyStickyPing(el);
@@ -864,7 +919,8 @@ export function useDataTable<T extends Record<string, unknown>>(
             : ""]: true,
         }),
         table: cn({
-          "w-full table-fixed": hasEllipsisColumn.value,
+          "w-full table-fixed":
+            hasEllipsisColumn.value || merged.value.resizable === true,
           "border-separate border-spacing-0":
             hasStickyColumns.value && !stickyHeaderEnabled.value,
           [get(mergedClasses.value, "table") ?? ""]: true,
@@ -911,12 +967,14 @@ export function useDataTable<T extends Record<string, unknown>>(
       customProps.value?.head,
       {},
       {
+        "data-column-id": header.id,
         style: getColumnLayoutStyle(header, true),
         "aria-sort": header.sortable ? header.ariaSort : undefined,
         class: cn({
           "min-w-0": true,
           "border-e-0": isChrome,
           "sticky z-20": Boolean(header.stickyStyle),
+          relative: header.resizable && !header.stickyStyle,
           "after:hidden": isChrome,
           [get(variantItem.value, "cellStickyEdgeStart") ?? ""]:
             header.sticky === "start" &&
@@ -1445,13 +1503,18 @@ export function useDataTable<T extends Record<string, unknown>>(
     selectionMultiple,
     visibilityEnabled,
     activeFiltersBind,
+    defaultColumnOrder,
     onSelectAllResults,
+    getResizeHandleBind,
     paginationSlotProps,
     onCommitColumnFilter,
     onClearActiveFilters,
     onRemoveActiveFilter,
     onHiddenColumnsChange,
     onToggleColumnVisibility,
+    onColumnOrderChange: (order: string[]) => {
+      columnOrderModel.value = order;
+    },
     loadingBar: computed(() => {
       return merged.value.loadingVariant === "bar";
     }),

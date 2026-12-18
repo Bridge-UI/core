@@ -2120,3 +2120,163 @@ test("it should pass the column ranges to the action context", () => {
     total: { from: 100 },
   });
 });
+
+const sizedColumns: DataTableColumn<User>[] = [
+  { id: "name", width: 200, header: "Name" },
+  { id: "role", header: "Role", resizable: false },
+];
+
+test("it should render a resize handle on each resizable header", () => {
+  render(<DataTable resizable rows={rows} columns={sizedColumns} />);
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  expect(handle.getAttribute("aria-valuemin")).toBe("64");
+  expect(handle.getAttribute("aria-valuenow")).toBe("200");
+  expect(handle.getAttribute("aria-orientation")).toBe("vertical");
+  expect(screen.queryByRole("separator", { name: "Resize Role" })).toBeNull();
+});
+
+test("it should resize a column from the keyboard and reset it with Enter", () => {
+  const onColumnWidthsChange = vi.fn();
+
+  render(
+    <DataTable
+      resizable
+      rows={rows}
+      columns={sizedColumns}
+      columnWidths={{ role: 120 }}
+      onColumnWidthsChange={onColumnWidthsChange}
+    />,
+  );
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.keyDown(handle, { key: "ArrowRight" });
+  fireEvent.keyDown(handle, { key: "Enter" });
+
+  expect(onColumnWidthsChange).toHaveBeenNthCalledWith(2, { role: 120 });
+  expect(onColumnWidthsChange).toHaveBeenNthCalledWith(1, {
+    name: 216,
+    role: 120,
+  });
+});
+
+test("it should report the width once a drag ends", () => {
+  const onColumnWidthsChange = vi.fn();
+
+  render(
+    <DataTable
+      resizable
+      rows={rows}
+      columns={sizedColumns}
+      onColumnWidthsChange={onColumnWidthsChange}
+    />,
+  );
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.pointerDown(handle, { button: 0, clientX: 100 });
+  fireEvent.pointerMove(window, { clientX: 150 });
+
+  expect(onColumnWidthsChange).not.toHaveBeenCalled();
+  expect(handle.closest("th")?.style.width).toBe("250px");
+
+  fireEvent.pointerUp(window);
+
+  expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 250 });
+});
+
+test("it should keep a resized width without a columnWidths binding", () => {
+  render(<DataTable resizable rows={rows} columns={sizedColumns} />);
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.keyDown(handle, { key: "ArrowLeft" });
+
+  expect(handle.closest("th")?.style.width).toBe("184px");
+});
+
+test("it should order the columns by columnOrder", () => {
+  render(
+    <DataTable rows={rows} columns={columns} columnOrder={["role", "name"]} />,
+  );
+
+  const headers = screen.getAllByRole("columnheader").map((header) => {
+    return header.textContent;
+  });
+
+  expect(headers).toEqual(["Role", "Name"]);
+});
+
+test("it should move a column from the keyboard in the Columns panel", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      columns={columns}
+      onColumnOrderChange={onColumnOrderChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+
+  const handle = screen.getByRole("button", { name: "Move Role" });
+
+  fireEvent.keyDown(handle, { key: "ArrowUp" });
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["role", "name"]);
+  expect(screen.getByRole("status").textContent).toBe(
+    "Role moved to position 1 of 2.",
+  );
+});
+
+test("it should keep a column inside its pinned group", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      onColumnOrderChange={onColumnOrderChange}
+      columns={[
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Move Role" }), {
+    key: "ArrowUp",
+  });
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["name", "role"]);
+});
+
+test("it should keep the order as a draft until OK when the panel has a footer", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      columns={columns}
+      columnsShowFooter
+      onColumnOrderChange={onColumnOrderChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Move Name" }), {
+    key: "ArrowDown",
+  });
+
+  expect(onColumnOrderChange).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["role", "name"]);
+});

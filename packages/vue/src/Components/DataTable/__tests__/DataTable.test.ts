@@ -2078,6 +2078,167 @@ test("it should pass the column ranges to the action context", async () => {
   });
 });
 
+const sizedColumns: DataTableColumn<User>[] = [
+  { id: "name", width: 200, header: "Name" },
+  { id: "role", header: "Role", resizable: false },
+];
+
+function findResizeHandle(label: string) {
+  return document.body.querySelector<HTMLElement>(
+    `[role="separator"][aria-label="${label}"]`,
+  );
+}
+
+function findMoveHandle(label: string) {
+  return document.body.querySelector<HTMLElement>(
+    `button[aria-label="${label}"]`,
+  );
+}
+
+function dispatchKey(target: null | HTMLElement, key: string) {
+  target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+}
+
+test("it should render a resize handle on each resizable header", () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  const handle = findResizeHandle("Resize Name");
+
+  expect(findResizeHandle("Resize Role")).toBeNull();
+  expect(handle?.getAttribute("aria-valuemin")).toBe("64");
+  expect(handle?.getAttribute("aria-valuenow")).toBe("200");
+  expect(handle?.getAttribute("aria-orientation")).toBe("vertical");
+});
+
+test("it should resize a column from the keyboard and reset it with Enter", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      resizable: true,
+      columns: sizedColumns,
+      columnWidths: { role: 120 },
+    },
+  });
+
+  dispatchKey(findResizeHandle("Resize Name"), "ArrowRight");
+  await wrapper.setProps({ columnWidths: { name: 216, role: 120 } });
+  dispatchKey(findResizeHandle("Resize Name"), "Enter");
+
+  expect(wrapper.emitted("update:columnWidths")).toEqual([
+    [{ name: 216, role: 120 }],
+    [{ role: 120 }],
+  ]);
+});
+
+test("it should report the width once a drag ends", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  const handle = findResizeHandle("Resize Name");
+
+  handle?.dispatchEvent(
+    new PointerEvent("pointerdown", { button: 0, clientX: 100 }),
+  );
+  window.dispatchEvent(new PointerEvent("pointermove", { clientX: 150 }));
+
+  expect(handle?.closest("th")?.style.width).toBe("250px");
+  expect(wrapper.emitted("update:columnWidths")).toBeUndefined();
+
+  window.dispatchEvent(new PointerEvent("pointerup"));
+
+  expect(wrapper.emitted("update:columnWidths")).toEqual([[{ name: 250 }]]);
+});
+
+test("it should keep a resized width without a columnWidths binding", async () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  dispatchKey(findResizeHandle("Resize Name"), "ArrowLeft");
+  await flushPromises();
+
+  const header = findResizeHandle("Resize Name")?.closest("th");
+
+  expect(header?.style.width).toBe("184px");
+});
+
+test("it should order the columns by columnOrder", () => {
+  const wrapper = mountDataTable({
+    props: { rows, columns, columnOrder: ["role", "name"] },
+  });
+
+  const headers = wrapper.findAll("th").map((header) => {
+    return header.text();
+  });
+
+  expect(headers).toEqual(["Role", "Name"]);
+});
+
+test("it should move a column from the keyboard in the Columns panel", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns, reorderable: true },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Role"), "ArrowUp");
+  await flushPromises();
+
+  const status = document.body.querySelector('[role="status"]');
+
+  expect(status?.textContent?.trim()).toBe("Role moved to position 1 of 2.");
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["role", "name"]]]);
+});
+
+test("it should keep a column inside its pinned group", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      reorderable: true,
+      columns: [
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Role"), "ArrowUp");
+
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["name", "role"]]]);
+});
+
+test("it should keep the order as a draft until OK when the panel has a footer", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns, reorderable: true, columnsShowFooter: true },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Name"), "ArrowDown");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:columnOrder")).toBeUndefined();
+
+  clickOverlayButton("OK");
+
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["role", "name"]]]);
+});
+
 test("it should give the pinned columns their offset in px", () => {
   const wrapper = mountDataTable({
     props: {
