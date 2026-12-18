@@ -201,7 +201,7 @@ Empty rows render `EmptyState` at the table `size`, with the semantic `inbox` ic
 />
 ```
 
-Install `@tanstack/react-table` v9 next to `@bridge-ui/react` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `hiddenColumns` / `search` / `expanded` — the table engine is not exported.
+Install `@tanstack/react-table` v9 next to `@bridge-ui/react` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `columnRanges` / `hiddenColumns` / `search` / `expanded` — the table engine is not exported.
 
 ### Columns
 
@@ -290,7 +290,7 @@ The selection summary counts against every row in `rows` (or `totalCount`), so r
 | `needsSelection` | `boolean`           | Disabled while nothing is selected. |
 | `onSelect`       | `(context) => void` | Receives the state of the table.    |
 
-`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. `slots.toolbarActions` stays for buttons that should always be visible.
+`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. `slots.toolbarActions` stays for buttons that should always be visible.
 
 ```tsx
 async function confirmBlock({ selection, clearSelection }) {
@@ -381,7 +381,52 @@ Column filters open in a `FieldOverlay`. Default `filterOverlay` is `auto` (`men
 />
 ```
 
-Client-side filtering applies when the table is not server-paged (`page` + `pageCount`). With server paging, `filters` and `columnSearch` are still controlled — the app owns the fetch.
+Client-side filtering applies when the table is not server-paged (`page` + `pageCount`). With server paging, `filters`, `columnSearch` and `columnRanges` are still controlled — the app owns the fetch.
+
+A yes / no column needs no new API: two options with `filterMultiple: false`.
+
+```tsx
+<DataTable
+  rows={users}
+  columns={[
+    {
+      id: "active",
+      header: "Active",
+      filterMultiple: false,
+      filters: [
+        { label: "Yes", value: "true" },
+        { label: "No", value: "false" },
+      ],
+    },
+  ]}
+/>
+```
+
+### Ranges
+
+Set `range: "number"` or `range: "date"` on a column to add **From** and **To** fields to its filter panel. Both ends are optional and inclusive, and a date **To** includes the whole day. Ranges are stored in `columnRanges` (column id → `{ from, to }`), apart from `filters`, and keep filtering while their column is hidden, as the option filters do.
+
+```tsx
+<DataTable
+  rows={orders}
+  columnRanges={ranges}
+  onColumnRangesChange={setRanges}
+  columns={[
+    { id: "total", range: "number", header: "Total" },
+    { id: "createdAt", range: "date", header: "Created at" },
+  ]}
+/>
+```
+
+With server paging, send the range to the endpoint. A date `to` is the start of its day: include the whole day in the query.
+
+### Active filters
+
+`showActiveFilters` shows a row of chips under the toolbar, one per filtered column ("Role: Engineer, Researcher", "Total: from 100"), each with a remove button, and **Clear filters** at the end. It lists the options, the column searches and the ranges, so a filter on a column that is off screen or hidden stays in sight. After removing a chip, the focus moves to the next chip, or to the search field.
+
+```tsx
+<DataTable showActiveFilters rows={orders} columns={columns} />
+```
 
 ### Sticky columns
 

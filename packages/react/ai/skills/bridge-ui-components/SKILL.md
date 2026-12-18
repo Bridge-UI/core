@@ -58,4 +58,4 @@ Do **not** invent APIs. Copy examples from `.ai/docs/components/{Component}.md` 
 5. Modal/Drawer content uses **`Card`** — there is no `ModalCard` export.
 6. Do not compare Bridge to other UI libraries in generated docs or comments.
 7. Prefer `*Field` / `*Picker` for date and time. Use `Calendar` / `CalendarRange` / `TimePanel` only for custom composition — see index.
-8. DataTable bulk actions and exports go in `actions` (the context carries `selection`, `filters`, `search`, `sorting`); keep `slots.toolbarActions` for buttons that stay visible. With server paging, bind `resultsSelection` and send it with the request when it is not `null`.
+8. DataTable bulk actions and exports go in `actions` (the context carries `selection`, `filters`, `columnRanges`, `search`, `sorting`); keep `slots.toolbarActions` for buttons that stay visible. With server paging, bind `resultsSelection` and send it with the request when it is not `null`.
