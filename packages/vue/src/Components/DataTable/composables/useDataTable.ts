@@ -57,8 +57,6 @@ import {
   getDataTablePerPageSelectOptions,
   getDataTableResolvedPageCount,
   getDataTableResolvedPerPage,
-  getDataTableSelectAllState,
-  getDataTableSelectionTotal,
   getDataTableStickyPing,
   getDataTableViewAlign,
   isDataTableClientPaged,
@@ -68,6 +66,7 @@ import {
   isDataTableExpandEnabled,
   isDataTablePagingAmbiguous,
   isDataTablePerPageEnabled,
+  isDataTableResultsSelectionEnabled,
   isDataTableSearchEnabled,
   isDataTableSelectionEnabled,
   isDataTableSelectionMultiple,
@@ -86,10 +85,8 @@ import {
   selectionToRowSelection,
   setDataTableColumnFilter,
   setDataTableColumnSearch,
-  setDataTableRowSelection,
   sliceDataTablePage,
   toggleDataTableColumnVisibility,
-  toggleDataTablePageSelection,
   toggleDataTableRowExpansion,
   toggleDataTableSorting,
   type DataTableCellView as CoreDataTableCellView,
@@ -98,7 +95,7 @@ import {
   type DataTableFilters,
   type DataTablePaginationSlotProps,
   type DataTablePerPageSlotProps,
-  type DataTableSelectedSlotProps,
+  type DataTableResultsSelection,
   type DataTableSorting,
   type DataTableVisibilityItem,
   type PaginationCursor,
@@ -113,7 +110,10 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useDataTableSelection } from "@/Components/DataTable/composables/useDataTableSelection";
 import type {
+  DataTableActionContext,
+  DataTableActionGroup,
   DataTableColumn,
   DataTableOwnProps,
   DataTableProps,
@@ -131,6 +131,7 @@ const dataTableBridgeKeys = [
   "size",
   "cursor",
   "search",
+  "actions",
   "classes",
   "columns",
   "filters",
@@ -158,6 +159,7 @@ const dataTableBridgeKeys = [
   "columnsOverlay",
   "loadingVariant",
   "perPageOptions",
+  "resultsSelection",
   "columnsShowFooter",
   "showColumnVisibility",
 ] as const satisfies readonly (keyof DataTableOwnProps<unknown>)[];
@@ -211,6 +213,7 @@ export type DataTableModels = {
   hiddenColumns: Ref<string[] | undefined>;
   page: Ref<number | undefined>;
   perPage: Ref<number | undefined>;
+  resultsSelection?: Ref<undefined | DataTableResultsSelection>;
   search: Ref<string | undefined>;
   selection: Ref<string[] | undefined>;
   sorting: Ref<undefined | DataTableSorting>;
@@ -230,6 +233,7 @@ const chromeColumn = {
 const EMPTY_ROWS: never[] = [];
 const EMPTY_COLUMNS: never[] = [];
 const EMPTY_IDS: string[] = [];
+const EMPTY_ACTIONS: DataTableActionGroup[] = [];
 const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   rowSelectionFeature,
@@ -255,6 +259,9 @@ export function useDataTable<T extends Record<string, unknown>>(
   const vueSlots = useSlots();
   const instance = getCurrentInstance();
 
+  const resultsSelectionModel =
+    models.resultsSelection ?? ref<undefined | DataTableResultsSelection>();
+
   const split = computed(() => {
     return splitComponentProps<DataTableProps<T>, typeof dataTableBridgeKeys>({
       bridgeKeys: dataTableBridgeKeys,
@@ -270,6 +277,7 @@ export function useDataTable<T extends Record<string, unknown>>(
         selection: models.selection.value,
         columnSearch: models.columnSearch.value,
         hiddenColumns: models.hiddenColumns.value,
+        resultsSelection: resultsSelectionModel.value,
       },
     });
   });
@@ -323,14 +331,14 @@ export function useDataTable<T extends Record<string, unknown>>(
   const selectionEnabled = computed(() => {
     return isDataTableSelectionEnabled(
       models.selection.value,
-      attrs["onUpdate:selection"] !== undefined,
+      instance?.vnode.props?.["onUpdate:selection"] !== undefined,
     );
   });
 
   const expandEnabled = computed(() => {
     return isDataTableExpandEnabled(
       models.expanded.value,
-      attrs["onUpdate:expanded"] !== undefined,
+      instance?.vnode.props?.["onUpdate:expanded"] !== undefined,
       vueSlots.expanded !== undefined,
     );
   });
@@ -338,7 +346,7 @@ export function useDataTable<T extends Record<string, unknown>>(
   const visibilityEnabled = computed(() => {
     return isDataTableVisibilityEnabled(
       models.hiddenColumns.value,
-      attrs["onUpdate:hiddenColumns"] !== undefined,
+      instance?.vnode.props?.["onUpdate:hiddenColumns"] !== undefined,
       merged.value.showColumnVisibility,
     );
   });
@@ -573,11 +581,42 @@ export function useDataTable<T extends Record<string, unknown>>(
     return map(pagedRows.value, "id");
   });
 
-  const selectAllState = computed(() => {
-    return getDataTableSelectAllState(
-      pageIds.value,
-      models.selection.value ?? [],
+  const resultIds = computed(() => {
+    return map(searchedRows.value, "id");
+  });
+
+  const resultsEnabled = computed(() => {
+    return isDataTableResultsSelectionEnabled(
+      resultsSelectionModel.value,
+      instance?.vnode.props?.["onUpdate:resultsSelection"] !== undefined,
     );
+  });
+
+  const {
+    onToggleRow,
+    resultCount,
+    onTogglePage,
+    resultsValue,
+    selectionIds,
+    isRowSelected,
+    selectedCount,
+    clearSelection,
+    selectAllOffer,
+    selectAllState,
+    selectedSlotProps,
+    onSelectAllResults,
+    resetResultsSelection,
+  } = useDataTableSelection({
+    pageIds,
+    resultIds,
+    serverPaged,
+    resultsEnabled,
+    selection: models.selection,
+    rowCount: () => rows.value.length,
+    resultsSelection: resultsSelectionModel,
+    multiple: () => selectionMultiple.value,
+    totalCount: () => merged.value.totalCount,
+    selectionMode: () => merged.value.selectionMode,
   });
 
   const headerViews = computed((): DataTableHeaderView[] => {
@@ -602,8 +641,8 @@ export function useDataTable<T extends Record<string, unknown>>(
       return {
         id: row.id,
         original: row.original,
+        selected: isRowSelected(row.id),
         expanded: (models.expanded.value ?? []).includes(row.id),
-        selected: (models.selection.value ?? []).includes(row.id),
         cells: resolveDataTableRowCells({
           insets,
           row: row.original,
@@ -1013,6 +1052,20 @@ export function useDataTable<T extends Record<string, unknown>>(
     );
   });
 
+  const selectAllBind = computed(() => {
+    return mergePartBind(
+      customProps.value?.selectAll,
+      {},
+      {
+        class: cn({
+          "flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-dark-200 bg-dark-50 px-3 py-1.5 text-dark-600 dark:border-dark-700 dark:bg-dark-800/60 dark:text-dark-300": true,
+          [chromeTextClass.value]: true,
+          [get(mergedClasses.value, "selectAll") ?? ""]: true,
+        }),
+      },
+    );
+  });
+
   const footerBarBind = computed(() => {
     return mergePartBind(
       customProps.value?.footerBar,
@@ -1056,15 +1109,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     );
   }
 
-  function onToggleRow(rowId: string, selected: boolean) {
-    models.selection.value = setDataTableRowSelection(
-      models.selection.value ?? [],
-      rowId,
-      selected,
-      merged.value.selectionMode,
-    );
-  }
-
   function onChangePerPage(next: number) {
     models.perPage.value = next;
 
@@ -1075,6 +1119,7 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   function onChangeSearch(query: string) {
     models.search.value = query;
+    resetResultsSelection();
 
     if (models.page.value !== 1) {
       models.page.value = 1;
@@ -1111,24 +1156,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     };
   });
 
-  const selectedSlotProps = computed((): DataTableSelectedSlotProps => {
-    return {
-      selectedCount: (models.selection.value ?? []).length,
-      totalCount: getDataTableSelectionTotal({
-        totalCount: merged.value.totalCount,
-        filteredCount: searchedRows.value.length,
-      }),
-    };
-  });
-
-  function onTogglePage(selectAll: boolean) {
-    models.selection.value = toggleDataTablePageSelection(
-      models.selection.value ?? [],
-      pageIds.value,
-      selectAll,
-    );
-  }
-
   function onCommitColumnFilter(
     columnId: string,
     values: string[],
@@ -1152,6 +1179,8 @@ export function useDataTable<T extends Record<string, unknown>>(
         query,
       );
     }
+
+    resetResultsSelection();
 
     if (models.page.value !== 1) {
       models.page.value = 1;
@@ -1200,14 +1229,35 @@ export function useDataTable<T extends Record<string, unknown>>(
     );
   });
 
+  const actionGroups = computed(() => {
+    return merged.value.actions ?? EMPTY_ACTIONS;
+  });
+
+  const showActions = computed(() => {
+    return actionGroups.value.length > 0;
+  });
+
   const showToolbar = computed(() => {
     return (
-      Boolean(vueSlots.toolbar) ||
-      Boolean(vueSlots.toolbarActions) ||
+      showSearch.value ||
+      showActions.value ||
       visibilityEnabled.value ||
-      showSearch.value
+      Boolean(vueSlots.toolbar) ||
+      Boolean(vueSlots.toolbarActions)
     );
   });
+
+  function getActionContext(): DataTableActionContext {
+    return {
+      clearSelection,
+      selection: selectionIds.value,
+      search: models.search.value ?? "",
+      filters: models.filters.value ?? {},
+      resultsSelection: resultsValue.value,
+      sorting: models.sorting.value ?? null,
+      columnSearch: models.columnSearch.value ?? {},
+    };
+  }
 
   return {
     merged,
@@ -1225,6 +1275,8 @@ export function useDataTable<T extends Record<string, unknown>>(
     headerViews,
     loadingBind,
     onToggleRow,
+    resultCount,
+    showActions,
     toolbarBind,
     getCellBind,
     columnCount,
@@ -1233,6 +1285,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     serverPaged,
     showPerPage,
     showToolbar,
+    actionGroups,
     selectedBind,
     showSelected,
     getHeadAlign,
@@ -1240,18 +1293,23 @@ export function useDataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    selectAllBind,
+    selectedCount,
     showFooterBar,
     expandEnabled,
     footerBarBind,
+    clearSelection,
     onChangeSearch,
     loadingBarBind,
     paginationBind,
     pageStatusBind,
+    selectAllOffer,
     selectAllState,
     onToggleExpand,
     visibilityItems,
     onChangePerPage,
     resolvedPerPage,
+    getActionContext,
     selectionEnabled,
     perPageLabelBind,
     perPageSlotProps,
@@ -1259,6 +1317,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    onSelectAllResults,
     paginationSlotProps,
     onCommitColumnFilter,
     onHiddenColumnsChange,

@@ -3,6 +3,8 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
 import type {
+  DataTableActionContext,
+  DataTableActionItemBase,
   DataTableColumnBase,
   DataTableColumnClasses,
   DataTableColumnSearch,
@@ -12,6 +14,7 @@ import type {
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
@@ -29,6 +32,7 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { IconSource } from "@/Adapters/Icon";
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
 import type { DataTablePaginationProps } from "@/Components/DataTable/dataTablePagination.types";
 import type { PaginationProps } from "@/Components/Pagination/pagination.types";
@@ -44,6 +48,7 @@ import type {
 import type { TextFieldProps } from "@/Components/TextField/textField.types";
 
 export type {
+  DataTableActionContext,
   DataTableColumnBase,
   DataTableColumnClasses,
   DataTableColumnSearch,
@@ -53,12 +58,24 @@ export type {
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
   DataTableStickyEdge,
   DataTableStickyHeader,
 };
+
+/**
+ * One action of the actions menu. `onSelect` receives the state of the table.
+ */
+export type DataTableActionItem =
+  DataTableActionItemBase<DataTableActionContext> & {
+    /**
+     * Leading icon.
+     */
+    icon?: IconSource;
+  };
 
 /**
  * Column definition with React renderers.
@@ -89,6 +106,18 @@ export type DataTableColumn<T> = Omit<DataTableColumnBase<T>, "align"> & {
    */
   summary?: (rows: T[]) => ReactNode;
 };
+
+export interface DataTableActionGroup {
+  /**
+   * The actions of the group.
+   */
+  items: DataTableActionItem[];
+
+  /**
+   * Title shown above the actions.
+   */
+  title?: string;
+}
 
 export interface DataTableCallbacks {
   /**
@@ -140,6 +169,16 @@ export interface DataTableCallbacks {
    * @default undefined
    */
   onPerPageChange?: (perPage: number) => void;
+
+  /**
+   * Called when every result is selected, or when that selection changes or
+   * ends. Passing it turns on "Select all results" on server data.
+   *
+   * @default undefined
+   */
+  onResultsSelectionChange?: (
+    resultsSelection: DataTableResultsSelection,
+  ) => void;
 
   /**
    * Called when the toolbar search query changes.
@@ -229,6 +268,12 @@ export interface DataTableClasses {
    * Classes merged onto the toolbar search field.
    */
   search?: string;
+
+  /**
+   * Classes merged onto the line above the header that offers to select
+   * every result.
+   */
+  selectAll?: string;
 
   /**
    * Classes merged onto the selection summary in the chrome footer.
@@ -390,6 +435,14 @@ export interface DataTableCustomProps {
   search?: Partial<Omit<TextFieldProps, "value" | "onChange">>;
 
   /**
+   * Props forwarded to the line above the header that offers to select every
+   * result.
+   *
+   * @default undefined
+   */
+  selectAll?: HTMLAttributes<HTMLDivElement>;
+
+  /**
    * Props forwarded to the selection summary in the chrome footer.
    *
    * @default undefined
@@ -423,6 +476,14 @@ export interface DataTableCustomProps {
  */
 export interface DataTableOwnProps<T> {
   /**
+   * Groups of actions shown in an Actions menu in the toolbar. Each action
+   * receives the selection, filters, search and sorting of the table.
+   *
+   * @default undefined
+   */
+  actions?: DataTableActionGroup[];
+
+  /**
    * Classes for DataTable regions.
    *
    * @default undefined
@@ -437,9 +498,9 @@ export interface DataTableOwnProps<T> {
   columns?: DataTableColumn<T>[];
 
   /**
-   * Controlled per-column text search: column id → query. Set `searchable`
-   * on a column to show the field in that header's filter menu and include
-   * it in the toolbar search.
+   * Controlled per-column text search: column id → query. Omit to let the
+   * table own the queries. Set `searchable` on a column to show the field in
+   * that header's filter menu and include it in the toolbar search.
    *
    * @default undefined
    */
@@ -479,7 +540,7 @@ export interface DataTableOwnProps<T> {
   customProps?: DataTableCustomProps;
 
   /**
-   * Controlled expanded row ids.
+   * Controlled expanded row ids. Omit to let the table own them.
    *
    * @default undefined
    */
@@ -494,7 +555,8 @@ export interface DataTableOwnProps<T> {
   filterOverlay?: FieldOverlayMode;
 
   /**
-   * Controlled column filters: column id → selected option values.
+   * Controlled column filters: column id → selected option values. Omit to
+   * let the table own them.
    *
    * @default undefined
    */
@@ -588,6 +650,16 @@ export interface DataTableOwnProps<T> {
   prevCursor?: PaginationCursor;
 
   /**
+   * Every result selected through "Select all results" on server data:
+   * `null` for only the ids in `selection`, or every row that matches the
+   * current filters and search except the `excluded` ids. Binding it turns
+   * on the offer. Changing the filters or the search sets it back to `null`.
+   *
+   * @default undefined
+   */
+  resultsSelection?: DataTableResultsSelection;
+
+  /**
    * Corner radius of the table wrapper, header, and footer.
    *
    * @default "lg"
@@ -611,7 +683,9 @@ export interface DataTableOwnProps<T> {
   search?: string;
 
   /**
-   * Controlled selected row ids.
+   * Controlled selected row ids. Omit and pass `onSelectionChange` to let the
+   * table own them. Stays `[]` while every result is selected (see
+   * `resultsSelection`).
    *
    * @default undefined
    */
