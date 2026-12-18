@@ -11,6 +11,7 @@ export type {
   ModalOwnProps,
   ModalProps,
   ModalSizeOverrides,
+  ModalStackEffectOverrides,
 } from "@/Components/Modal/modal.types";
 export type { ModalCloseApi } from "@/Components/Modal/ModalCloseContext";
 export type {

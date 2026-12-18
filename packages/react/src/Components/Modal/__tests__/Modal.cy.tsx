@@ -101,3 +101,54 @@ test("it should render a Card as children", () => {
   cy.contains("Body").should("be.visible");
   cy.contains("In modal").should("be.visible");
 });
+
+function ThreeModals({
+  stackEffect,
+}: {
+  stackEffect: "blur" | "hide" | "cascade";
+}) {
+  return (
+    <>
+      <Modal show transition="none" stackEffect={stackEffect}>
+        <Card title="First">First</Card>
+      </Modal>
+
+      <Modal show transition="none" stackEffect={stackEffect}>
+        <Card title="Second">Second</Card>
+      </Modal>
+
+      <Modal show transition="none">
+        <Card title="Third">Third</Card>
+      </Modal>
+    </>
+  );
+}
+
+function wrapperOf(label: string) {
+  return cy.contains('[role="dialog"]', label).parent();
+}
+
+test("it should cascade the modals below by their depth", () => {
+  cy.mount(<ThreeModals stackEffect="cascade" />);
+
+  wrapperOf("First").should("have.css", "translate", "0px -32px");
+  wrapperOf("Second").should("have.css", "translate", "0px -16px");
+  wrapperOf("First").should(($wrapper) => {
+    expect($wrapper.css("scale")).to.match(/^0\.9( |$)/);
+  });
+  wrapperOf("Third").should("have.css", "translate", "none");
+});
+
+test("it should hide the modals below", () => {
+  cy.mount(<ThreeModals stackEffect="hide" />);
+
+  wrapperOf("First").should("have.css", "opacity", "0");
+  wrapperOf("Third").should("have.css", "opacity", "1");
+});
+
+test("it should blur the modals below", () => {
+  cy.mount(<ThreeModals stackEffect="blur" />);
+
+  wrapperOf("Second").should("have.css", "filter").and("contain", "blur");
+  wrapperOf("Third").should("have.css", "filter", "none");
+});

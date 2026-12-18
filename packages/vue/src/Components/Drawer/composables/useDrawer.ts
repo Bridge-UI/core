@@ -8,14 +8,19 @@ import {
   DRAWER_LEAVE_FALLBACK_MS,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getStackEffectStyle,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_TRANSITION_CLASS,
+  type StackEffectSide,
 } from "@bridge-ui/core/Layer";
 import {
   drawerBlurProps as blurProps,
   drawerPlacementPanelProps as placementPanelProps,
   drawerPlacementProps as placementProps,
   drawerSizeProps as sizeProps,
+  modalStackEffectProps as stackEffectProps,
   type DrawerTransition,
 } from "@bridge-ui/core/Tokens";
 import {
@@ -53,6 +58,7 @@ const drawerBridgeKeys = [
   "beforeClose",
   "customProps",
   "keepMounted",
+  "stackEffect",
   "hideBackdrop",
   "closeOnEscape",
   "ariaLabelledBy",
@@ -72,6 +78,7 @@ type DrawerLibDefaults = LibDefaultsShape<
   | "placement"
   | "teleportTo"
   | "transition"
+  | "stackEffect"
   | "closeOnEscape"
   | "closeOnOverlay"
 >;
@@ -192,6 +199,31 @@ export function useDrawer(
     return getDrawerOverlayTransitionClass(effectiveTransition.value);
   });
 
+  const stackEffectClass = computed(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      stackEffectProps,
+      bridgeDrawer.value?.tokens?.stackEffect,
+    );
+
+    return get(classes, merged.value.stackEffect);
+  });
+
+  const hasStackEffect = computed(() => {
+    return (
+      Boolean(merged.value.stackEffect) && merged.value.stackEffect !== "dim"
+    );
+  });
+
+  const stackEffectSide = computed((): StackEffectSide => {
+    const placement = merged.value.placement as string;
+
+    if (["top", "left", "right", "bottom"].includes(placement)) {
+      return placement as StackEffectSide;
+    }
+
+    return "center";
+  });
+
   const panelTransitionClass = computed(() => {
     return getDrawerPanelTransitionClass(
       effectiveTransition.value,
@@ -205,6 +237,7 @@ export function useDrawer(
     setPanelRef,
     stackZIndex,
     layerStackId,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -259,6 +292,7 @@ export function useDrawer(
         class: cn({
           "fixed inset-0 bg-black/50": true,
           [blurClass.value ?? ""]: true,
+          [STACK_EFFECT_COVER_OVERLAY_CLASS]: panelPosition.value.coversEffect,
           [overlayTransitionClass.value]: transitionEnabled.value,
           [get(mergedClasses.value, "overlay") ?? ""]: true,
         }),
@@ -272,11 +306,19 @@ export function useDrawer(
       {
         onClick: handleWrapperClick,
       },
-      cn({
-        "flex min-h-full w-full transform": true,
-        [placementClass.value ?? ""]: true,
-        [get(mergedClasses.value, "wrapper") ?? ""]: true,
-      }),
+      {
+        style: getStackEffectStyle(
+          panelPosition.value.depth,
+          stackEffectSide.value,
+        ),
+        class: cn({
+          "flex min-h-full w-full transform": true,
+          [placementClass.value ?? ""]: true,
+          [STACK_EFFECT_TRANSITION_CLASS]: hasStackEffect.value,
+          [stackEffectClass.value ?? ""]: panelPosition.value.depth > 0,
+          [get(mergedClasses.value, "wrapper") ?? ""]: true,
+        }),
+      },
     );
   });
 

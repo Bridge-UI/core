@@ -49,6 +49,7 @@ const {
     blur: "none",
     scroll: "body",
     autoFocus: false,
+    stackEffect: "dim",
     teleportTo: "body",
     transition: "fade",
     closeOnEscape: true,

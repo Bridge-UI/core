@@ -1,5 +1,5 @@
 // ** External Imports
-import { h } from "vue";
+import { defineComponent, h } from "vue";
 
 // ** Local Imports
 import { Card } from "@/Components/Card";
@@ -113,4 +113,53 @@ test("it should render a Card inside the default slot", () => {
 
   cy.contains("Body").should("be.visible");
   cy.contains("In modal").should("be.visible");
+});
+
+function mountThreeModals(stackEffect: "blur" | "hide" | "cascade") {
+  const ThreeModals = defineComponent({
+    setup() {
+      return () => [
+        h(Modal, { stackEffect, modelValue: true, transition: "none" }, () =>
+          h(Card, { title: "First" }, () => "First"),
+        ),
+        h(Modal, { stackEffect, modelValue: true, transition: "none" }, () =>
+          h(Card, { title: "Second" }, () => "Second"),
+        ),
+        h(Modal, { modelValue: true, transition: "none" }, () =>
+          h(Card, { title: "Third" }, () => "Third"),
+        ),
+      ];
+    },
+  });
+
+  cy.mount(ThreeModals);
+}
+
+function wrapperOf(label: string) {
+  return cy.contains('[role="dialog"]', label).parent();
+}
+
+test("it should cascade the modals below by their depth", () => {
+  mountThreeModals("cascade");
+
+  wrapperOf("First").should("have.css", "translate", "0px -32px");
+  wrapperOf("Second").should("have.css", "translate", "0px -16px");
+  wrapperOf("First").should(($wrapper) => {
+    expect($wrapper.css("scale")).to.match(/^0\.9( |$)/);
+  });
+  wrapperOf("Third").should("have.css", "translate", "none");
+});
+
+test("it should hide the modals below", () => {
+  mountThreeModals("hide");
+
+  wrapperOf("First").should("have.css", "opacity", "0");
+  wrapperOf("Third").should("have.css", "opacity", "1");
+});
+
+test("it should blur the modals below", () => {
+  mountThreeModals("blur");
+
+  wrapperOf("Second").should("have.css", "filter").and("contain", "blur");
+  wrapperOf("Third").should("have.css", "filter", "none");
 });

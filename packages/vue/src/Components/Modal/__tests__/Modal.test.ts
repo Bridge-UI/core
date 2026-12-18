@@ -779,3 +779,126 @@ test("it should do nothing when useModalClose is used outside a modal", () => {
 
   expect(() => wrapper.find("button").element.click()).not.toThrow();
 });
+
+const StackedModals = defineComponent({
+  props: {
+    innerOpen: { type: Boolean, default: true },
+    stackEffect: { type: String, default: undefined },
+  },
+  setup(props) {
+    return () => [
+      h(
+        Modal,
+        {
+          modelValue: true,
+          transition: "none",
+          stackEffect: props.stackEffect,
+        },
+        () => "Below",
+      ),
+      h(
+        Modal,
+        { transition: "none", modelValue: props.innerOpen },
+        () => "Above",
+      ),
+    ];
+  },
+});
+
+function getModalParts(label: string) {
+  const panel = Array.from(
+    document.body.querySelectorAll<HTMLElement>('[role="dialog"]'),
+  ).find((element) => element.textContent?.trim() === label)!;
+
+  const root = panel.parentElement!.parentElement!;
+
+  return {
+    wrapper: panel.parentElement!,
+    overlay: root.querySelector('[data-modal-part="overlay"]')!,
+  };
+}
+
+test("it should cascade the modal below while another one is open", async () => {
+  const wrapper = mount(StackedModals, {
+    attachTo: document.body,
+    props: { stackEffect: "cascade" },
+  });
+
+  await flushPromises();
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).toContain("scale-x-(--bridge-stack-scale-x)");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe(
+    "-16px",
+  );
+  expect(getModalParts("Above").overlay.className).toContain("bg-transparent");
+
+  await wrapper.setProps({ innerOpen: false });
+  await flushPromises();
+
+  expect(below.wrapper.className).not.toContain("scale-x-");
+  expect(below.wrapper.className).toContain("transition-[opacity,scale");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe("");
+
+  wrapper.unmount();
+});
+
+test("it should hide and blur the modal below", async () => {
+  const wrapper = mount(StackedModals, {
+    attachTo: document.body,
+    props: { stackEffect: "hide" },
+  });
+
+  await flushPromises();
+
+  expect(getModalParts("Below").wrapper.className).toContain("opacity-0");
+
+  await wrapper.setProps({ stackEffect: "blur" });
+  await flushPromises();
+
+  expect(getModalParts("Below").wrapper.className).toContain("blur-xs");
+
+  wrapper.unmount();
+});
+
+test("it should keep the modal below in place with dim by default", async () => {
+  const wrapper = mount(StackedModals, { attachTo: document.body });
+
+  await flushPromises();
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).not.toContain("transition-[opacity");
+  expect(getModalParts("Above").overlay.className).toContain("bg-black/50");
+  expect(getModalParts("Above").overlay.className).not.toContain(
+    "bg-transparent",
+  );
+
+  wrapper.unmount();
+});
+
+test("it should cascade a modal below a drawer", async () => {
+  const Mixed = defineComponent({
+    setup() {
+      return () => [
+        h(
+          Modal,
+          { modelValue: true, transition: "none", stackEffect: "cascade" },
+          () => "Below",
+        ),
+        h(Drawer, { modelValue: true, transition: "none" }, () => "Above"),
+      ];
+    },
+  });
+
+  const wrapper = mount(Mixed, { attachTo: document.body });
+
+  await flushPromises();
+
+  const { wrapper: element } = getModalParts("Below");
+
+  expect(element.style.getPropertyValue("--bridge-stack-y")).toBe("-16px");
+
+  wrapper.unmount();
+});

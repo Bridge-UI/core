@@ -1,10 +1,12 @@
 // ** External Imports
+import { isEqual } from "es-toolkit/compat";
 import {
   computed,
   nextTick,
   onBeforeUnmount,
   provide,
   ref,
+  shallowRef,
   toValue,
   watch,
   type ComponentPublicInstance,
@@ -17,10 +19,12 @@ import {
   acquireLayerStackOrder,
   createModalCloseGuard,
   getLayerFocusTrapGuards,
+  getLayerPanelPosition,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
+  type LayerPanelPosition,
   type LayerStackHandle,
   type ModalBeforeClose,
   type ModalCloseReason,
@@ -85,6 +89,12 @@ export type ModalBaseConfig = {
    * When true, Escape and overlay clicks do not close.
    */
   persistent?: boolean;
+
+  /**
+   * What the panel does while another one is open above it, read by the
+   * panels above it.
+   */
+  stackEffect?: string;
 };
 
 /**
@@ -139,6 +149,14 @@ export type UseModalBaseOptions = {
 };
 
 /**
+ * Position of a panel with no panel above or below it.
+ */
+const BOTTOM_PANEL_POSITION: LayerPanelPosition = {
+  depth: 0,
+  coversEffect: false,
+};
+
+/**
  * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
  * transitions, layer stack, scroll lock, focus trap and close requests.
  */
@@ -148,6 +166,7 @@ export function useModalBase(options: UseModalBaseOptions) {
   const layerStackId = ref("");
   const stackZIndex = ref(LAYER_STACK_BASE_Z_INDEX);
   const transitionState = ref<"open" | "closed">("closed");
+  const panelPosition = shallowRef<LayerPanelPosition>(BOTTOM_PANEL_POSITION);
 
   const rootRef = ref<null | HTMLElement>(null);
   const panelRef = ref<null | HTMLElement>(null);
@@ -269,6 +288,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function startLeave() {
     cancelEnterPaint();
+    stackHandle?.setClosing(true);
     stackHandle?.releaseScrollLock();
     pendingLeave = true;
 
@@ -299,6 +319,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function scheduleOpen() {
     // Reopened while leaving: the leave released the scroll lock.
+    stackHandle?.setClosing(false);
     stackHandle?.restoreScrollLock();
     pendingLeave = false;
     clearLeaveFallback();
@@ -444,11 +465,19 @@ export function useModalBase(options: UseModalBaseOptions) {
     },
   );
 
-  function syncZIndex() {
+  function syncStackState() {
     const snapshot = getLayerStackEntry(layerStackId.value);
 
-    if (snapshot) {
-      stackZIndex.value = snapshot.zIndex;
+    if (!snapshot) {
+      return;
+    }
+
+    const position = getLayerPanelPosition(snapshot.id);
+
+    stackZIndex.value = snapshot.zIndex;
+
+    if (!isEqual(panelPosition.value, position)) {
+      panelPosition.value = position;
     }
   }
 
@@ -459,18 +488,20 @@ export function useModalBase(options: UseModalBaseOptions) {
         // Each open takes a new order, so a kept-mounted panel reopened above
         // a newer layer does not keep the order of its first open.
         stackHandle = pushLayerStack({
+          kind: "panel",
           trapsFocus: true,
           id: options.stackId,
           onEscape: handleEscape,
           order: acquireLayerStackOrder(),
           container: rootRef.value ?? undefined,
+          stackEffect: config.value.stackEffect,
           lockScroll: config.value.disableScrollLock !== true,
         });
 
         layerStackId.value = stackHandle.id;
         stackZIndex.value = stackHandle.zIndex;
-        syncZIndex();
-        unsubscribeLayerStack = subscribeLayerStack(syncZIndex);
+        syncStackState();
+        unsubscribeLayerStack = subscribeLayerStack(syncStackState);
 
         return;
       }
@@ -481,6 +512,7 @@ export function useModalBase(options: UseModalBaseOptions) {
       stackHandle = null;
       layerStackId.value = "";
       stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
+      panelPosition.value = BOTTOM_PANEL_POSITION;
     },
     { immediate: true },
   );
@@ -491,6 +523,13 @@ export function useModalBase(options: UseModalBaseOptions) {
     () => config.value.disableScrollLock,
     (disableScrollLock) => {
       stackHandle?.setLockScroll(disableScrollLock !== true);
+    },
+  );
+
+  watch(
+    () => config.value.stackEffect,
+    (stackEffect) => {
+      stackHandle?.setStackEffect(stackEffect);
     },
   );
 
@@ -510,6 +549,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     setPanelRef,
     stackZIndex,
     layerStackId,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,

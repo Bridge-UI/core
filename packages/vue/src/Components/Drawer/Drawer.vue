@@ -51,6 +51,7 @@ const {
     scroll: "paper",
     autoFocus: false,
     placement: "left",
+    stackEffect: "dim",
     teleportTo: "body",
     transition: "slide",
     closeOnEscape: true,

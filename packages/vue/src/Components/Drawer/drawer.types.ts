@@ -9,8 +9,12 @@ import type {
   DrawerScroll,
   DrawerSize,
   DrawerTransition,
+  ModalStackEffect,
 } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
+
+// ** Local Imports
+import type { ModalStackEffectOverrides } from "@/Components/Modal/modal.types";
 
 export interface DrawerBlurOverrides {}
 export interface DrawerSizeOverrides {}
@@ -215,6 +219,17 @@ export interface DrawerOwnProps {
    * @default "md"
    */
   size?: MergeProps<DrawerSize, DrawerSizeOverrides>;
+
+  /**
+   * What the drawer does while another `Modal` or `Drawer` is open above it:
+   * `"dim"` keeps it in place under the new backdrop, `"cascade"` shrinks
+   * and moves it so its edge shows, `"hide"` fades it out and `"blur"`
+   * blurs it. Above one with an effect, only the first layer darkens the
+   * page.
+   *
+   * @default "dim"
+   */
+  stackEffect?: MergeProps<ModalStackEffect, ModalStackEffectOverrides>;
 
   /**
    * Stack id assigned when the drawer opens. Set by BridgeDrawerHost; do not set in app code.

@@ -1,4 +1,5 @@
 // ** External Imports
+import { isEqual } from "es-toolkit/compat";
 import {
   useEffect,
   useLayoutEffect,
@@ -13,10 +14,12 @@ import {
   acquireLayerStackOrder,
   createModalCloseGuard,
   getLayerFocusTrapGuards,
+  getLayerPanelPosition,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
+  type LayerPanelPosition,
   type LayerStackHandle,
   type ModalBeforeClose,
   type ModalCloseReason,
@@ -108,6 +111,12 @@ export type UseModalBaseOptions = {
   show: boolean;
 
   /**
+   * What the panel does while another one is open above it, read by the
+   * panels above it.
+   */
+  stackEffect?: string;
+
+  /**
    * Pre-assigned stack id. When omitted, the stack generates a UUID.
    */
   stackId?: string;
@@ -124,6 +133,14 @@ export type UseModalBaseOptions = {
 };
 
 /**
+ * Position of a panel with no panel above or below it.
+ */
+const BOTTOM_PANEL_POSITION: LayerPanelPosition = {
+  depth: 0,
+  coversEffect: false,
+};
+
+/**
  * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
  * transitions, layer stack, scroll lock, focus trap and close requests.
  */
@@ -134,6 +151,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     stackId,
     autoFocus,
     persistent,
+    stackEffect,
     beforeClose,
     keepMounted,
     partDataKey,
@@ -155,6 +173,10 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   const [transitionState, setTransitionState] = useState<"open" | "closed">(
     "closed",
+  );
+
+  const [panelPosition, setPanelPosition] = useState<LayerPanelPosition>(
+    BOTTOM_PANEL_POSITION,
   );
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -245,6 +267,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function startLeave() {
     cancelEnterPaint();
+    stackHandleRef.current?.setClosing(true);
     stackHandleRef.current?.releaseScrollLock();
     pendingLeaveRef.current = true;
 
@@ -275,6 +298,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function scheduleOpen() {
     // Reopened while leaving: the leave released the scroll lock.
+    stackHandleRef.current?.setClosing(false);
     stackHandleRef.current?.restoreScrollLock();
     pendingLeaveRef.current = false;
     clearLeaveFallback();
@@ -436,7 +460,9 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
 
     const handle = pushLayerStack({
+      stackEffect,
       id: stackId,
+      kind: "panel",
       trapsFocus: true,
       order: stackOrderRef.current,
       container: rootRef.current ?? undefined,
@@ -462,6 +488,10 @@ export function useModalBase(options: UseModalBaseOptions) {
   useLayoutEffect(() => {
     stackHandleRef.current?.setLockScroll(disableScrollLock !== true);
   }, [disableScrollLock]);
+
+  useLayoutEffect(() => {
+    stackHandleRef.current?.setStackEffect(stackEffect);
+  }, [stackEffect]);
 
   useLayoutEffect(() => {
     if (!active || transitionState !== "open" || !panelRef.current) {
@@ -502,24 +532,32 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   useEffect(() => {
     if (!active) {
+      setPanelPosition(BOTTOM_PANEL_POSITION);
+
       return;
     }
 
-    function syncZIndex() {
+    function syncStackState() {
       const snapshot = getLayerStackEntry(layerStackIdRef.current);
 
       if (!snapshot) {
         return;
       }
 
+      const position = getLayerPanelPosition(snapshot.id);
+
       setStackZIndex((previous) => {
         return previous === snapshot.zIndex ? previous : snapshot.zIndex;
       });
+
+      setPanelPosition((previous) => {
+        return isEqual(previous, position) ? previous : position;
+      });
     }
 
-    syncZIndex();
+    syncStackState();
 
-    return subscribeLayerStack(syncZIndex);
+    return subscribeLayerStack(syncStackState);
   }, [active]);
 
   return {
@@ -528,6 +566,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     panelRef,
     stackZIndex,
     closeContext,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,

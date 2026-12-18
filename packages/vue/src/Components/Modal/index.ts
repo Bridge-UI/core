@@ -12,6 +12,7 @@ export type {
   ModalProps,
   ModalSizeOverrides,
   ModalSlots,
+  ModalStackEffectOverrides,
 } from "@/Components/Modal/modal.types";
 export { default as Modal } from "@/Components/Modal/Modal.vue";
 export type { ModalCloseApi } from "@/Components/Modal/modalCloseInjectionKey";

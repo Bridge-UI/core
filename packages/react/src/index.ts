@@ -512,6 +512,7 @@ export type {
   ModalOwnProps,
   ModalProps,
   ModalSizeOverrides,
+  ModalStackEffectOverrides,
 } from "@/Components/Modal";
 export { NumberField, useNumberField } from "@/Components/NumberField";
 export type {

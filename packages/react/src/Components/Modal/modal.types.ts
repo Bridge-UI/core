@@ -8,6 +8,7 @@ import type {
   ModalBlur,
   ModalScroll,
   ModalSize,
+  ModalStackEffect,
   ModalTransition,
 } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
@@ -17,6 +18,7 @@ export interface ModalSizeOverrides {}
 export interface ModalAlignOverrides {}
 export interface ModalScrollOverrides {}
 export interface ModalTransitionOverrides {}
+export interface ModalStackEffectOverrides {}
 
 export interface ModalClasses {
   /**
@@ -233,6 +235,17 @@ export interface ModalOwnProps {
    * @default "md"
    */
   size?: MergeProps<ModalSize, ModalSizeOverrides>;
+
+  /**
+   * What the modal does while another `Modal` or `Drawer` is open above it:
+   * `"dim"` keeps it in place under the new backdrop, `"cascade"` shrinks
+   * and moves it so its edge shows, `"hide"` fades it out and `"blur"`
+   * blurs it. Above one with an effect, only the first layer darkens the
+   * page.
+   *
+   * @default "dim"
+   */
+  stackEffect?: MergeProps<ModalStackEffect, ModalStackEffectOverrides>;
 
   /**
    * Stack id assigned when the modal opens. Set by BridgeModalHost; do not set in app code.

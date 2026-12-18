@@ -535,3 +535,38 @@ test("it should run beforeClose for a close requested from the content", async (
   expect(wrapper.emitted("close")).toBeUndefined();
   expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
 });
+
+test("it should cascade a drawer away from its side", async () => {
+  const Stacked = defineComponent({
+    setup() {
+      return () => [
+        h(
+          Drawer,
+          {
+            modelValue: true,
+            placement: "right",
+            transition: "none",
+            stackEffect: "cascade",
+          },
+          () => "Below",
+        ),
+        h(Drawer, { modelValue: true, transition: "none" }, () => "Above"),
+      ];
+    },
+  });
+
+  const wrapper = mount(Stacked, { attachTo: document.body });
+
+  await flushPromises();
+
+  const panel = Array.from(
+    document.body.querySelectorAll<HTMLElement>('[role="dialog"]'),
+  ).find((element) => element.textContent?.trim() === "Below")!;
+
+  const element = panel.parentElement!;
+
+  expect(element.style.getPropertyValue("--bridge-stack-x")).toBe("-16px");
+  expect(element.style.getPropertyValue("--bridge-stack-scale-x")).toBe("1");
+
+  wrapper.unmount();
+});
