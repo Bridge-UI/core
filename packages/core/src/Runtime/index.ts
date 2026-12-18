@@ -51,3 +51,12 @@ export {
   isScrollableOnAxis,
   type ScrollAxis,
 } from "@/Runtime/scroll";
+export {
+  SWIPE_FLICK_MIN_DISTANCE,
+  SWIPE_FLICK_SPEED,
+  createSwipeGesture,
+  type SwipeAxis,
+  type SwipeDirection,
+  type SwipeGesture,
+  type SwipeGestureOptions,
+} from "@/Runtime/swipe";

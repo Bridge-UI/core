@@ -693,6 +693,8 @@ export type {
 } from "@/Layer";
 export {
   DEFAULT_BREAKPOINTS,
+  SWIPE_FLICK_MIN_DISTANCE,
+  SWIPE_FLICK_SPEED,
   activateControlCard,
   breakpointObserverOptionsKey,
   buildBreakpointSnapshot,
@@ -700,6 +702,7 @@ export {
   createFocusTrap,
   createFocusable,
   createPositionable,
+  createSwipeGesture,
   cssLengthToPx,
   discoverBreakpointKeys,
   getFocusableElements,
@@ -734,6 +737,10 @@ export type {
   PositionPlacement,
   PositionStrategy,
   ScrollAxis,
+  SwipeAxis,
+  SwipeDirection,
+  SwipeGesture,
+  SwipeGestureOptions,
 } from "@/Runtime";
 export {
   colorProps as accordionColorProps,
