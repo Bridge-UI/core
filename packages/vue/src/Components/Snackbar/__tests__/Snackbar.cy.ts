@@ -1,5 +1,5 @@
 // ** External Imports
-import { h } from "vue";
+import { defineComponent, h, ref } from "vue";
 
 // ** Local Imports
 import { BridgeSnackbarHost, useSnackbarAction } from "@/Actions/Snackbar";
@@ -192,5 +192,69 @@ test("it should spread out downward at the top after a focus", () => {
     itemRect(1).then((behind) => {
       expect(behind.top).to.be.closeTo(front.bottom + 8, 1);
     });
+  });
+});
+
+/**
+ * Drags the element sideways or down with a finger, from its middle, by
+ * `distance` px in two moves.
+ */
+function swipe(selector: string, axis: "x" | "y", distance: number) {
+  cy.get(selector).then(($element) => {
+    const rect = $element[0].getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + Math.min(rect.height / 2, 40);
+    const at = (step: number) => {
+      return {
+        touches: [
+          {
+            clientX: axis === "x" ? x + step : x,
+            clientY: axis === "y" ? y + step : y,
+          },
+        ],
+      };
+    };
+
+    cy.wrap($element)
+      .trigger("touchstart", at(0))
+      .trigger("touchmove", at(distance / 2))
+      .trigger("touchmove", at(distance))
+      .trigger("touchend", { touches: [] });
+  });
+}
+
+const PANEL = '[data-snackbar-part="panel"]';
+
+const SwipeSnackbar = defineComponent(() => {
+  const show = ref(true);
+
+  return () => {
+    return h(Snackbar, {
+      title: "Saved",
+      duration: false,
+      modelValue: show.value,
+      "onUpdate:modelValue": (value: boolean) => {
+        show.value = value;
+      },
+    });
+  };
+});
+
+test("it should close a snackbar swiped past the threshold", () => {
+  cy.mount(SwipeSnackbar);
+
+  swipe(PANEL, "x", 200);
+
+  cy.get(PANEL).should("not.exist");
+});
+
+test("it should bring a snackbar back when released before the threshold", () => {
+  cy.mount(SwipeSnackbar);
+
+  swipe(PANEL, "x", 20);
+
+  cy.get(PANEL).should("have.attr", "data-state", "open");
+  cy.get(PANEL).should(($panel) => {
+    expect($panel[0].style.transform).to.equal("");
   });
 });

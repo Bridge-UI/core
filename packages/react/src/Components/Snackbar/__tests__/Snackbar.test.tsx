@@ -657,3 +657,56 @@ test("it should resume when an update removes the focused button", () => {
 
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  fireEvent.touchStart(panel, { touches: [{ clientX: 0, clientY: 0 }] });
+
+  points.forEach((point) => {
+    fireEvent.touchMove(panel, {
+      touches: [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }],
+    });
+  });
+
+  fireEvent.touchEnd(panel, { touches: [] });
+}
+
+test("it should close when swiped sideways", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Saved"
+      duration={false}
+      onShowChange={onShowChange}
+    />,
+  );
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: -40 }, { x: -120 }]);
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(panel.className).toContain("touch-pan-y");
+});
+
+test("it should not close on a swipe when swipeToClose is false", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Saved"
+      duration={false}
+      swipeToClose={false}
+      onShowChange={onShowChange}
+    />,
+  );
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: 40 }, { x: 120 }]);
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(panel.className).not.toContain("touch-pan-y");
+});
