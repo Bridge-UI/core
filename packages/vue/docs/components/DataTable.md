@@ -402,7 +402,7 @@ const columns = [
 
 ### Column visibility
 
-The toolbar **Columns** icon is hidden by default. Pass `show-column-visibility` to show it with internal state, or bind `hiddenColumns` when the app needs the ids. `hideable: false` keeps a column out of the toggle (or disabled). At least one column stays visible.
+The toolbar **Columns** button is hidden by default. Pass `show-column-visibility` to show it with internal state, or bind `hiddenColumns` when the app needs the ids. The panel lists the columns under **Toggle columns**, with a check on each visible one. `hideable: false` keeps a column visible: its check is dimmed and it cannot be toggled. At least one column stays visible.
 
 The panel opens in a `FieldOverlay`. Default `columns-overlay` is `auto` (`menu` on desktop, `drawer` on mobile). Pass `menu`, `modal`, or `drawer` to pin a shell.
 
@@ -439,7 +439,7 @@ Bind the query when the app needs it:
 
 ### Toolbar
 
-`#toolbar` is the leading region (left). `#toolbar-actions` sits in the end cluster beside Actions, Columns and Search. The toolbar shows when either slot is set, or when Actions, Columns or Search are enabled.
+The toolbar starts with `#toolbar`, then the search field, which grows up to a maximum width. The end cluster holds `#toolbar-actions`, then **Columns** and **Actions**. Both are outlined buttons with an icon and a label; when the table is narrow they show only the icon, with the label in a tooltip. The toolbar shows when either slot is set, or when Search, Columns or Actions are enabled.
 
 ```vue
 <DataTable :rows="users" :columns="columns" v-model:search="search">
