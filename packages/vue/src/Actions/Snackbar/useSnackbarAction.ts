@@ -33,10 +33,15 @@ export function useSnackbarAction(): BridgeSnackbarApi {
   });
 
   return {
+    info: api.info,
     open: api.open,
+    error: api.error,
     close: api.close,
     isOpen: api.isOpen,
     update: api.update,
+    promise: api.promise,
+    success: api.success,
+    warning: api.warning,
     closeTop: api.closeTop,
     closeAll: api.closeAll,
     get stackSize() {

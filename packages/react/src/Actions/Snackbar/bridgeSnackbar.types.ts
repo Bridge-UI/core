@@ -2,7 +2,11 @@
 import type { ReactNode } from "react";
 
 // ** Core Imports
-import type { LayerId, SnackbarStackState } from "@bridge-ui/core/Layer";
+import type {
+  LayerId,
+  SnackbarPromiseStates,
+  SnackbarStackState,
+} from "@bridge-ui/core/Layer";
 import {
   snackbarPositionProps,
   type SnackbarColor,
@@ -61,7 +65,10 @@ export interface SnackbarActions {
 }
 
 export type BridgeSnackbarShellProps = Partial<
-  Omit<SnackbarOwnProps, "show" | "slots" | "stackId" | "stackState">
+  Omit<
+    SnackbarOwnProps,
+    "show" | "slots" | "stackId" | "timerKey" | "stackState"
+  >
 >;
 
 export type SnackbarActionsPlacement = "right" | "bottom" | "trailing";
@@ -174,13 +181,48 @@ export type BridgeSnackbarEntry = {
   onClose?: () => void;
   onClosed?: () => void;
   props: BridgeSnackbarContentProps;
+
+  /**
+   * Bumped when `open({ id })` reuses the entry, so its timer restarts.
+   */
+  revision?: number;
   show: boolean;
 };
 
 export type BridgeSnackbarOpenOptions = BridgeSnackbarContentProps & {
+  /**
+   * Stable id. Opening an id that is still open replaces its content and
+   * restarts its timer instead of adding another snackbar, and one that is
+   * leaving opens again.
+   */
+  id?: LayerId;
   onClose?: () => void;
   onClosed?: () => void;
 };
+
+/**
+ * Options of the color shortcuts (`success()`, `error()`, …), which set the
+ * title and the color themselves.
+ */
+export type BridgeSnackbarShortcutOptions = Omit<
+  BridgeSnackbarOpenOptions,
+  "color" | "title"
+>;
+
+/**
+ * Options of one `promise()` state. The id is the one of the promise snackbar.
+ */
+export type BridgeSnackbarStateOptions = Omit<BridgeSnackbarOpenOptions, "id">;
+
+/**
+ * States of `promise()`. Each takes a title, options, or a function that
+ * returns one of them. Without `success` or `error`, the snackbar closes when
+ * the promise settles that way.
+ */
+export type BridgeSnackbarPromiseStates<T> = SnackbarPromiseStates<
+  T,
+  BridgeSnackbarStateOptions
+>;
 
 export type BridgeSnackbarUpdateOptions = {
   props?: Partial<BridgeSnackbarContentProps>;
@@ -191,11 +233,19 @@ export type BridgeSnackbarController = {
   closeAll: () => void;
   closeTop: () => void;
   entries: BridgeSnackbarEntry[];
+  error: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
+  info: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
   isOpen: (id: LayerId) => boolean;
   open: (options: BridgeSnackbarOpenOptions) => LayerId;
+  promise: <T>(
+    promise: Promise<T>,
+    states: BridgeSnackbarPromiseStates<T>,
+  ) => Promise<T>;
   removeEntry: (id: LayerId) => void;
+  success: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
   syncShow: (id: LayerId, show: boolean) => void;
   update: (id: LayerId, options: BridgeSnackbarUpdateOptions) => void;
+  warning: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
 };
 
 export type BridgeSnackbarApi = Omit<

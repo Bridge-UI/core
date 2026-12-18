@@ -921,3 +921,145 @@ test("it should open another snackbar for an equal one", async () => {
   expect(ids[1]).not.toBe(ids[0]);
   expect(getItems()).toHaveLength(2);
 });
+
+test("it should open a snackbar in the color of each shortcut", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+
+    snackbar.error("Failed", { duration: false, transition: "none" });
+    snackbar.success("Saved", { duration: false, transition: "none" });
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  expect(getItems()).toHaveLength(2);
+  expect(document.body.querySelector('[role="alert"]')?.textContent).toContain(
+    "Failed",
+  );
+  expect(document.body.querySelector('[role="status"]')?.textContent).toContain(
+    "Saved",
+  );
+});
+
+test("it should follow a promise in one snackbar", async () => {
+  vi.useFakeTimers();
+
+  let resolve!: (value: number) => void;
+  let result: undefined | Promise<number>;
+
+  const task = new Promise<number>((done) => {
+    resolve = done;
+  });
+
+  const Consumer = defineHeadlessComponent(() => {
+    result = useSnackbarAction().promise(task, {
+      loading: { title: "Saving", transition: "none" },
+      success: (value) => ({
+        transition: "none",
+        title: `Order ${value} saved`,
+      }),
+    });
+  });
+
+  mount(BridgeSnackbarHost, {
+    attachTo: document.body,
+    props: { timeout: 1000 },
+    slots: { default: () => h(Consumer) },
+  });
+  await vi.advanceTimersByTimeAsync(5000);
+
+  const status = () => document.body.querySelector('[role="status"]');
+
+  expect(result).toBe(task);
+  expect(status()?.textContent).toContain("Saving");
+  expect(status()?.getAttribute("aria-busy")).toBe("true");
+
+  resolve(7);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(getItems()).toHaveLength(1);
+  expect(status()?.getAttribute("aria-busy")).toBeNull();
+  expect(status()?.textContent).toContain("Order 7 saved");
+
+  await vi.advanceTimersByTimeAsync(1100);
+
+  expect(document.body.textContent).not.toContain("Order 7 saved");
+});
+
+test("it should open the result of a promise closed while loading", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let reject!: (reason: Error) => void;
+
+  const task = new Promise<number>((_done, fail) => {
+    reject = fail;
+  });
+
+  const Consumer = defineHeadlessComponent(() => {
+    api = useSnackbarAction();
+    api
+      .promise(task, {
+        loading: { title: "Saving", transition: "none" },
+        error: (reason) => ({
+          transition: "none",
+          title: (reason as Error).message,
+        }),
+      })
+      .catch(() => {});
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  api.closeAll();
+  await flushPromises();
+
+  expect(getItems()).toHaveLength(0);
+
+  reject(new Error("Offline"));
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="alert"]')?.textContent).toContain(
+    "Offline",
+  );
+});
+
+test("it should reuse the snackbar of a stable id and restart its timer", async () => {
+  vi.useFakeTimers();
+
+  let api!: ReturnType<typeof useSnackbarAction>;
+  const ids: string[] = [];
+
+  const Consumer = defineHeadlessComponent(() => {
+    api = useSnackbarAction();
+    ids.push(
+      api.open({
+        id: "offline",
+        duration: 1000,
+        transition: "none",
+        title: "You are offline",
+      }),
+    );
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await vi.advanceTimersByTimeAsync(800);
+
+  ids.push(
+    api.open({
+      id: "offline",
+      duration: 1000,
+      transition: "none",
+      title: "Still offline",
+    }),
+  );
+  await vi.advanceTimersByTimeAsync(800);
+
+  expect(getItems()).toHaveLength(1);
+  expect(ids).toEqual(["offline", "offline"]);
+  expect(document.body.textContent).toContain("Still offline");
+
+  await vi.advanceTimersByTimeAsync(300);
+
+  expect(document.body.textContent).not.toContain("Still offline");
+});

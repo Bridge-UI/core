@@ -63,11 +63,13 @@ const snackbarBridgeKeys = [
   "slots",
   "title",
   "classes",
+  "loading",
   "padding",
   "rounded",
   "stackId",
   "duration",
   "position",
+  "timerKey",
   "stackState",
   "teleportTo",
   "transition",
@@ -569,7 +571,7 @@ export function useSnackbar(
     startDismissTimer(durationMs);
 
     return clearDismissTimer;
-  }, [show, rendered, durationMs]);
+  }, [show, rendered, durationMs, merged.timerKey]);
 
   // The scale follows the timer, so a bar shown while paused keeps what is left.
   useEffect(() => {
@@ -582,7 +584,17 @@ export function useSnackbar(
     return requestAfterNextPaint(() => {
       setProgressActive(true);
     });
-  }, [durationMs, showProgress]);
+  }, [durationMs, showProgress, merged.timerKey]);
+
+  // A button removed by an update takes the focus with it without a blur event.
+  useEffect(() => {
+    if (
+      pauseReasonsRef.current.has("focus") &&
+      !panelRef.current?.contains(document.activeElement)
+    ) {
+      resumeDismissTimer("focus");
+    }
+  });
 
   useLayoutEffect(() => {
     if (!isPortaled || !rendered) {
@@ -664,6 +676,7 @@ export function useSnackbar(
         "data-state": transitionState,
         onTransitionEnd: handlePanelTransitionEnd,
         onMouseEnter: () => pauseDismissTimer("hover"),
+        "aria-busy": merged.loading ? true : undefined,
         onMouseLeave: () => resumeDismissTimer("hover"),
         role: rootInheritedAttrs.role ?? liveRegion.role,
         "aria-live": rootInheritedAttrs["aria-live"] ?? liveRegion["aria-live"],

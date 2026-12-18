@@ -6,11 +6,14 @@ import { useCallback, useMemo } from "react";
 import {
   createLayerId,
   createOpenLayerEntry,
+  createSnackbarShortcuts,
   dismissLayers,
+  findLayerEntry,
   getLayerIdsOverMax,
   getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
+  reopenSnackbar,
   syncLayerShow,
   updateLayerMerged,
   type LayerId,
@@ -29,7 +32,7 @@ function toEntry(
   id: LayerId,
   options: BridgeSnackbarOpenOptions,
 ): BridgeSnackbarEntry {
-  const { onClose, onClosed, ...props } = options;
+  const { id: _id, onClose, onClosed, ...props } = options;
 
   return createOpenLayerEntry<BridgeSnackbarEntry>(id, {
     props,
@@ -77,14 +80,17 @@ export function useBridgeSnackbarController(
 
   const open = useCallback(
     (openOptions: BridgeSnackbarOpenOptions): LayerId => {
-      const id = createLayerId();
+      const id = openOptions.id ?? createLayerId();
+      const entry = toEntry(id, resolveOpenOptions(openOptions, timeout));
+
+      if (findLayerEntry(store.get(), id)) {
+        store.set(reopenSnackbar(store.get(), entry));
+
+        return id;
+      }
 
       dismissLayers(store, getLayerIdsOverMax(store.get(), max));
-
-      store.set([
-        ...store.get(),
-        toEntry(id, resolveOpenOptions(openOptions, timeout)),
-      ]);
+      store.set([...store.get(), entry]);
 
       return id;
     },
@@ -134,8 +140,13 @@ export function useBridgeSnackbarController(
     [store],
   );
 
+  const shortcuts = useMemo(() => {
+    return createSnackbarShortcuts(open, close);
+  }, [open, close]);
+
   return useMemo(() => {
     return {
+      ...shortcuts,
       open,
       close,
       isOpen,

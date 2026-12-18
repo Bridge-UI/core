@@ -6,11 +6,14 @@ import { shallowRef } from "vue";
 import {
   createLayerId,
   createOpenLayerEntry,
+  createSnackbarShortcuts,
   dismissLayers,
+  findLayerEntry,
   getLayerIdsOverMax,
   getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
+  reopenSnackbar,
   syncLayerShow,
   updateLayerMerged,
   type LayerEntriesStore,
@@ -29,7 +32,7 @@ function toEntry(
   id: LayerId,
   options: BridgeSnackbarOpenOptions,
 ): BridgeSnackbarEntry {
-  const { onClose, onClosed, ...props } = options;
+  const { id: _id, onClose, onClosed, ...props } = options;
 
   return createOpenLayerEntry<BridgeSnackbarEntry>(id, {
     props,
@@ -82,14 +85,17 @@ export function createBridgeSnackbarApi(
   };
 
   function open(openOptions: BridgeSnackbarOpenOptions): LayerId {
-    const id = createLayerId();
+    const id = openOptions.id ?? createLayerId();
+    const entry = toEntry(id, resolveOpenOptions(openOptions, timeout));
+
+    if (findLayerEntry(entries.value, id)) {
+      entries.value = reopenSnackbar(entries.value, entry);
+
+      return id;
+    }
 
     dismissLayers(store, getLayerIdsOverMax(entries.value, max));
-
-    entries.value = [
-      ...entries.value,
-      toEntry(id, resolveOpenOptions(openOptions, timeout)),
-    ];
+    entries.value = [...entries.value, entry];
 
     return id;
   }
@@ -123,6 +129,7 @@ export function createBridgeSnackbarApi(
   }
 
   return {
+    ...createSnackbarShortcuts(open, close),
     open,
     close,
     isOpen,
