@@ -1,18 +1,20 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { isNil, takeRight } from "es-toolkit/compat";
+import { useCallback, useMemo } from "react";
 
 // ** Core Imports
 import {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  createSnackbarShortcuts,
+  dismissLayers,
+  findLayerEntry,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
+  reopenSnackbar,
   syncLayerShow,
-  trimLayersToMax,
   updateLayerMerged,
   type LayerId,
 } from "@bridge-ui/core/Layer";
@@ -24,12 +26,13 @@ import type {
   BridgeSnackbarOpenOptions,
   BridgeSnackbarUpdateOptions,
 } from "@/Actions/Snackbar/bridgeSnackbar.types";
+import { useLayerEntries } from "@/Actions/useLayerEntries";
 
 function toEntry(
   id: LayerId,
   options: BridgeSnackbarOpenOptions,
 ): BridgeSnackbarEntry {
-  const { onClose, onClosed, ...props } = options;
+  const { id: _id, onClose, onClosed, ...props } = options;
 
   return createOpenLayerEntry<BridgeSnackbarEntry>(id, {
     props,
@@ -72,66 +75,78 @@ export function useBridgeSnackbarController(
   options: BridgeSnackbarControllerOptions = {},
 ): BridgeSnackbarController {
   const { max, timeout = 5000 } = options;
-  const [entries, setEntries] = useState<BridgeSnackbarEntry[]>([]);
 
-  const entriesRef = useRef(entries);
-
-  entriesRef.current = entries;
+  const { store, entries } = useLayerEntries<BridgeSnackbarEntry>();
 
   const open = useCallback(
     (openOptions: BridgeSnackbarOpenOptions): LayerId => {
-      const id = createLayerId();
+      const id = openOptions.id ?? createLayerId();
+      const entry = toEntry(id, resolveOpenOptions(openOptions, timeout));
 
-      setEntries((current) => {
-        let next = current;
+      if (findLayerEntry(store.get(), id)) {
+        store.set(reopenSnackbar(store.get(), entry));
 
-        if (max != null && max > 0) {
-          next = trimLayersToMax(next, max);
-        }
+        return id;
+      }
 
-        return [...next, toEntry(id, resolveOpenOptions(openOptions, timeout))];
-      });
+      dismissLayers(store, getLayerIdsOverMax(store.get(), max));
+      store.set([...store.get(), entry]);
 
       return id;
     },
-    [max, timeout],
+    [max, store, timeout],
   );
 
-  const close = useCallback((id: LayerId) => {
-    setEntries((current) => closeLayer(current, id));
-  }, []);
+  const close = useCallback(
+    (id: LayerId) => {
+      dismissLayers(store, [id]);
+    },
+    [store],
+  );
 
   const closeTop = useCallback(() => {
-    setEntries((current) => closeTopLayer(current));
-  }, []);
+    dismissLayers(store, takeRight(getVisibleLayerIds(store.get())));
+  }, [store]);
 
   const closeAll = useCallback(() => {
-    setEntries((current) => closeAllLayers(current));
-  }, []);
+    dismissLayers(store, getVisibleLayerIds(store.get()));
+  }, [store]);
 
-  const isOpen = useCallback((id: LayerId) => {
-    return isLayerMounted(entriesRef.current, id);
-  }, []);
+  const isOpen = useCallback(
+    (id: LayerId) => {
+      return isLayerMounted(store.get(), id);
+    },
+    [store],
+  );
 
-  const removeEntry = useCallback((id: LayerId) => {
-    setEntries((current) => removeLayer(current, id));
-  }, []);
+  const removeEntry = useCallback(
+    (id: LayerId) => {
+      store.set(removeLayer(store.get(), id));
+    },
+    [store],
+  );
 
   const update = useCallback(
     (id: LayerId, options: BridgeSnackbarUpdateOptions) => {
-      setEntries((current) =>
-        updateLayerMerged(current, id, options, ["props"]),
-      );
+      store.set(updateLayerMerged(store.get(), id, options, ["props"]));
     },
-    [],
+    [store],
   );
 
-  const syncShow = useCallback((id: LayerId, show: boolean) => {
-    setEntries((current) => syncLayerShow(current, id, show));
-  }, []);
+  const syncShow = useCallback(
+    (id: LayerId, show: boolean) => {
+      store.set(syncLayerShow(store.get(), id, show));
+    },
+    [store],
+  );
+
+  const shortcuts = useMemo(() => {
+    return createSnackbarShortcuts(open, close);
+  }, [open, close]);
 
   return useMemo(() => {
     return {
+      ...shortcuts,
       open,
       close,
       isOpen,

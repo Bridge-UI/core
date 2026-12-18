@@ -17,6 +17,8 @@ import { Modal } from "@/Components/Modal";
 import { Snackbar } from "@/Components/Snackbar";
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   resetLayerStackForTests();
   document.body.innerHTML = "";
   document.body.style.overflow = "";
@@ -343,4 +345,315 @@ test("it should size the title and description with the Text default size", () =
   expect(title?.classList.contains("text-sm")).toBe(true);
   expect(description?.classList.contains("text-xs")).toBe(true);
   expect(description?.classList.contains("text-sm")).toBe(false);
+});
+
+function setDocumentHidden(hidden: boolean) {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+test("it should announce errors as alerts unless the role is set", () => {
+  const { rerender } = render(
+    <Snackbar
+      show
+      color="error"
+      title="Failed"
+      duration={false}
+      transition="none"
+    />,
+  );
+
+  expect(screen.getByRole("alert").getAttribute("aria-live")).toBe("assertive");
+
+  rerender(
+    <Snackbar
+      show
+      role="status"
+      color="error"
+      title="Failed"
+      duration={false}
+      transition="none"
+      aria-live="polite"
+    />,
+  );
+
+  expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
+});
+
+test("it should not dismiss while the focus is inside", () => {
+  vi.useFakeTimers();
+
+  const onBlur = vi.fn();
+  const onFocus = vi.fn();
+  const onClose = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Focus"
+      onBlur={onBlur}
+      duration={1000}
+      onFocus={onFocus}
+      transition="none"
+      onClose={onClose}
+      slots={{ actions: <button type="button">Undo</button> }}
+    />,
+  );
+
+  advance(400);
+  act(() => screen.getByText("Undo").focus());
+  advance(5000);
+  act(() => screen.getByLabelText("Close").focus());
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  act(() => screen.getByLabelText("Close").blur());
+  advance(500);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  advance(100);
+
+  expect(onBlur).toHaveBeenCalled();
+  expect(onFocus).toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("it should wait for both the pointer and the focus to leave", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Both"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+    />,
+  );
+
+  const panel = screen.getByRole("status");
+
+  fireEvent.mouseEnter(panel);
+  act(() => screen.getByLabelText("Close").focus());
+  fireEvent.mouseLeave(panel);
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  act(() => screen.getByLabelText("Close").blur());
+  advance(1000);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("it should not dismiss while the browser tab is hidden", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      title="Hidden tab"
+    />,
+  );
+
+  advance(400);
+  setDocumentHidden(true);
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  setDocumentHidden(false);
+  advance(500);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  advance(100);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("it should start the timer when a tab opened in the background is shown", () => {
+  vi.useFakeTimers();
+  setDocumentHidden(true);
+
+  const onClose = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      title="Background"
+    />,
+  );
+
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  setDocumentHidden(false);
+  advance(1000);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("it should use a neutral title and the new panel look", () => {
+  render(<Snackbar show color="error" title="Failed" duration={false} />);
+
+  const panel = screen.getByRole("alert");
+
+  expect(panel.className).toContain("rounded-xl");
+  expect(panel.className).not.toContain("ring-1");
+  expect(panel.className).toContain("border-dark-200");
+  expect(screen.getByText("Failed").className).toContain("text-dark-900");
+});
+
+test("it should show the progress bar only when asked and not collapsed", () => {
+  const progress = () => document.body.querySelector(".h-0\\.5");
+
+  const { rerender } = render(
+    <Snackbar show title="Saved" duration={1000} transition="none" />,
+  );
+
+  expect(progress()).toBeNull();
+
+  rerender(
+    <Snackbar
+      show
+      progressbar
+      title="Saved"
+      duration={1000}
+      transition="none"
+    />,
+  );
+
+  expect(progress()).not.toBeNull();
+
+  rerender(
+    <Snackbar
+      show
+      progressbar
+      title="Saved"
+      duration={1000}
+      transition="none"
+      stackState="collapsed"
+    />,
+  );
+
+  expect(progress()).toBeNull();
+});
+
+test("it should not dismiss while its stack is expanded", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="collapsed"
+    />,
+  );
+
+  advance(400);
+  rerender(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="expanded"
+    />,
+  );
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  rerender(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="collapsed"
+    />,
+  );
+  advance(500);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  advance(100);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test("it should show a spinner in place of the icon while loading", () => {
+  render(<Snackbar show loading icon="info" title="Saving" duration={false} />);
+
+  const panel = screen.getByRole("status");
+
+  expect(panel.getAttribute("aria-busy")).toBe("true");
+  expect(panel.querySelector('[role="progressbar"]')).not.toBeNull();
+});
+
+test("it should resume when an update removes the focused button", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar
+      show
+      title="Focus"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      closeButton={false}
+      slots={{ actions: <button type="button">Undo</button> }}
+    />,
+  );
+
+  act(() => screen.getByText("Undo").focus());
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  rerender(
+    <Snackbar
+      show
+      title="Focus"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      closeButton={false}
+    />,
+  );
+  advance(1000);
+
+  expect(onClose).toHaveBeenCalledOnce();
 });

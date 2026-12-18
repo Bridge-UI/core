@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEvent,
   type TransitionEvent,
 } from "react";
 
@@ -13,6 +14,7 @@ import {
 import {
   acquireLayerStackOrder,
   getLayerStackEntry,
+  getSnackbarLiveRegion,
   getSnackbarTransitionClass,
   hasSnackbarTransition,
   LAYER_STACK_BASE_Z_INDEX,
@@ -21,6 +23,7 @@ import {
   SNACKBAR_LEAVE_FALLBACK_MS,
   subscribeLayerStack,
   type LayerStackHandle,
+  type SnackbarPauseReason,
 } from "@bridge-ui/core/Layer";
 import { requestAfterNextPaint } from "@bridge-ui/core/Runtime";
 import {
@@ -60,11 +63,14 @@ const snackbarBridgeKeys = [
   "slots",
   "title",
   "classes",
+  "loading",
   "padding",
   "rounded",
   "stackId",
   "duration",
   "position",
+  "timerKey",
+  "stackState",
   "teleportTo",
   "transition",
   "closeButton",
@@ -170,6 +176,11 @@ export function useSnackbar(
     "closed",
   );
 
+  /**
+   * What keeps the dismiss timer paused right now.
+   */
+  const pauseReasonsRef = useRef(new Set<SnackbarPauseReason>());
+
   const { componentProps, inheritedAttrs } = splitComponentProps<
     SnackbarProps,
     typeof snackbarBridgeKeys
@@ -261,6 +272,10 @@ export function useSnackbar(
     return themeIcon ?? get(snackbarDefaultIcons, merged.color);
   }, [colorClass, merged.icon, merged.color]);
 
+  const liveRegion = derived(() => {
+    return getSnackbarLiveRegion(merged.color);
+  });
+
   const durationMs = derived(() => {
     return merged.duration === false ? 0 : (merged.duration ?? 0);
   });
@@ -291,7 +306,13 @@ export function useSnackbar(
   }, [isPortaled, merged.position, bridgeSnackbar?.tokens?.position]);
 
   const showProgress = derived(() => {
-    return durationMs > 0 && merged.progressbar !== false && show && rendered;
+    return (
+      show &&
+      rendered &&
+      durationMs > 0 &&
+      merged.progressbar === true &&
+      merged.stackState !== "collapsed"
+    );
   });
 
   function clearDismissTimer() {
@@ -329,6 +350,7 @@ export function useSnackbar(
     pendingLeaveRef.current = false;
     setTransitionState("closed");
     clearDismissTimer();
+    pauseReasonsRef.current.clear();
     clearLeaveFallback();
 
     if (show) {
@@ -388,15 +410,26 @@ export function useSnackbar(
   function startDismissTimer(ms: number) {
     clearDismissTimer();
     remainingMsRef.current = ms;
-    timerStartedAtRef.current = Date.now();
     progressTransitionMsRef.current = ms;
+    setProgressScale(durationMs > 0 ? ms / durationMs : 1);
+
+    if (pauseReasonsRef.current.size > 0) {
+      setTimerPaused(true);
+
+      return;
+    }
+
+    setTimerPaused(false);
+    timerStartedAtRef.current = Date.now();
 
     timerRef.current = setTimeout(() => {
       requestClose();
     }, ms);
   }
 
-  function pauseDismissTimer() {
+  function pauseDismissTimer(reason: SnackbarPauseReason) {
+    pauseReasonsRef.current.add(reason);
+
     if (!timerRef.current || durationMs <= 0) {
       return;
     }
@@ -408,14 +441,22 @@ export function useSnackbar(
     setTimerPaused(true);
   }
 
-  function resumeDismissTimer() {
-    if (durationMs <= 0 || !timerPaused) {
+  function resumeDismissTimer(reason: SnackbarPauseReason) {
+    if (!pauseReasonsRef.current.delete(reason)) {
+      return;
+    }
+
+    if (
+      !show ||
+      durationMs <= 0 ||
+      timerRef.current ||
+      pauseReasonsRef.current.size > 0
+    ) {
       return;
     }
 
     const remaining = Math.max(remainingMsRef.current, 0);
 
-    setTimerPaused(false);
     setProgressActive(false);
 
     requestAnimationFrame(() => {
@@ -423,6 +464,19 @@ export function useSnackbar(
     });
 
     startDismissTimer(remaining);
+  }
+
+  function handlePanelFocus(event: FocusEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onFocus?.(event);
+    pauseDismissTimer("focus");
+  }
+
+  function handlePanelBlur(event: FocusEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onBlur?.(event);
+
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      resumeDismissTimer("focus");
+    }
   }
 
   function handlePanelTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
@@ -467,6 +521,46 @@ export function useSnackbar(
     };
   }, []);
 
+  // Before the timer effect, so a snackbar opened in a hidden tab starts paused.
+  useEffect(() => {
+    if (!show || !rendered || durationMs <= 0) {
+      return;
+    }
+
+    function syncVisibility() {
+      if (document.hidden) {
+        pauseDismissTimer("hidden");
+
+        return;
+      }
+
+      resumeDismissTimer("hidden");
+    }
+
+    if (document.hidden) {
+      pauseReasonsRef.current.add("hidden");
+    }
+
+    document.addEventListener("visibilitychange", syncVisibility);
+
+    return () => {
+      pauseReasonsRef.current.delete("hidden");
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, [show, rendered, durationMs]);
+
+  // Before the timer effect, so a snackbar opened in an expanded stack starts
+  // paused. It runs on reopen too, since a finished leave clears every reason.
+  useEffect(() => {
+    if (merged.stackState === "expanded") {
+      pauseDismissTimer("stack");
+
+      return;
+    }
+
+    resumeDismissTimer("stack");
+  }, [show, rendered, merged.stackState]);
+
   useEffect(() => {
     if (!show || !rendered || durationMs <= 0) {
       clearDismissTimer();
@@ -474,27 +568,33 @@ export function useSnackbar(
       return;
     }
 
-    setTimerPaused(false);
     startDismissTimer(durationMs);
 
     return clearDismissTimer;
-  }, [show, rendered, durationMs]);
+  }, [show, rendered, durationMs, merged.timerKey]);
 
+  // The scale follows the timer, so a bar shown while paused keeps what is left.
   useEffect(() => {
-    if (!showProgress) {
-      setProgressActive(false);
-      setProgressScale(1);
+    setProgressActive(false);
 
+    if (!showProgress) {
       return;
     }
-
-    setProgressActive(false);
-    setProgressScale(1);
 
     return requestAfterNextPaint(() => {
       setProgressActive(true);
     });
-  }, [durationMs, showProgress]);
+  }, [durationMs, showProgress, merged.timerKey]);
+
+  // A button removed by an update takes the focus with it without a blur event.
+  useEffect(() => {
+    if (
+      pauseReasonsRef.current.has("focus") &&
+      !panelRef.current?.contains(document.activeElement)
+    ) {
+      resumeDismissTimer("focus");
+    }
+  });
 
   useLayoutEffect(() => {
     if (!isPortaled || !rendered) {
@@ -570,18 +670,21 @@ export function useSnackbar(
       {
         ...rootInheritedAttrs,
         ref: panelRef,
+        onBlur: handlePanelBlur,
+        onFocus: handlePanelFocus,
         "data-snackbar-part": "panel",
         "data-state": transitionState,
-        onMouseEnter: pauseDismissTimer,
-        onMouseLeave: resumeDismissTimer,
-        role: rootInheritedAttrs.role ?? "status",
         onTransitionEnd: handlePanelTransitionEnd,
-        "aria-live": rootInheritedAttrs["aria-live"] ?? "polite",
+        onMouseEnter: () => pauseDismissTimer("hover"),
+        "aria-busy": merged.loading ? true : undefined,
+        onMouseLeave: () => resumeDismissTimer("hover"),
+        role: rootInheritedAttrs.role ?? liveRegion.role,
+        "aria-live": rootInheritedAttrs["aria-live"] ?? liveRegion["aria-live"],
       },
       cn({
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
-        "bg-white shadow-lg ring-1 ring-black/5": true,
-        "dark:bg-dark-800 dark:border dark:border-dark-700": true,
+        "bg-white border border-dark-200 shadow-lg shadow-black/5": true,
+        "dark:bg-dark-800 dark:border-dark-700": true,
         [get(roundedClass, "base") ?? ""]: true,
         [panelTransitionClass]: transitionEnabled,
         [get(mergedClasses, "root") ?? ""]: true,
@@ -618,7 +721,7 @@ export function useSnackbar(
       customProps?.description,
       {},
       cn({
-        "mt-1 font-normal text-dark-500 dark:text-dark-500": true,
+        "mt-1 font-normal text-dark-500 dark:text-dark-400": true,
         [get(mergedClasses, "description") ?? ""]: true,
       }),
     );

@@ -1,16 +1,18 @@
 // ** External Imports
+import { takeRight } from "es-toolkit/compat";
 import { shallowRef } from "vue";
 
 // ** Core Imports
 import {
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
   updateLayerMerged,
+  type LayerEntriesStore,
   type LayerId,
 } from "@bridge-ui/core/Layer";
 
@@ -39,6 +41,13 @@ function toEntry(
 export function createBridgeDialogApi(): BridgeDialogController {
   const entries = shallowRef<BridgeDialogEntry[]>([]);
 
+  const store: LayerEntriesStore<BridgeDialogEntry> = {
+    get: () => entries.value,
+    set: (next) => {
+      entries.value = next;
+    },
+  };
+
   function open(options: BridgeDialogOpenOptions): LayerId {
     const id = createLayerId();
 
@@ -48,11 +57,11 @@ export function createBridgeDialogApi(): BridgeDialogController {
   }
 
   function close(id: LayerId) {
-    entries.value = closeLayer(entries.value, id);
+    dismissLayers(store, [id]);
   }
 
   function closeTop() {
-    entries.value = closeTopLayer(entries.value);
+    dismissLayers(store, takeRight(getVisibleLayerIds(entries.value)));
   }
 
   function isOpen(id: LayerId) {

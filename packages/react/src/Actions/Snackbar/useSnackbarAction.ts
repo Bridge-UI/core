@@ -6,7 +6,10 @@ import { getLayerCount } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
 import { snackbarActionHosts } from "@/Actions/actionHostRegistry";
-import type { BridgeSnackbarApi } from "@/Actions/Snackbar/bridgeSnackbar.types";
+import type {
+  BridgeSnackbarApi,
+  BridgeSnackbarPromiseStates,
+} from "@/Actions/Snackbar/bridgeSnackbar.types";
 import { BridgeSnackbarContext } from "@/Actions/Snackbar/BridgeSnackbarContext";
 
 export class BridgeSnackbarHostMissingError extends Error {
@@ -35,12 +38,18 @@ export function useSnackbarAction(): BridgeSnackbarApi {
       close: (id) => apiRef.current!.close(id),
       closeTop: () => apiRef.current!.closeTop(),
       closeAll: () => apiRef.current!.closeAll(),
+      info: (...args) => apiRef.current!.info(...args),
       open: (...args) => apiRef.current!.open(...args),
+      error: (...args) => apiRef.current!.error(...args),
       isOpen: (id) => apiRef.current?.isOpen(id) ?? false,
+      success: (...args) => apiRef.current!.success(...args),
+      warning: (...args) => apiRef.current!.warning(...args),
       update: (id, options) => apiRef.current!.update(id, options),
       get stackSize() {
         return getLayerCount(apiRef.current?.entries ?? []);
       },
+      promise: <T>(task: Promise<T>, states: BridgeSnackbarPromiseStates<T>) =>
+        apiRef.current!.promise(task, states),
     };
   }, []);
 }

@@ -2,6 +2,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { SnackbarStackState } from "@bridge-ui/core/Layer";
 import type {
   SnackbarColor,
   SnackbarPadding,
@@ -163,6 +164,13 @@ export interface SnackbarOwnProps {
   img?: string;
 
   /**
+   * Whether to show a spinner in place of the icon, for work in progress.
+   *
+   * @default false
+   */
+  loading?: boolean;
+
+  /**
    * Padding for the content area.
    *
    * @default "medium"
@@ -177,16 +185,17 @@ export interface SnackbarOwnProps {
   position?: MergeProps<SnackbarPosition, SnackbarPositionOverrides>;
 
   /**
-   * Whether to show the countdown progress bar when `duration` is set.
+   * Whether to show the countdown progress bar when `duration` is set. In a
+   * host stack, it only shows while the stack is expanded.
    *
-   * @default true
+   * @default false
    */
   progressbar?: boolean;
 
   /**
    * The roundedness of the snackbar panel.
    *
-   * @default "lg"
+   * @default "xl"
    */
   rounded?: MergeProps<SnackbarRounded, SnackbarRoundedOverrides>;
 
@@ -201,11 +210,26 @@ export interface SnackbarOwnProps {
   stackId?: string;
 
   /**
+   * State of the host stack the snackbar is in. `expanded` pauses the timer,
+   * `collapsed` hides the progress bar.
+   *
+   * @internal Set by `BridgeSnackbarHost`.
+   */
+  stackState?: SnackbarStackState;
+
+  /**
    * Portal target. `false` renders inline without layer stack.
    *
    * @default "body"
    */
   teleportTo?: false | string;
+
+  /**
+   * The dismiss timer restarts when this changes.
+   *
+   * @internal Set by `BridgeSnackbarHost` when `open({ id })` reuses a snackbar.
+   */
+  timerKey?: number;
 
   /**
    * Headline text.

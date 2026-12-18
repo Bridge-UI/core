@@ -1,11 +1,17 @@
 // ** External Imports
-import type { LayerId } from "@bridge-ui/core/Layer";
+import type { Ref } from "vue";
+
+// ** Core Imports
+import type {
+  LayerId,
+  SnackbarPromiseStates,
+  SnackbarStackState,
+} from "@bridge-ui/core/Layer";
 import {
   snackbarPositionProps,
   type SnackbarColor,
   type SnackbarRounded,
 } from "@bridge-ui/core/Tokens";
-import type { Ref } from "vue";
 
 // ** Local Imports
 import type { ButtonOwnProps } from "@/Components/Button/button.types";
@@ -59,7 +65,7 @@ export interface SnackbarActions {
 }
 
 export type BridgeSnackbarShellProps = Partial<
-  Omit<SnackbarOwnProps, "stackId">
+  Omit<SnackbarOwnProps, "stackId" | "timerKey" | "stackState">
 >;
 
 export type SnackbarActionsPlacement = "right" | "bottom" | "trailing";
@@ -88,7 +94,8 @@ export type BridgeSnackbarHostProps = {
   max?: number;
 
   /**
-   * Notification stack position on the viewport.
+   * Default position of the snackbars on the viewport. Per-call
+   * `open({ position })` overrides it.
    *
    * @default "bottom-center"
    */
@@ -99,6 +106,15 @@ export type BridgeSnackbarHostProps = {
    * Per-call `open()` options override these.
    */
   snackbar?: BridgeSnackbarShellProps;
+
+  /**
+   * Whether the snackbars of each position stack behind the newest one, and
+   * spread out while the pointer or the focus is inside, or after a tap. `false`
+   * lists them one after another.
+   *
+   * @default true
+   */
+  stacked?: boolean;
 
   /**
    * Portal target for the notification stack. `false` renders inline.
@@ -118,6 +134,16 @@ export type BridgeSnackbarItemProps = {
   api: BridgeSnackbarController;
   entry: BridgeSnackbarEntry;
   hostSnackbar?: BridgeSnackbarShellProps;
+  panelHeight?: number;
+  stackState?: SnackbarStackState;
+};
+
+export type BridgeSnackbarStackProps = {
+  api: BridgeSnackbarController;
+  entries: BridgeSnackbarEntry[];
+  hostSnackbar?: BridgeSnackbarShellProps;
+  position: keyof typeof snackbarPositionProps;
+  stacked: boolean;
 };
 
 export type BridgeSnackbarContentProps = BridgeSnackbarShellProps & {
@@ -143,13 +169,48 @@ export type BridgeSnackbarEntry = {
   onClose?: () => void;
   onClosed?: () => void;
   props: BridgeSnackbarContentProps;
+
+  /**
+   * Bumped when `open({ id })` reuses the entry, so its timer restarts.
+   */
+  revision?: number;
   show: boolean;
 };
 
 export type BridgeSnackbarOpenOptions = BridgeSnackbarContentProps & {
+  /**
+   * Stable id. Opening an id that is still open replaces its content and
+   * restarts its timer instead of adding another snackbar, and one that is
+   * leaving opens again.
+   */
+  id?: LayerId;
   onClose?: () => void;
   onClosed?: () => void;
 };
+
+/**
+ * Options of the color shortcuts (`success()`, `error()`, …), which set the
+ * title and the color themselves.
+ */
+export type BridgeSnackbarShortcutOptions = Omit<
+  BridgeSnackbarOpenOptions,
+  "color" | "title"
+>;
+
+/**
+ * Options of one `promise()` state. The id is the one of the promise snackbar.
+ */
+export type BridgeSnackbarStateOptions = Omit<BridgeSnackbarOpenOptions, "id">;
+
+/**
+ * States of `promise()`. Each takes a title, options, or a function that
+ * returns one of them. Without `success` or `error`, the snackbar closes when
+ * the promise settles that way.
+ */
+export type BridgeSnackbarPromiseStates<T> = SnackbarPromiseStates<
+  T,
+  BridgeSnackbarStateOptions
+>;
 
 export type BridgeSnackbarUpdateOptions = {
   props?: Partial<BridgeSnackbarContentProps>;
@@ -160,11 +221,19 @@ export type BridgeSnackbarController = {
   closeAll: () => void;
   closeTop: () => void;
   entries: Ref<BridgeSnackbarEntry[]>;
+  error: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
+  info: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
   isOpen: (id: LayerId) => boolean;
   open: (options: BridgeSnackbarOpenOptions) => LayerId;
+  promise: <T>(
+    promise: Promise<T>,
+    states: BridgeSnackbarPromiseStates<T>,
+  ) => Promise<T>;
   removeEntry: (id: LayerId) => void;
+  success: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
   syncShow: (id: LayerId, show: boolean) => void;
   update: (id: LayerId, options: BridgeSnackbarUpdateOptions) => void;
+  warning: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
 };
 
 export type BridgeSnackbarApi = Omit<

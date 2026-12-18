@@ -1,6 +1,6 @@
 # Snackbar
 
-Toast notification portaled to the viewport. Sets `role="status"` and `aria-live="polite"` by default.
+Toast notification portaled to the viewport. Sets `role="status"` and `aria-live="polite"` by default, and `role="alert"` with `aria-live="assertive"` when `color` is `error`. Set `role` and `aria-live` to change them.
 
 ## Import
 
@@ -34,6 +34,20 @@ import { Snackbar } from "@bridge-ui/react/Components/Snackbar";
   onShowChange={setOpen}
 />
 ```
+
+The progress bar is off by default. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
+
+### Loading
+
+`loading` shows a spinner in place of the icon and marks the snackbar as busy.
+
+```tsx
+<Snackbar loading show={open} title="Saving..." onShowChange={setOpen} />
+```
+
+### Colors
+
+The title stays neutral and the icon carries the color.
 
 ### Slots
 
@@ -75,16 +89,17 @@ import { Snackbar } from "@bridge-ui/react/Components/Snackbar";
 | `children`    | `ReactNode`           | —               | The children to render below the title/description.                            |
 | `classes`     | `SnackbarClasses`     | —               | The classes to apply to the snackbar.                                          |
 | `closeButton` | `boolean`             | `true`          | Whether to show the close button.                                              |
-| `color`       | `SnackbarColor`       | "primary"       | Tint color for the default icon.                                               |
+| `color`       | `SnackbarColor`       | "primary"       | Color of the default icon.                                                     |
 | `customProps` | `SnackbarCustomProps` | —               | Extra props for internal parts (`icon`, `title`, `description`, etc.).         |
 | `description` | `string`              | —               | Body text below the title.                                                     |
 | `duration`    | `number \| false`     | 5000            | Auto-dismiss delay in ms. `false` disables the timer.                          |
 | `icon`        | `LucideIcon \| null`  | —               | The icon to display. Use `null` to hide the icon.                              |
 | `img`         | `string`              | —               | Avatar image URL (shown instead of icon when set).                             |
+| `loading`     | `boolean`             | `false`         | Whether to show a spinner in place of the icon, for work in progress.          |
 | `padding`     | `SnackbarPadding`     | "medium"        | Padding for the content area.                                                  |
 | `position`    | `SnackbarPosition`    | "bottom-center" | Viewport anchor when portaled (standalone). Ignored when `teleportTo={false}`. |
-| `progressbar` | `boolean`             | `true`          | Whether to show the countdown progress bar when `duration` is set.             |
-| `rounded`     | `SnackbarRounded`     | "lg"            | The roundedness of the snackbar panel.                                         |
+| `progressbar` | `boolean`             | `false`         | Whether to show the countdown progress bar when `duration` is set.             |
+| `rounded`     | `SnackbarRounded`     | "xl"            | The roundedness of the snackbar panel.                                         |
 | `slots`       | `SnackbarSlots`       | —               | The slots to apply to the snackbar.                                            |
 | `stackId`     | `string`              | —               | Pre-assigned stack id (BridgeSnackbarHost).                                    |
 | `teleportTo`  | `string \| false`     | "body"          | Portal target. `false` renders inline without layer stack.                     |

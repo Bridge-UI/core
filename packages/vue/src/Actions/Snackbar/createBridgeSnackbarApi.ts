@@ -1,19 +1,22 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isNil, takeRight } from "es-toolkit/compat";
 import { shallowRef } from "vue";
 
 // ** Core Imports
 import {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  createSnackbarShortcuts,
+  dismissLayers,
+  findLayerEntry,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
+  reopenSnackbar,
   syncLayerShow,
-  trimLayersToMax,
   updateLayerMerged,
+  type LayerEntriesStore,
   type LayerId,
 } from "@bridge-ui/core/Layer";
 
@@ -29,7 +32,7 @@ function toEntry(
   id: LayerId,
   options: BridgeSnackbarOpenOptions,
 ): BridgeSnackbarEntry {
-  const { onClose, onClosed, ...props } = options;
+  const { id: _id, onClose, onClosed, ...props } = options;
 
   return createOpenLayerEntry<BridgeSnackbarEntry>(id, {
     props,
@@ -74,33 +77,39 @@ export function createBridgeSnackbarApi(
 
   const entries = shallowRef<BridgeSnackbarEntry[]>([]);
 
+  const store: LayerEntriesStore<BridgeSnackbarEntry> = {
+    get: () => entries.value,
+    set: (next) => {
+      entries.value = next;
+    },
+  };
+
   function open(openOptions: BridgeSnackbarOpenOptions): LayerId {
-    const id = createLayerId();
+    const id = openOptions.id ?? createLayerId();
+    const entry = toEntry(id, resolveOpenOptions(openOptions, timeout));
 
-    let next = entries.value;
+    if (findLayerEntry(entries.value, id)) {
+      entries.value = reopenSnackbar(entries.value, entry);
 
-    if (max != null && max > 0) {
-      next = trimLayersToMax(next, max);
+      return id;
     }
 
-    entries.value = [
-      ...next,
-      toEntry(id, resolveOpenOptions(openOptions, timeout)),
-    ];
+    dismissLayers(store, getLayerIdsOverMax(entries.value, max));
+    entries.value = [...entries.value, entry];
 
     return id;
   }
 
   function close(id: LayerId) {
-    entries.value = closeLayer(entries.value, id);
+    dismissLayers(store, [id]);
   }
 
   function closeTop() {
-    entries.value = closeTopLayer(entries.value);
+    dismissLayers(store, takeRight(getVisibleLayerIds(entries.value)));
   }
 
   function closeAll() {
-    entries.value = closeAllLayers(entries.value);
+    dismissLayers(store, getVisibleLayerIds(entries.value));
   }
 
   function isOpen(id: LayerId) {
@@ -120,6 +129,7 @@ export function createBridgeSnackbarApi(
   }
 
   return {
+    ...createSnackbarShortcuts(open, close),
     open,
     close,
     isOpen,
