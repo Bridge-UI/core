@@ -1014,7 +1014,7 @@ export function useDataTable<T extends Record<string, unknown>>(
       {},
       {
         className: cn({
-          "flex items-center justify-between gap-3 pb-3": true,
+          "@container/toolbar flex items-center justify-between gap-3 pb-3": true,
           [get(mergedClasses, "toolbar") ?? ""]: true,
         }),
       },

@@ -1,3 +1,6 @@
+// ** External Imports
+import { h } from "vue";
+
 // ** Local Imports
 import { DataTable } from "@/Components/DataTable";
 import type { DataTableColumn } from "@/Components/DataTable/dataTable.types";
@@ -68,7 +71,7 @@ test("it should render the columns toolbar control", () => {
     },
   });
 
-  cy.get('button[aria-label="Columns"]').should("be.visible");
+  cy.contains("button", "Columns").should("be.visible");
 });
 
 test("it should show the toolbar search field", () => {
@@ -295,4 +298,50 @@ test("it should run the actions menu from the keyboard", () => {
   cy.focused().type("{esc}");
   cy.get('[role="menu"]').should("not.exist");
   cy.focused().should("contain.text", "Actions");
+});
+
+test("it should show toolbar labels when wide and only icons when narrow", () => {
+  cy.mount(() => {
+    return h("div", { style: "width: 360px", "data-testid": "frame" }, [
+      h(DataTable, {
+        columns,
+        showSearch: true,
+        showColumnVisibility: true,
+        rows: [{ id: "1", name: "Ada Lovelace" }],
+        actions: [{ items: [{ label: "Export" }] }],
+      }),
+    ]);
+  });
+
+  cy.contains("button", "Columns").find(".sr-only").should("exist");
+  cy.contains("button", "Columns").invoke("outerWidth").should("be.lt", 48);
+  cy.contains("button", "Columns").focus();
+  cy.get('[role="tooltip"]').should("contain.text", "Columns");
+
+  cy.get('[data-testid="frame"]').invoke("css", "width", "900px");
+
+  cy.contains("button", "Columns").invoke("outerWidth").should("be.gt", 64);
+  cy.contains("button", "Actions").should("be.visible");
+  cy.contains("span", "Columns").should("have.css", "position", "static");
+});
+
+test("it should toggle a column from the keyboard", () => {
+  cy.mount(DataTable, {
+    props: {
+      showColumnVisibility: true,
+      rows: [{ id: "1", role: "Engineer", name: "Ada Lovelace" }],
+      columns: [
+        { id: "name", header: "Name" },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  cy.contains("button", "Columns").click();
+  cy.contains("Toggle columns").should("be.visible");
+  cy.get('[role="menuitemcheckbox"]').first().focus();
+  cy.focused().type("{downArrow}");
+  cy.focused().should("contain.text", "Role").type(" ");
+
+  cy.get("thead").should("not.contain.text", "Role");
 });

@@ -405,10 +405,6 @@ function DataTable<T extends Record<string, unknown>>(
 
   const checkboxSize = controlSize;
 
-  const toolbarButtonSize = derived(() => {
-    return controlSize === "md" ? "sm" : "xs";
-  });
-
   const selectionSummary = resolveMessage(
     "{{selected}} of {{total}} row(s) selected.",
     selectedSlotProps.selectedCount,
@@ -453,31 +449,8 @@ function DataTable<T extends Record<string, unknown>>(
     <div {...rootBind}>
       {showToolbar ? (
         <div {...toolbarBind}>
-          <div className="min-w-0 flex-1">{slots?.toolbar}</div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {showActions ? (
-              <DataTableActionsMenu
-                groups={actionGroups}
-                selectedCount={selectedCount}
-                getContext={getActionContext}
-                buttonSize={toolbarButtonSize}
-              />
-            ) : null}
-
-            {visibilityEnabled ? (
-              <div className="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800">
-                <DataTableColumnsMenu
-                  items={visibilityItems}
-                  buttonSize={toolbarButtonSize}
-                  overlay={merged.columnsOverlay}
-                  onChange={onHiddenColumnsChange}
-                  showFooter={merged.columnsShowFooter}
-                />
-              </div>
-            ) : null}
-
-            {slots?.toolbarActions}
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {slots?.toolbar}
 
             {showSearch
               ? (slots?.search ?? (
@@ -489,6 +462,29 @@ function DataTable<T extends Record<string, unknown>>(
                   />
                 ))
               : null}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {slots?.toolbarActions}
+
+            {visibilityEnabled ? (
+              <DataTableColumnsMenu
+                items={visibilityItems}
+                buttonSize={controlSize}
+                overlay={merged.columnsOverlay}
+                onChange={onHiddenColumnsChange}
+                showFooter={merged.columnsShowFooter}
+              />
+            ) : null}
+
+            {showActions ? (
+              <DataTableActionsMenu
+                groups={actionGroups}
+                buttonSize={controlSize}
+                selectedCount={selectedCount}
+                getContext={getActionContext}
+              />
+            ) : null}
           </div>
         </div>
       ) : null}

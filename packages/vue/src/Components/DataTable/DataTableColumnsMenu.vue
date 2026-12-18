@@ -10,15 +10,15 @@ import { cn } from "@bridge-ui/core/Utils";
 import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
 import type { ButtonOwnProps } from "@/Components/Button/button.types";
-import { Checkbox } from "@/Components/Checkbox";
 import { useDataTableColumnsMenu } from "@/Components/DataTable/composables/useDataTableColumnsMenu";
 import DataTableToolbarButton from "@/Components/DataTable/DataTableToolbarButton.vue";
 import { FieldOverlay } from "@/Components/FieldOverlay";
-import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
+import { Icon } from "@/Components/Icon";
+import { List } from "@/Components/List";
+import { ListItem } from "@/Components/ListItem";
+import { ListSection } from "@/Components/ListSection";
 
 defineOptions({ inheritAttrs: false, name: "DataTableColumnsMenu" });
-
-resetControlGroups();
 
 const props = withDefaults(
   defineProps<{
@@ -43,10 +43,12 @@ const {
   onApply,
   onReset,
   isHidden,
+  itemRole,
   triggerRef,
   controlSize,
   onToggleItem,
   onToggleShow,
+  onItemKeyDown,
   overlayCustomProps,
   showFooter: showFooterResolved,
 } = useDataTableColumnsMenu(props, (hiddenIds) => {
@@ -87,24 +89,44 @@ const {
             })
           "
         >
-          <div
-            :key="item.id"
-            v-for="item in items"
-            role="menuitemcheckbox"
-            :aria-checked="!isHidden(item)"
-            v-on:click="onToggleItem(item)"
-            class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            <Checkbox
-              variant="default"
-              hide-error-message
-              :size="controlSize"
-              :end-label="item.label"
-              :disabled="!item.hideable"
-              :model-value="!isHidden(item)"
-              :classes="{ root: 'pointer-events-none' }"
+          <List dense role="none" :size="controlSize">
+            <ListSection
+              :title="resolveMessage('Toggle columns')"
+              :custom-props="{ root: { role: 'none' } }"
             />
-          </div>
+
+            <ListItem
+              interactive
+              :key="item.id"
+              :primary="item.label"
+              v-for="item in items"
+              :classes="{
+                start: cn({
+                  invisible: isHidden(item),
+                  'opacity-50': !item.hideable,
+                }),
+                interactive: cn({
+                  'cursor-default hover:bg-transparent dark:hover:bg-transparent':
+                    !item.hideable,
+                }),
+              }"
+              :custom-props="{
+                root: { role: 'none' },
+                interactive: {
+                  role: itemRole,
+                  'aria-checked': !isHidden(item),
+                  'aria-disabled': !item.hideable || undefined,
+                  onClick: () => onToggleItem(item),
+                  onKeydown: (event: KeyboardEvent) =>
+                    onItemKeyDown(event, item),
+                },
+              }"
+            >
+              <template #start>
+                <Icon size="sm" icon="check" />
+              </template>
+            </ListItem>
+          </List>
         </div>
 
         <div

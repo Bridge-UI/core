@@ -198,10 +198,6 @@ const controlSize = computed(() => {
 
 const checkboxSize = controlSize;
 
-const toolbarButtonSize = computed(() => {
-  return controlSize.value === "md" ? "sm" : "xs";
-});
-
 const selectionSummary = computed(() => {
   return resolveMessage(
     "{{selected}} of {{total}} row(s) selected.",
@@ -329,33 +325,8 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
 <template>
   <div v-bind="rootBind">
     <div v-if="showToolbar" v-bind="toolbarBind">
-      <div class="min-w-0 flex-1">
+      <div class="flex min-w-0 flex-1 items-center gap-2">
         <slot name="toolbar" />
-      </div>
-
-      <div class="flex shrink-0 items-center gap-2">
-        <DataTableActionsMenu
-          v-if="showActions"
-          :groups="actionGroups"
-          :selected-count="selectedCount"
-          :get-context="getActionContext"
-          :button-size="toolbarButtonSize"
-        />
-
-        <div
-          v-if="visibilityEnabled"
-          class="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800"
-        >
-          <DataTableColumnsMenu
-            :items="visibilityItems"
-            :button-size="toolbarButtonSize"
-            :overlay="merged.columnsOverlay"
-            v-on:change="onHiddenColumnsChange"
-            :show-footer="merged.columnsShowFooter"
-          />
-        </div>
-
-        <slot name="toolbarActions" />
 
         <slot name="search" v-if="showSearch">
           <DataTableSearch
@@ -365,6 +336,27 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
             :field-props="merged.customProps?.search"
           />
         </slot>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <slot name="toolbarActions" />
+
+        <DataTableColumnsMenu
+          v-if="visibilityEnabled"
+          :items="visibilityItems"
+          :button-size="controlSize"
+          :overlay="merged.columnsOverlay"
+          v-on:change="onHiddenColumnsChange"
+          :show-footer="merged.columnsShowFooter"
+        />
+
+        <DataTableActionsMenu
+          v-if="showActions"
+          :groups="actionGroups"
+          :button-size="controlSize"
+          :selected-count="selectedCount"
+          :get-context="getActionContext"
+        />
       </div>
     </div>
 

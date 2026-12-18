@@ -65,6 +65,24 @@ function findOverlayCheckbox(label: string) {
   }) as undefined | HTMLInputElement;
 }
 
+function findColumnItem(label: string) {
+  return Array.from(
+    document.body.querySelectorAll(
+      '[role="menuitemcheckbox"], [role="checkbox"]',
+    ),
+  ).find((item) => {
+    return item.textContent?.trim() === label;
+  }) as undefined | HTMLElement;
+}
+
+function findColumnsButton(wrapper: {
+  findAll: (selector: string) => DOMWrapper<Element>[];
+}) {
+  return wrapper.findAll("button").find((button) => {
+    return button.text().includes("Columns");
+  })!;
+}
+
 function clickOverlayButton(label: string) {
   const button = Array.from(document.body.querySelectorAll("button")).find(
     (item) => {
@@ -891,10 +909,10 @@ test("it should emit update:hiddenColumns from the columns menu", async () => {
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  const option = findOverlayCheckbox("Role");
+  const option = findColumnItem("Role");
 
   option?.click();
   await flushPromises();
@@ -918,10 +936,10 @@ test("it should commit column visibility from the columns menu footer", async ()
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(wrapper.emitted("update:hiddenColumns")).toBeUndefined();
@@ -943,7 +961,7 @@ test("it should reset hideable columns from the columns menu footer", async () =
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
   clickOverlayButton("Reset");
@@ -969,10 +987,10 @@ test("it should toggle columns live when columnsShowFooter is false", async () =
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(
@@ -994,11 +1012,12 @@ test("it should open column visibility in a modal when columnsOverlay is modal",
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
+  expect(findColumnItem("Role")?.getAttribute("role")).toBe("checkbox");
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
-  expect(document.body.querySelector('[role="dialog"] .w-5')).not.toBeNull();
+  expect(document.body.textContent).toContain("Toggle columns");
 });
 
 test("it should render toolbarActions beside search", () => {
@@ -1025,7 +1044,7 @@ test("it should show search and columns controls when show props are set", () =>
     },
   });
 
-  expect(wrapper.get('[aria-label="Columns"]').exists()).toBe(true);
+  expect(findColumnsButton(wrapper).exists()).toBe(true);
   expect(wrapper.get('input[aria-label="Search"]').exists()).toBe(true);
 });
 
@@ -1071,7 +1090,7 @@ test("it should hide search and columns controls by default", () => {
     props: { rows, columns },
   });
 
-  expect(wrapper.find('[aria-label="Columns"]').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain("Columns");
   expect(wrapper.find('input[aria-label="Search"]').exists()).toBe(false);
 });
 
@@ -1122,10 +1141,10 @@ test("it should hide a column without v-model:hidden-columns", async () => {
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(wrapper.text()).toContain("Name");
@@ -1777,7 +1796,7 @@ test("it should show the selected count on the actions button", () => {
     },
   });
 
-  expect(findButton("Actions 2")).toBeTruthy();
+  expect(findButton(/^Actions ?2$/)).toBeTruthy();
 });
 
 test("it should offer every filtered row once the page is selected", async () => {
@@ -1895,4 +1914,59 @@ test("it should clear every selected result when a filter changes", async () => 
   await flushPromises();
 
   expect(wrapper.emitted("update:resultsSelection")?.[0]).toEqual([null]);
+});
+
+test("it should mark visible columns and dim the ones that cannot hide", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      showColumnVisibility: true,
+      columns: [
+        { id: "name", header: "Name", hideable: false },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  const name = findColumnItem("Name")!;
+  const role = findColumnItem("Role")!;
+
+  name.click();
+  role.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  await flushPromises();
+
+  expect(wrapper.get("thead").text()).toBe("Name");
+  expect(name.getAttribute("aria-checked")).toBe("true");
+  expect(name.getAttribute("aria-disabled")).toBe("true");
+  expect(role.getAttribute("aria-checked")).toBe("false");
+  expect(document.body.textContent).toContain("Toggle columns");
+});
+
+test("it should put the search first and the toolbar buttons last", () => {
+  const wrapper = mountDataTable({
+    slots: {
+      toolbarActions: () => h("button", { type: "button" }, "Print"),
+    },
+    props: {
+      rows,
+      columns,
+      showSearch: true,
+      showColumnVisibility: true,
+      actions: [{ items: [{ label: "Export" }] }],
+    },
+  });
+
+  const order = wrapper
+    .findAll('input[aria-label="Search"], button')
+    .map((element) => {
+      return element.attributes("aria-label") ?? element.text();
+    })
+    .slice(0, 4);
+
+  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(findColumnsButton(wrapper).find(".sr-only").exists()).toBe(true);
 });
