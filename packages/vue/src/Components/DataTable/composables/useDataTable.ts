@@ -25,8 +25,10 @@ import {
   isArray,
   isEmpty,
   isFunction,
+  isNumber,
   keyBy,
   map,
+  mapValues,
   omit,
 } from "es-toolkit/compat";
 import {
@@ -871,15 +873,27 @@ export function useDataTable<T extends Record<string, unknown>>(
     };
   });
 
+  /**
+   * Vue sets a number in `style` as it is, so the sticky offsets get their
+   * `px` unit here.
+   */
   function getColumnLayoutStyle(
     view: DataTableCellView | DataTableHeaderView,
     header = false,
   ) {
-    return getDataTableColumnLayoutStyle(
+    const style = getDataTableColumnLayoutStyle(
       view,
       stickyHeaderEnabled.value,
       header,
     );
+
+    return mapValues(style, (value, key) => {
+      if ((key === "left" || key === "right") && isNumber(value)) {
+        return `${value}px`;
+      }
+
+      return value;
+    });
   }
 
   function getHeadAlign(header: DataTableHeaderView) {
