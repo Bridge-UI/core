@@ -7,10 +7,12 @@ import {
   fromPairs,
   get,
   intersection,
+  isDate,
   isNil,
   isNumber,
   isString,
   omit,
+  omitBy,
   take,
   union,
   without,
@@ -108,6 +110,32 @@ export type DataTableFilters = Record<string, string[]>;
  * Controlled per-column text search: column id → query.
  */
 export type DataTableColumnSearch = Record<string, string>;
+
+/**
+ * Kind of range a column filters by: numbers or dates.
+ */
+export type DataTableColumnRangeType = "date" | "number";
+
+/**
+ * Range for one column. Both ends are optional and inclusive; a date `to`
+ * includes the whole day.
+ */
+export type DataTableColumnRange = {
+  /**
+   * Lower end.
+   */
+  from?: Date | number;
+
+  /**
+   * Upper end.
+   */
+  to?: Date | number;
+};
+
+/**
+ * Controlled column ranges: column id → range.
+ */
+export type DataTableColumnRanges = Record<string, DataTableColumnRange>;
 
 /**
  * Per-column cell slot props (`#item.{id}` / `slots.item[id]`).
@@ -268,6 +296,14 @@ export type DataTableColumnBase<T> = {
    * Stable column id (also the default accessor key).
    */
   id: string;
+
+  /**
+   * Adds "From" and "To" fields to the filter menu, for numbers or dates. The
+   * range is stored in `columnRanges[id]`.
+   *
+   * @default undefined
+   */
+  range?: DataTableColumnRangeType;
 
   /**
    * When true, the header filter menu includes a text search for this column,
@@ -1301,16 +1337,27 @@ export function toggleDataTablePageSelection(
 }
 
 /**
- * Whether a column shows a filter trigger (discrete options and/or search).
+ * Whether a column shows a filter trigger (options, search and / or range).
  */
 export function isDataTableColumnFilterable(
   column:
-    undefined | Pick<DataTableColumnBase<unknown>, "filters" | "searchable">,
+    | undefined
+    | Pick<DataTableColumnBase<unknown>, "range" | "filters" | "searchable">,
 ): boolean {
   return (
-    Boolean(column?.filters && column.filters.length > 0) ||
-    column?.searchable === true
+    column?.searchable === true ||
+    isDataTableColumnRanged(column) ||
+    Boolean(column?.filters && column.filters.length > 0)
   );
+}
+
+/**
+ * Whether a column shows the "From" and "To" fields in the filter menu.
+ */
+export function isDataTableColumnRanged(
+  column: undefined | Pick<DataTableColumnBase<unknown>, "range">,
+): boolean {
+  return column?.range === "date" || column?.range === "number";
 }
 
 /**
@@ -1529,6 +1576,160 @@ export function setDataTableColumnSearch(
 }
 
 /**
+ * Range for `columnId`: an empty object when none is set.
+ */
+export function getDataTableColumnRange(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+): DataTableColumnRange {
+  return get(columnRanges, columnId) ?? {};
+}
+
+/**
+ * Whether a range has at least one end.
+ */
+export function isDataTableRangeSet(range: DataTableColumnRange): boolean {
+  return !isNil(range.from) || !isNil(range.to);
+}
+
+/**
+ * Whether `columnId` has a range with at least one end.
+ */
+export function isDataTableColumnRangeSet(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+): boolean {
+  return isDataTableRangeSet(getDataTableColumnRange(columnRanges, columnId));
+}
+
+/**
+ * Sets or clears the range for one column in `columnRanges`. Only the ends
+ * that are set are kept.
+ */
+export function setDataTableColumnRange(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+  range: DataTableColumnRange,
+): DataTableColumnRanges {
+  if (!isDataTableRangeSet(range)) {
+    return omit(columnRanges ?? {}, columnId);
+  }
+
+  return {
+    ...(columnRanges ?? {}),
+    [columnId]: omitBy(range, isNil),
+  };
+}
+
+/**
+ * Cell value as a number for a range: numbers, numeric strings and dates
+ * (as their time). `undefined` when it is not a number.
+ */
+function toDataTableRangeNumber(value: unknown): number | undefined {
+  if (isDate(value)) {
+    return value.getTime();
+  }
+
+  if (isNumber(value) || (isString(value) && value.trim().length > 0)) {
+    const parsed = Number(value);
+
+    return Number.isNaN(parsed) ? undefined : parsed;
+  }
+
+  return undefined;
+}
+
+/**
+ * Cell value as a time for a date range: dates, timestamps and date strings.
+ * `undefined` when it is not a valid date.
+ */
+function toDataTableRangeTime(value: unknown): number | undefined {
+  if (!isDate(value) && !isNumber(value) && !isString(value)) {
+    return undefined;
+  }
+
+  const time = new Date(value).getTime();
+
+  return Number.isNaN(time) ? undefined : time;
+}
+
+/**
+ * First instant after the day of `date`, so a date `to` includes the whole
+ * day.
+ */
+function getDataTableDayEnd(date: Date | number): number {
+  const end = new Date(date);
+
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + 1);
+
+  return end.getTime();
+}
+
+/**
+ * Whether a cell value is inside a range. Both ends are inclusive; a date
+ * `to` includes the whole day. Values that are not a number or a date only
+ * match an empty range.
+ */
+export function isDataTableValueInRange(
+  value: unknown,
+  range: DataTableColumnRange,
+  type: DataTableColumnRangeType,
+): boolean {
+  if (!isDataTableRangeSet(range)) {
+    return true;
+  }
+
+  const date = type === "date";
+  const current = date
+    ? toDataTableRangeTime(value)
+    : toDataTableRangeNumber(value);
+
+  if (isNil(current)) {
+    return false;
+  }
+
+  if (!isNil(range.from) && current < Number(range.from)) {
+    return false;
+  }
+
+  if (isNil(range.to)) {
+    return true;
+  }
+
+  return date
+    ? current < getDataTableDayEnd(range.to)
+    : current <= Number(range.to);
+}
+
+/**
+ * Whether `row` is inside the range of every column that has one. Unlike the
+ * column search, a range keeps filtering while its column is hidden, as the
+ * option filters do.
+ */
+export function rowMatchesDataTableColumnRanges<T>(
+  row: T,
+  columns: Array<Pick<DataTableColumnBase<T>, "id" | "range" | "accessor">>,
+  columnRanges: undefined | DataTableColumnRanges,
+): boolean {
+  if (!columnRanges) {
+    return true;
+  }
+
+  return columns.every((column) => {
+    if (!column.range) {
+      return true;
+    }
+
+    return isDataTableValueInRange(
+      getDataTableColumnAccessor(row, column),
+      getDataTableColumnRange(columnRanges, column.id),
+      column.range,
+    );
+  });
+}
+
+/**
  * Every result selected through "Select all results" on server data: `null`
  * for only the ids in `selection`, or every row that matches the current
  * filters and search except the `excluded` ids.
@@ -1734,6 +1935,7 @@ export type DataTableActionItemBase<C> = {
  */
 export type DataTableActionContext = {
   clearSelection: () => void;
+  columnRanges: DataTableColumnRanges;
   columnSearch: DataTableColumnSearch;
   filters: DataTableFilters;
   resultsSelection: DataTableResultsSelection;

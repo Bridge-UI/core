@@ -16,6 +16,7 @@ import {
   getDataTableColumnAccessor,
   getDataTableColumnCssWidth,
   getDataTableColumnFilterValues,
+  getDataTableColumnRange,
   getDataTableColumnSearch,
   getDataTableColumnTrack,
   getDataTableColumnWidthPx,
@@ -45,6 +46,8 @@ import {
   isDataTableClientPaged,
   isDataTableColumnFilterable,
   isDataTableColumnFiltered,
+  isDataTableColumnRangeSet,
+  isDataTableColumnRanged,
   isDataTableColumnSearchable,
   isDataTableColumnSearched,
   isDataTableCursorPaged,
@@ -59,14 +62,17 @@ import {
   isDataTableServerPaged,
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
+  isDataTableValueInRange,
   isDataTableVisibilityEnabled,
   matchDataTableSearch,
   resolveDataTableRowId,
+  rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
   selectionToRowSelection,
   setDataTableColumnFilter,
+  setDataTableColumnRange,
   setDataTableColumnSearch,
   setDataTableFilterDraftAll,
   setDataTableRowSelection,
@@ -722,6 +728,7 @@ describe("setDataTableColumnFilter", () => {
       isDataTableColumnFilterable({ filters: [{ label: "A", value: "a" }] }),
     ).toBe(true);
     expect(isDataTableColumnFilterable({ filters: [] })).toBe(false);
+    expect(isDataTableColumnFilterable({ range: "date" })).toBe(true);
     expect(isDataTableColumnFilterable({ searchable: true })).toBe(true);
     expect(isDataTableColumnSearchable({ searchable: true })).toBe(true);
     expect(isDataTableColumnSearchable({ searchable: false })).toBe(false);
@@ -1016,6 +1023,118 @@ describe("hasDataTableSelectionActions", () => {
     expect(hasDataTableSelectionActions([{ items: [{}] }])).toBe(false);
     expect(
       hasDataTableSelectionActions([{ items: [{}, { needsSelection: true }] }]),
+    ).toBe(true);
+  });
+});
+
+describe("setDataTableColumnRange", () => {
+  test("it should keep only the ends that are set", () => {
+    expect(setDataTableColumnRange({}, "total", { from: 1 })).toEqual({
+      total: { from: 1 },
+    });
+    expect(
+      setDataTableColumnRange({}, "total", { to: 9, from: undefined }),
+    ).toEqual({ total: { to: 9 } });
+  });
+
+  test("it should remove the column when both ends are empty", () => {
+    expect(
+      setDataTableColumnRange({ total: { from: 1 } }, "total", {}),
+    ).toEqual({});
+  });
+});
+
+describe("getDataTableColumnRange", () => {
+  test("it should read a range and tell whether it is set", () => {
+    const ranges = { total: { to: 9 } };
+
+    expect(getDataTableColumnRange(ranges, "age")).toEqual({});
+    expect(isDataTableColumnRangeSet(ranges, "age")).toBe(false);
+    expect(isDataTableColumnRangeSet(ranges, "total")).toBe(true);
+    expect(getDataTableColumnRange(ranges, "total")).toEqual({ to: 9 });
+  });
+
+  test("it should accept only the number and date range types", () => {
+    expect(isDataTableColumnRanged({})).toBe(false);
+    expect(isDataTableColumnRanged({ range: "date" })).toBe(true);
+    expect(isDataTableColumnRanged({ range: "number" })).toBe(true);
+  });
+});
+
+describe("isDataTableValueInRange", () => {
+  test("it should include both ends of a number range", () => {
+    const range = { to: 200, from: 100 };
+
+    expect(isDataTableValueInRange(100, range, "number")).toBe(true);
+    expect(isDataTableValueInRange(200, range, "number")).toBe(true);
+    expect(isDataTableValueInRange(99, range, "number")).toBe(false);
+    expect(isDataTableValueInRange(201, range, "number")).toBe(false);
+    expect(isDataTableValueInRange("150", range, "number")).toBe(true);
+  });
+
+  test("it should leave one end of a range open", () => {
+    expect(isDataTableValueInRange(5, { to: 5 }, "number")).toBe(true);
+    expect(isDataTableValueInRange(-9, { to: 5 }, "number")).toBe(true);
+    expect(isDataTableValueInRange(1e9, { from: 5 }, "number")).toBe(true);
+  });
+
+  test("it should include the whole day of a date to", () => {
+    const range = {
+      to: new Date(2026, 2, 31),
+      from: new Date(2026, 2, 1),
+    };
+
+    expect(
+      isDataTableValueInRange(new Date(2026, 1, 28, 23), range, "date"),
+    ).toBe(false);
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 1, 0), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 31, 23, 59), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(new Date(2026, 3, 1, 0), range, "date"),
+    ).toBe(false);
+  });
+
+  test("it should read dates from strings and timestamps", () => {
+    const range = { from: new Date(2026, 2, 1) };
+
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 5).getTime(), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(
+        new Date(2026, 2, 5).toISOString(),
+        range,
+        "date",
+      ),
+    ).toBe(true);
+  });
+
+  test("it should match values that are not numbers only to an empty range", () => {
+    expect(isDataTableValueInRange("abc", {}, "number")).toBe(true);
+    expect(isDataTableValueInRange("abc", { to: 5 }, "date")).toBe(false);
+    expect(isDataTableValueInRange(null, { to: 5 }, "number")).toBe(false);
+    expect(isDataTableValueInRange("abc", { to: 5 }, "number")).toBe(false);
+  });
+});
+
+describe("rowMatchesDataTableColumnRanges", () => {
+  test("it should check every column with a range", () => {
+    const columns = [{ id: "name" }, { id: "total", range: "number" as const }];
+    const row = { total: 150, name: "Ana" };
+
+    expect(rowMatchesDataTableColumnRanges(row, columns, undefined)).toBe(true);
+    expect(
+      rowMatchesDataTableColumnRanges(row, columns, { total: { from: 100 } }),
+    ).toBe(true);
+    expect(
+      rowMatchesDataTableColumnRanges(row, columns, { total: { to: 100 } }),
+    ).toBe(false);
+    expect(
+      rowMatchesDataTableColumnRanges(row, columns, { name: { to: 100 } }),
     ).toBe(true);
   });
 });
