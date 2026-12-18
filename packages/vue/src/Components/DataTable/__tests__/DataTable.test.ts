@@ -2077,3 +2077,19 @@ test("it should pass the column ranges to the action context", async () => {
     total: { from: 100 },
   });
 });
+
+test("it should give the pinned columns their offset in px", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns: [
+        { id: "name", width: 160, header: "Name", sticky: "start" },
+        { id: "role", width: 120, header: "Role", sticky: "start" },
+      ],
+    },
+  });
+
+  const roleHeader = wrapper.findAll("th")[1]?.element as HTMLElement;
+
+  expect(roleHeader.style.left).toBe("160px");
+});
