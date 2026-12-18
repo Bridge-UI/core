@@ -60,4 +60,4 @@ In templates, use kebab-case attrs (`start-icon`, `custom-props`, `error-message
 5. Modal/Drawer content uses **`Card`** — there is no `ModalCard` export.
 6. Do not compare Bridge to other UI libraries in generated docs or comments.
 7. Prefer `*Field` / `*Picker` for date and time. Use `Calendar` / `CalendarRange` / `TimePanel` only for custom composition — see index.
-8. DataTable bulk actions and exports go in `:actions` (the context carries `selection`, `filters`, `search`, `sorting`); keep `#toolbar-actions` for buttons that stay visible. With server paging, bind `v-model:results-selection` and send it with the request when it is not `null`.
+8. DataTable bulk actions and exports go in `:actions` (the context carries `selection`, `filters`, `columnRanges`, `search`, `sorting`); keep `#toolbar-actions` for buttons that stay visible. With server paging, bind `v-model:results-selection` and send it with the request when it is not `null`.
