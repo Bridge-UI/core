@@ -255,6 +255,16 @@ export interface ModalOwnProps {
   stackId?: string;
 
   /**
+   * Closes the modal when it is dragged down with a finger. Only a modal
+   * aligned to the bottom (`bottom-*`) uses it. The gesture starts only when
+   * the content under the finger is scrolled to its top, goes through
+   * `beforeClose` with the reason `"swipe"`, and `persistent` turns it off.
+   *
+   * @default false
+   */
+  swipeToClose?: boolean;
+
+  /**
    * Where to portal the modal. Pass `false` to render in place.
    *
    * @default "body"
