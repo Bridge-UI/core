@@ -722,6 +722,37 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
   expect(document.body.textContent).toContain("Three");
 });
 
+test("it should render each snackbar at its own position", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+
+    snackbar.open({ duration: false, title: "Default", transition: "none" });
+    snackbar.open({
+      title: "Custom",
+      duration: false,
+      transition: "none",
+      position: "top-start",
+    });
+  });
+
+  mount(BridgeSnackbarHost, {
+    attachTo: document.body,
+    props: { position: "bottom-end" },
+    slots: { default: () => h(Consumer) },
+  });
+  await flushPromises();
+
+  const hosts = document.body.querySelectorAll("[data-snackbar-host]");
+
+  expect(hosts).toHaveLength(2);
+  expect(hosts[0]?.textContent).toBe("Default");
+  expect(hosts[1]?.textContent).toBe("Custom");
+  expect(hosts[1]?.className).toContain("items-start justify-start");
+  expect(hosts[0]?.className).toContain("items-end justify-end");
+  expect(hosts[1]?.querySelector(".flex-col")).toBeTruthy();
+  expect(hosts[0]?.querySelector(".flex-col-reverse")).toBeTruthy();
+});
+
 test("it should close another snackbar from onClose", async () => {
   let api!: ReturnType<typeof useSnackbarAction>;
   let second = "";

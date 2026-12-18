@@ -755,6 +755,40 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
   });
 });
 
+test("it should render each snackbar at its own position", async () => {
+  render(
+    <BridgeSnackbarHost position="bottom-end">
+      <RunOnMount
+        onMount={(snackbar) => {
+          snackbar.open({
+            duration: false,
+            title: "Default",
+            transition: "none",
+          });
+          snackbar.open({
+            title: "Custom",
+            duration: false,
+            transition: "none",
+            position: "top-start",
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    const hosts = document.body.querySelectorAll("[data-snackbar-host]");
+
+    expect(hosts).toHaveLength(2);
+    expect(hosts[0]?.textContent).toBe("Default");
+    expect(hosts[1]?.textContent).toBe("Custom");
+    expect(hosts[1]?.className).toContain("items-start justify-start");
+    expect(hosts[0]?.className).toContain("items-end justify-end");
+    expect(hosts[1]?.querySelector(".flex-col")).toBeTruthy();
+    expect(hosts[0]?.querySelector(".flex-col-reverse")).toBeTruthy();
+  });
+});
+
 test("it should call the callbacks once in strict mode", async () => {
   const onClose = vi.fn();
   const onClosed = vi.fn();

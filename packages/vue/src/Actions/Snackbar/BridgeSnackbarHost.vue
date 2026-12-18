@@ -4,6 +4,7 @@ import { get } from "es-toolkit/compat";
 import { computed, inject, provide } from "vue";
 
 // ** Core Imports
+import { groupSnackbarsByPosition } from "@bridge-ui/core/Layer";
 import { snackbarPositionProps } from "@bridge-ui/core/Tokens";
 import { cn, mergeBridgeUILayeredClasses } from "@bridge-ui/core/Utils";
 
@@ -42,10 +43,6 @@ const bridge = useBridgeUI();
 
 provide(BRIDGE_SNACKBAR_INJECTION_KEY, api);
 
-const snackbarEntries = computed(() => {
-  return api.entries.value;
-});
-
 const snackbarEntry = computed(() => {
   return bridge?.components.value.Snackbar;
 });
@@ -53,18 +50,21 @@ const snackbarEntry = computed(() => {
 const resolvedPosition = computed(() => {
   return (
     props.position ??
+    props.snackbar?.position ??
     snackbarEntry.value?.defaultProps?.position ??
     "bottom-center"
   );
 });
 
-const positionClass = computed(() => {
-  const classes = mergeBridgeUILayeredClasses(
+const positionClasses = computed(() => {
+  return mergeBridgeUILayeredClasses(
     snackbarPositionProps,
     snackbarEntry.value?.tokens?.position,
   );
+});
 
-  return get(classes, resolvedPosition.value);
+const positionGroups = computed(() => {
+  return groupSnackbarsByPosition(api.entries.value, resolvedPosition.value);
 });
 
 const teleportDisabled = computed(() => {
@@ -78,14 +78,6 @@ const teleportTarget = computed(() => {
 
   return props.teleportTo;
 });
-
-const stackClass = computed(() => {
-  if (resolvedPosition.value.startsWith("top")) {
-    return "flex-col";
-  }
-
-  return "flex-col-reverse";
-});
 </script>
 
 <template>
@@ -94,10 +86,12 @@ const stackClass = computed(() => {
   <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <div
       data-snackbar-host
+      :key="group.position"
+      v-for="group in positionGroups"
       :class="
         cn({
           'fixed inset-0 z-40 flex pointer-events-none px-4 py-6 sm:p-5 sm:pt-4': true,
-          [positionClass ?? '']: true,
+          [get(positionClasses, group.position) ?? '']: true,
         })
       "
     >
@@ -105,7 +99,8 @@ const stackClass = computed(() => {
         :class="
           cn({
             'flex w-full max-w-sm gap-y-2 pointer-events-auto': true,
-            [stackClass]: true,
+            'flex-col': group.position.startsWith('top'),
+            'flex-col-reverse': !group.position.startsWith('top'),
           })
         "
       >
@@ -113,8 +108,8 @@ const stackClass = computed(() => {
           :api="api"
           :entry="entry"
           :key="entry.id"
+          v-for="entry in group.entries"
           :host-snackbar="props.snackbar"
-          v-for="entry in snackbarEntries"
         />
       </div>
     </div>
