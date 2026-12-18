@@ -62,9 +62,10 @@ export interface NumberFieldOwnProps extends Omit<
   min?: number;
 
   /**
-   * Emits the numeric value when it changes.
+   * Emits the numeric value when it changes, or `null` when the field is
+   * cleared.
    */
-  onChange?: (value: number) => void;
+  onChange?: (value: null | number) => void;
 
   /**
    * The step increment value.
@@ -72,6 +73,12 @@ export interface NumberFieldOwnProps extends Omit<
    * @default 1
    */
   step?: number;
+
+  /**
+   * The value. Pass it with `onChange` to control the field; `null` keeps
+   * the field empty.
+   */
+  value?: null | number | string;
 }
 
 export interface NumberFieldSlots extends FormFieldSlots {}

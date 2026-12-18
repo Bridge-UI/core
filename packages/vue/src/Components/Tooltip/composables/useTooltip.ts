@@ -437,8 +437,8 @@ export function useTooltip(
       customProps.value?.trigger,
       {},
       {
-        onBlur: handleBlur,
-        onFocus: handleFocus,
+        onFocusin: handleFocus,
+        onFocusout: handleBlur,
         onKeydown: handleTriggerKeyDown,
         onPointerenter: handlePointerEnter,
         onPointerleave: handlePointerLeave,

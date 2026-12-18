@@ -5,14 +5,19 @@ import { computed, useId, useSlots, type VNodeChild } from "vue";
 // ** Core Imports
 import {
   getDataTableControlSize,
+  type DataTableColumnRanges,
   type DataTableColumnSearch,
+  type DataTableColumnWidths,
   type DataTableFilters,
+  type DataTableResultsSelection,
   type PaginationCursor,
 } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
+import { Button } from "@/Components/Button";
+import { Chip } from "@/Components/Chip";
 import { useDataTable } from "@/Components/DataTable/composables/useDataTable";
 import type {
   DataTableItemSlotProps,
@@ -20,6 +25,7 @@ import type {
   DataTableSlots,
   DataTableSorting,
 } from "@/Components/DataTable/dataTable.types";
+import DataTableActionsMenu from "@/Components/DataTable/DataTableActionsMenu.vue";
 import DataTableCellContent from "@/Components/DataTable/DataTableCellContent.vue";
 import DataTableColumnsMenu from "@/Components/DataTable/DataTableColumnsMenu.vue";
 import DataTableFilterMenu from "@/Components/DataTable/DataTableFilterMenu.vue";
@@ -64,8 +70,12 @@ const props = withDefaults(
       | "sorting"
       | "expanded"
       | "selection"
+      | "columnOrder"
+      | "columnRanges"
       | "columnSearch"
+      | "columnWidths"
       | "hiddenColumns"
+      | "resultsSelection"
     >
   >(),
   {
@@ -73,10 +83,13 @@ const props = withDefaults(
     loading: false,
     striped: false,
     hoverable: false,
+    resizable: false,
     showSearch: false,
+    reorderable: false,
     stickyHeader: false,
     filterOverlay: "auto",
     columnsOverlay: "auto",
+    showActiveFilters: false,
     loadingVariant: "overlay",
     showColumnVisibility: false,
     columnsShowFooter: undefined,
@@ -94,11 +107,17 @@ const selection = defineModel<string[]>("selection");
 const cursor = defineModel<PaginationCursor>("cursor");
 const filters = defineModel<DataTableFilters>("filters");
 const sorting = defineModel<DataTableSorting>("sorting");
+const columnOrder = defineModel<string[]>("columnOrder");
 const hiddenColumns = defineModel<string[]>("hiddenColumns");
 const columnSearch = defineModel<DataTableColumnSearch>("columnSearch");
+const columnRanges = defineModel<DataTableColumnRanges>("columnRanges");
+const columnWidths = defineModel<DataTableColumnWidths>("columnWidths");
+const resultsSelection =
+  defineModel<DataTableResultsSelection>("resultsSelection");
 
 const {
   merged,
+  pageIds,
   rowViews,
   rootBind,
   emptyBind,
@@ -113,12 +132,15 @@ const {
   headerViews,
   loadingBind,
   onToggleRow,
+  resultCount,
+  showActions,
   toolbarBind,
   getCellBind,
   columnCount,
   cursorPaged,
   showPerPage,
   showToolbar,
+  actionGroups,
   selectedBind,
   showSelected,
   getHeadAlign,
@@ -126,24 +148,39 @@ const {
   onTogglePage,
   onToggleSort,
   summaryCells,
+  activeFilters,
+  selectAllBind,
+  selectedCount,
   showFooterBar,
   expandEnabled,
   footerBarBind,
+  clearSelection,
   loadingBarBind,
   paginationBind,
+  selectAllOffer,
   selectAllState,
   onChangeSearch,
   pageStatusBind,
   onToggleExpand,
   visibilityItems,
+  getActionContext,
   perPageLabelBind,
   perPageSlotProps,
+  toolbarSearchRef,
+  activeFiltersRef,
   selectedSlotProps,
   resolvedPageCount,
   selectionMultiple,
   visibilityEnabled,
+  activeFiltersBind,
+  defaultColumnOrder,
+  onSelectAllResults,
+  getResizeHandleBind,
+  onColumnOrderChange,
   paginationSlotProps,
+  onClearActiveFilters,
   onCommitColumnFilter,
+  onRemoveActiveFilter,
   onHiddenColumnsChange,
 } = useDataTable(
   props,
@@ -170,8 +207,12 @@ const {
     sorting,
     expanded,
     selection,
+    columnOrder,
+    columnRanges,
     columnSearch,
+    columnWidths,
     hiddenColumns,
+    resultsSelection,
   },
 );
 
@@ -180,10 +221,6 @@ const controlSize = computed(() => {
 });
 
 const checkboxSize = controlSize;
-
-const toolbarButtonSize = computed(() => {
-  return controlSize.value === "md" ? "sm" : "xs";
-});
 
 const selectionSummary = computed(() => {
   return resolveMessage(
@@ -195,6 +232,54 @@ const selectionSummary = computed(() => {
     },
   );
 });
+
+const selectAllStatus = computed(() => {
+  if (selectAllOffer.value === "offer") {
+    return resolveMessage(
+      "All {{count}} rows on this page are selected.",
+      pageIds.value.length,
+      { count: pageIds.value.length },
+    );
+  }
+
+  if (selectAllOffer.value === "none") {
+    return "";
+  }
+
+  if (selectedCount.value < resultCount.value) {
+    return resolveMessage(
+      "{{selected}} of {{total}} results selected.",
+      selectedCount.value,
+      { total: resultCount.value, selected: selectedCount.value },
+    );
+  }
+
+  return resolveMessage(
+    "All {{total}} results are selected.",
+    resultCount.value,
+    { total: resultCount.value },
+  );
+});
+
+const selectAllAction = computed(() => {
+  if (selectAllOffer.value === "offer") {
+    return resolveMessage("Select all {{total}} results", resultCount.value, {
+      total: resultCount.value,
+    });
+  }
+
+  return resolveMessage("Clear selection");
+});
+
+function onSelectAllAction() {
+  if (selectAllOffer.value === "offer") {
+    onSelectAllResults();
+
+    return;
+  }
+
+  clearSelection();
+}
 
 const pageStatus = computed(() => {
   return resolveMessage("Page {{page}} of {{count}}", {
@@ -264,25 +349,11 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
 <template>
   <div v-bind="rootBind">
     <div v-if="showToolbar" v-bind="toolbarBind">
-      <div class="min-w-0 flex-1">
+      <div
+        ref="toolbarSearchRef"
+        class="flex min-w-0 flex-1 items-center gap-2"
+      >
         <slot name="toolbar" />
-      </div>
-
-      <div class="flex shrink-0 items-center gap-2">
-        <div
-          v-if="visibilityEnabled"
-          class="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800"
-        >
-          <DataTableColumnsMenu
-            :items="visibilityItems"
-            :button-size="toolbarButtonSize"
-            :overlay="merged.columnsOverlay"
-            v-on:change="onHiddenColumnsChange"
-            :show-footer="merged.columnsShowFooter"
-          />
-        </div>
-
-        <slot name="toolbarActions" />
 
         <slot name="search" v-if="showSearch">
           <DataTableSearch
@@ -293,9 +364,85 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
           />
         </slot>
       </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <slot name="toolbarActions" />
+
+        <DataTableColumnsMenu
+          v-if="visibilityEnabled"
+          :items="visibilityItems"
+          :button-size="controlSize"
+          :overlay="merged.columnsOverlay"
+          :reorderable="merged.reorderable"
+          :default-order="defaultColumnOrder"
+          v-on:change="onHiddenColumnsChange"
+          v-on:order-change="onColumnOrderChange"
+          :show-footer="merged.columnsShowFooter"
+        />
+
+        <DataTableActionsMenu
+          v-if="showActions"
+          :groups="actionGroups"
+          :button-size="controlSize"
+          :selected-count="selectedCount"
+          :get-context="getActionContext"
+        />
+      </div>
+    </div>
+
+    <div
+      role="group"
+      ref="activeFiltersRef"
+      v-bind="activeFiltersBind"
+      v-if="activeFilters.length > 0"
+      :aria-label="resolveMessage('Active filters')"
+    >
+      <Chip
+        dismissible
+        :key="chip.id"
+        :size="controlSize"
+        :data-filter-id="chip.id"
+        v-for="chip in activeFilters"
+        v-on:dismiss="onRemoveActiveFilter(chip.id)"
+        :clear-label="
+          resolveMessage('Remove {{column}} filter', { column: chip.label })
+        "
+      >
+        <span class="font-medium">{{ chip.label }}:</span> {{ chip.value }}
+      </Chip>
+
+      <Button
+        size="xs"
+        variant="flat"
+        color="primary"
+        v-on:click="onClearActiveFilters"
+      >
+        {{ resolveMessage("Clear filters") }}
+      </Button>
     </div>
 
     <div v-bind="frameBind">
+      <div
+        role="status"
+        class="sr-only"
+        v-if="showSelected && selectionMultiple"
+      >
+        {{ selectAllStatus }}
+      </div>
+
+      <div v-bind="selectAllBind" v-if="selectAllOffer !== 'none'">
+        <span aria-hidden="true">{{ selectAllStatus }}</span>
+
+        <Button
+          size="xs"
+          variant="flat"
+          color="primary"
+          v-on:click="onSelectAllAction"
+        >
+          {{ selectAllAction }}
+        </Button>
+      </div>
+
       <div class="relative">
         <Table v-bind="tableProps">
           <TableHeader v-bind="merged.customProps?.header">
@@ -331,6 +478,7 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                   />
 
                   <DataTableFilterMenu
+                    :range="header.range"
                     :column-id="header.id"
                     v-if="header.filterable"
                     :active="header.filterActive"
@@ -338,14 +486,20 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                     :overlay="merged.filterOverlay"
                     :options="header.filterOptions"
                     :searchable="header.searchable"
+                    :range-value="header.rangeValue"
                     :multiple="header.filterMultiple"
                     :search-value="header.searchQuery"
                     v-on:apply="
-                      (values, query) =>
-                        onCommitColumnFilter(header.id, values, query)
+                      (values, query, range) =>
+                        onCommitColumnFilter(header.id, values, query, range)
                     "
                   />
                 </div>
+
+                <span
+                  v-if="header.resizable"
+                  v-bind="getResizeHandleBind(header)"
+                />
               </TableHead>
             </TableRow>
             <TableRow

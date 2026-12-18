@@ -3,16 +3,22 @@ import { isFunction } from "es-toolkit/compat";
 import { Fragment, memo, useId, useRef, useState, type ReactNode } from "react";
 
 // ** Core Imports
-import { getDataTableControlSize } from "@bridge-ui/core/Domain";
+import {
+  getDataTableControlSize,
+  type DataTableColumnRange,
+} from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
+import { Button } from "@/Components/Button";
+import { Chip } from "@/Components/Chip";
 import type {
   DataTableCustomProps,
   DataTableItemSlotProps,
   DataTableProps,
 } from "@/Components/DataTable/dataTable.types";
+import { DataTableActionsMenu } from "@/Components/DataTable/DataTableActionsMenu";
 import { DataTableColumnsMenu } from "@/Components/DataTable/DataTableColumnsMenu";
 import { DataTableFilterMenu } from "@/Components/DataTable/DataTableFilterMenu";
 import DataTablePagination from "@/Components/DataTable/DataTablePagination";
@@ -130,6 +136,9 @@ type DataTableHeadBind = ReturnType<
 type DataTableCellBind = ReturnType<
   ReturnType<typeof useDataTable>["getCellBind"]
 >;
+type DataTableResizeHandleBind = ReturnType<
+  ReturnType<typeof useDataTable>["getResizeHandleBind"]
+>;
 
 const DataTableHeadCell = memo(function DataTableHeadCell({
   header,
@@ -142,6 +151,7 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
   filterOverlay,
   selectAllState,
   selectionMultiple,
+  getResizeHandleBind,
   onCommitColumnFilter,
 }: {
   checkboxProps?: DataTableCustomProps["checkbox"];
@@ -151,11 +161,15 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
     header: DataTableHeaderView,
   ) => "center" | DataTableHeaderView["align"];
   getHeadBind: (header: DataTableHeaderView) => DataTableHeadBind;
+  getResizeHandleBind: (
+    header: DataTableHeaderView,
+  ) => DataTableResizeHandleBind;
   header: DataTableHeaderView;
   onCommitColumnFilter: (
     columnId: string,
     values: string[],
     query: string,
+    range: DataTableColumnRange,
   ) => void;
   onTogglePage: (selectAll: boolean) => void;
   onToggleSort: (columnId: string) => void;
@@ -200,19 +214,23 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
         {header.filterable ? (
           <DataTableFilterMenu
             columnId={header.id}
+            range={header.range}
             overlay={filterOverlay}
             active={header.filterActive}
             values={header.filterValues}
             options={header.filterOptions}
             searchable={header.searchable}
+            rangeValue={header.rangeValue}
             multiple={header.filterMultiple}
             searchValue={header.searchQuery}
-            onApply={(values, query) => {
-              onCommitColumnFilter(header.id, values, query);
+            onApply={(values, query, range) => {
+              onCommitColumnFilter(header.id, values, query, range);
             }}
           />
         ) : null}
       </div>
+
+      {header.resizable ? <span {...getResizeHandleBind(header)} /> : null}
     </TableHead>
   );
 });
@@ -337,6 +355,7 @@ function DataTable<T extends Record<string, unknown>>(
   const {
     slots,
     merged,
+    pageIds,
     rowViews,
     rootBind,
     emptyBind,
@@ -347,17 +366,20 @@ function DataTable<T extends Record<string, unknown>>(
     footerBind,
     loadingBar,
     showSearch,
+    resultCount,
     searchValue,
     getHeadBind,
     headerViews,
     loadingBind,
     onToggleRow,
+    showActions,
     toolbarBind,
     getCellBind,
     columnCount,
     cursorPaged,
     showPerPage,
     showToolbar,
+    actionGroups,
     selectedBind,
     showSelected,
     getHeadAlign,
@@ -365,24 +387,39 @@ function DataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    activeFilters,
+    selectAllBind,
+    selectedCount,
     showFooterBar,
     expandEnabled,
     footerBarBind,
+    clearSelection,
     loadingBarBind,
     paginationBind,
+    selectAllOffer,
     selectAllState,
     onChangeSearch,
     pageStatusBind,
     onToggleExpand,
     visibilityItems,
+    getActionContext,
     perPageLabelBind,
     perPageSlotProps,
+    toolbarSearchRef,
+    activeFiltersRef,
     selectedSlotProps,
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    activeFiltersBind,
+    onSelectAllResults,
+    defaultColumnOrder,
+    getResizeHandleBind,
+    onColumnOrderChange,
     paginationSlotProps,
+    onClearActiveFilters,
     onCommitColumnFilter,
+    onRemoveActiveFilter,
     onHiddenColumnsChange,
   } = useDataTable(props, dataTableLibDefaults);
 
@@ -393,10 +430,6 @@ function DataTable<T extends Record<string, unknown>>(
 
   const checkboxSize = controlSize;
 
-  const toolbarButtonSize = derived(() => {
-    return controlSize === "md" ? "sm" : "xs";
-  });
-
   const selectionSummary = resolveMessage(
     "{{selected}} of {{total}} row(s) selected.",
     selectedSlotProps.selectedCount,
@@ -405,6 +438,32 @@ function DataTable<T extends Record<string, unknown>>(
       selected: selectedSlotProps.selectedCount,
     },
   );
+
+  const selectAllStatus = derived(() => {
+    if (selectAllOffer === "offer") {
+      return resolveMessage(
+        "All {{count}} rows on this page are selected.",
+        pageIds.length,
+        { count: pageIds.length },
+      );
+    }
+
+    if (selectAllOffer === "none") {
+      return "";
+    }
+
+    if (selectedCount < resultCount) {
+      return resolveMessage(
+        "{{selected}} of {{total}} results selected.",
+        selectedCount,
+        { total: resultCount, selected: selectedCount },
+      );
+    }
+
+    return resolveMessage("All {{total}} results are selected.", resultCount, {
+      total: resultCount,
+    });
+  });
 
   const pageStatus = resolveMessage("Page {{page}} of {{count}}", {
     page: paginationSlotProps.page,
@@ -415,22 +474,11 @@ function DataTable<T extends Record<string, unknown>>(
     <div {...rootBind}>
       {showToolbar ? (
         <div {...toolbarBind}>
-          <div className="min-w-0 flex-1">{slots?.toolbar}</div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {visibilityEnabled ? (
-              <div className="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800">
-                <DataTableColumnsMenu
-                  items={visibilityItems}
-                  buttonSize={toolbarButtonSize}
-                  overlay={merged.columnsOverlay}
-                  onChange={onHiddenColumnsChange}
-                  showFooter={merged.columnsShowFooter}
-                />
-              </div>
-            ) : null}
-
-            {slots?.toolbarActions}
+          <div
+            ref={toolbarSearchRef}
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
+            {slots?.toolbar}
 
             {showSearch
               ? (slots?.search ?? (
@@ -443,10 +491,100 @@ function DataTable<T extends Record<string, unknown>>(
                 ))
               : null}
           </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {slots?.toolbarActions}
+
+            {visibilityEnabled ? (
+              <DataTableColumnsMenu
+                items={visibilityItems}
+                buttonSize={controlSize}
+                overlay={merged.columnsOverlay}
+                onChange={onHiddenColumnsChange}
+                reorderable={merged.reorderable}
+                defaultOrder={defaultColumnOrder}
+                onOrderChange={onColumnOrderChange}
+                showFooter={merged.columnsShowFooter}
+              />
+            ) : null}
+
+            {showActions ? (
+              <DataTableActionsMenu
+                groups={actionGroups}
+                buttonSize={controlSize}
+                selectedCount={selectedCount}
+                getContext={getActionContext}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {activeFilters.length > 0 ? (
+        <div
+          role="group"
+          ref={activeFiltersRef}
+          aria-label={resolveMessage("Active filters")}
+          {...activeFiltersBind}
+        >
+          {activeFilters.map((chip) => {
+            return (
+              <Chip
+                dismissible
+                key={chip.id}
+                size={controlSize}
+                data-filter-id={chip.id}
+                onDismiss={() => {
+                  onRemoveActiveFilter(chip.id);
+                }}
+                clearLabel={resolveMessage("Remove {{column}} filter", {
+                  column: chip.label,
+                })}
+              >
+                <span className="font-medium">{chip.label}:</span> {chip.value}
+              </Chip>
+            );
+          })}
+
+          <Button
+            size="xs"
+            variant="flat"
+            color="primary"
+            onClick={onClearActiveFilters}
+          >
+            {resolveMessage("Clear filters")}
+          </Button>
         </div>
       ) : null}
 
       <div {...frameBind}>
+        {showSelected && selectionMultiple ? (
+          <div role="status" className="sr-only">
+            {selectAllStatus}
+          </div>
+        ) : null}
+
+        {selectAllOffer !== "none" ? (
+          <div {...selectAllBind}>
+            <span aria-hidden="true">{selectAllStatus}</span>
+
+            <Button
+              size="xs"
+              variant="flat"
+              color="primary"
+              onClick={
+                selectAllOffer === "offer" ? onSelectAllResults : clearSelection
+              }
+            >
+              {selectAllOffer === "offer"
+                ? resolveMessage("Select all {{total}} results", resultCount, {
+                    total: resultCount,
+                  })
+                : resolveMessage("Clear selection")}
+            </Button>
+          </div>
+        ) : null}
+
         <div className="relative">
           <Table {...tableProps}>
             <TableHeader {...merged.customProps?.header}>
@@ -464,6 +602,7 @@ function DataTable<T extends Record<string, unknown>>(
                       selectAllState={selectAllState}
                       filterOverlay={merged.filterOverlay}
                       selectionMultiple={selectionMultiple}
+                      getResizeHandleBind={getResizeHandleBind}
                       onCommitColumnFilter={onCommitColumnFilter}
                       checkboxProps={merged.customProps?.checkbox}
                     />

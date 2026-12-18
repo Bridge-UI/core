@@ -63,6 +63,24 @@ function findOverlayCheckbox(label: string) {
   }) as undefined | HTMLInputElement;
 }
 
+function findColumnItem(label: string) {
+  return Array.from(
+    document.body.querySelectorAll(
+      '[role="menuitemcheckbox"], [role="checkbox"]',
+    ),
+  ).find((item) => {
+    return item.textContent?.trim() === label;
+  }) as undefined | HTMLElement;
+}
+
+function findColumnsButton(wrapper: {
+  findAll: (selector: string) => DOMWrapper<Element>[];
+}) {
+  return wrapper.findAll("button").find((button) => {
+    return button.text().includes("Columns");
+  })!;
+}
+
 function clickOverlayButton(label: string) {
   const button = Array.from(document.body.querySelectorAll("button")).find(
     (item) => {
@@ -889,10 +907,10 @@ test("it should emit update:hiddenColumns from the columns menu", async () => {
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  const option = findOverlayCheckbox("Role");
+  const option = findColumnItem("Role");
 
   option?.click();
   await flushPromises();
@@ -916,10 +934,10 @@ test("it should commit column visibility from the columns menu footer", async ()
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(wrapper.emitted("update:hiddenColumns")).toBeUndefined();
@@ -941,7 +959,7 @@ test("it should reset hideable columns from the columns menu footer", async () =
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
   clickOverlayButton("Reset");
@@ -967,10 +985,10 @@ test("it should toggle columns live when columnsShowFooter is false", async () =
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(
@@ -992,11 +1010,12 @@ test("it should open column visibility in a modal when columnsOverlay is modal",
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
+  expect(findColumnItem("Role")?.getAttribute("role")).toBe("checkbox");
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
-  expect(document.body.querySelector('[role="dialog"] .w-5')).not.toBeNull();
+  expect(document.body.textContent).toContain("Toggle columns");
 });
 
 test("it should render toolbarActions beside search", () => {
@@ -1023,7 +1042,7 @@ test("it should show search and columns controls when show props are set", () =>
     },
   });
 
-  expect(wrapper.get('[aria-label="Columns"]').exists()).toBe(true);
+  expect(findColumnsButton(wrapper).exists()).toBe(true);
   expect(wrapper.get('input[aria-label="Search"]').exists()).toBe(true);
 });
 
@@ -1032,7 +1051,7 @@ test("it should hide search and columns controls by default", () => {
     props: { rows, columns },
   });
 
-  expect(wrapper.find('[aria-label="Columns"]').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain("Columns");
   expect(wrapper.find('input[aria-label="Search"]').exists()).toBe(false);
 });
 
@@ -1083,10 +1102,10 @@ test("it should hide a column without v-model:hidden-columns", async () => {
     },
   });
 
-  await wrapper.get('[aria-label="Columns"]').trigger("click");
+  await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  findOverlayCheckbox("Role")?.click();
+  findColumnItem("Role")?.click();
   await flushPromises();
 
   expect(wrapper.text()).toContain("Name");
@@ -1514,4 +1533,724 @@ test("it should keep its selection controls out of a surrounding group", async (
 
   expect(selectAll.attributes("readonly")).toBeUndefined();
   expect(selectAll.attributes("aria-invalid")).toBeUndefined();
+});
+
+const manyRows: User[] = Array.from({ length: 5 }, (_, index) => {
+  return { role: "Engineer", id: String(index + 1), name: `User ${index + 1}` };
+});
+
+function findButton(label: RegExp | string) {
+  return Array.from(document.body.querySelectorAll("button")).find((item) => {
+    const text = item.textContent?.replace(/\s+/g, " ").trim() ?? "";
+
+    return typeof label === "string" ? text === label : label.test(text);
+  });
+}
+
+function findMenuItem(label: string) {
+  return Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+    (item) => {
+      return item.textContent?.trim() === label;
+    },
+  ) as undefined | HTMLElement;
+}
+
+test("it should filter rows without a filters binding", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns: filterColumns },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  findOverlayCheckbox("Engineer")?.click();
+  await flushPromises();
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.text()).toContain("Ada Lovelace");
+  expect(wrapper.text()).not.toContain("Alan Turing");
+});
+
+test("it should keep the selection with only update:selection", async () => {
+  const onSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+    },
+  });
+
+  const checkbox = wrapper.findAll('input[aria-label="Select row"]')[0]!;
+
+  await checkbox.setValue(true);
+
+  expect(onSelection).toHaveBeenCalledWith(["1"]);
+  expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+});
+
+test("it should count the selection summary against every row while searching", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      showSearch: true,
+      selection: ["1", "2"],
+      getRowId: (row: User) => row.id,
+    },
+  });
+
+  await wrapper.get('input[aria-label="Search"]').setValue("Ada");
+
+  expect(wrapper.text()).toContain("2 of 2 row(s) selected.");
+});
+
+test("it should run an action with the state of the table", async () => {
+  const onSelect = vi.fn();
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1"],
+      getRowId: (row: User) => row.id,
+      actions: [{ title: "Exports", items: [{ onSelect, label: "Export" }] }],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("Exports");
+  expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+
+  findMenuItem("Export")?.click();
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+  expect(onSelect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      search: "",
+      filters: {},
+      sorting: null,
+      columnSearch: {},
+      selection: ["1"],
+      resultsSelection: null,
+    }),
+  );
+  expect(wrapper.exists()).toBe(true);
+});
+
+test("it should clear the selection from the action context", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1"],
+      getRowId: (row: User) => row.id,
+      actions: [
+        {
+          items: [
+            {
+              label: "Block",
+              needsSelection: true,
+              onSelect: (context) => context.clearSelection(),
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+  findMenuItem("Block")?.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("update:selection")?.[0]).toEqual([[]]);
+});
+
+test("it should disable selection actions until a row is selected", async () => {
+  const onSelect = vi.fn();
+
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: [],
+      getRowId: (row: User) => row.id,
+      actions: [
+        {
+          items: [
+            { label: "Export", onSelect: vi.fn() },
+            { onSelect, label: "Block", color: "error", needsSelection: true },
+          ],
+        },
+      ],
+    },
+  });
+
+  findButton("Actions")?.click();
+  await flushPromises();
+
+  const item = findMenuItem("Block")!;
+
+  item.click();
+  await flushPromises();
+
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(item.getAttribute("tabindex")).toBe("0");
+  expect(item.className).toContain("text-error-600");
+  expect(item.getAttribute("aria-disabled")).toBe("true");
+  expect(findMenuItem("Export")?.getAttribute("aria-disabled")).toBeNull();
+});
+
+test("it should show the selected count on the actions button", () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1", "2"],
+      getRowId: (row: User) => row.id,
+      actions: [{ items: [{ label: "Block", needsSelection: true }] }],
+    },
+  });
+
+  expect(findButton(/^Actions ?2$/)).toBeTruthy();
+});
+
+test("it should offer every filtered row once the page is selected", async () => {
+  const onSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      page: 1,
+      columns,
+      perPage: 2,
+      rows: manyRows,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+    },
+  });
+
+  expect(wrapper.text()).not.toContain("Select all 5 results");
+
+  await wrapper.get('input[aria-label="Select all rows"]').setValue(true);
+
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "All 2 rows on this page are selected.",
+  );
+
+  const offer = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Select all 5 results");
+
+  await offer?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith(["1", "2", "3", "4", "5"]);
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "All 5 results are selected.",
+  );
+
+  const clear = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Clear selection");
+
+  await clear?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith([]);
+});
+
+test("it should select every server result through resultsSelection", async () => {
+  const onSelection = vi.fn();
+  const onResultsSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      page: 1,
+      columns,
+      totalCount: 40,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+      "onUpdate:resultsSelection": onResultsSelection,
+    },
+  });
+
+  await wrapper.get('input[aria-label="Select all rows"]').setValue(true);
+
+  const offer = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Select all 40 results");
+
+  await offer?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith([]);
+  expect(wrapper.text()).toContain("40 of 40 row(s) selected.");
+  expect(onResultsSelection).toHaveBeenLastCalledWith({ excluded: [] });
+
+  await wrapper.findAll('input[aria-label="Select row"]')[0]!.setValue(false);
+
+  expect(onResultsSelection).toHaveBeenLastCalledWith({ excluded: ["1"] });
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "39 of 40 results selected.",
+  );
+});
+
+test("it should not offer every server result without resultsSelection", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      page: 1,
+      columns,
+      selection: [],
+      totalCount: 40,
+      getRowId: (row: User) => row.id,
+    },
+  });
+
+  await wrapper.setProps({ selection: ["1", "2"] });
+
+  expect(wrapper.text()).not.toContain("Select all 40");
+});
+
+test("it should clear every selected result when a filter changes", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      page: 1,
+      totalCount: 40,
+      columns: filterColumns,
+      getRowId: (row: User) => row.id,
+      resultsSelection: { excluded: [] },
+    },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  findOverlayCheckbox("Engineer")?.click();
+  await flushPromises();
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:resultsSelection")?.[0]).toEqual([null]);
+});
+
+test("it should mark visible columns and dim the ones that cannot hide", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      showColumnVisibility: true,
+      columns: [
+        { id: "name", header: "Name", hideable: false },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  const name = findColumnItem("Name")!;
+  const role = findColumnItem("Role")!;
+
+  name.click();
+  role.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  await flushPromises();
+
+  expect(wrapper.get("thead").text()).toBe("Name");
+  expect(name.getAttribute("aria-checked")).toBe("true");
+  expect(name.getAttribute("aria-disabled")).toBe("true");
+  expect(role.getAttribute("aria-checked")).toBe("false");
+  expect(document.body.textContent).toContain("Toggle columns");
+});
+
+test("it should put the search first and the toolbar buttons last", () => {
+  const wrapper = mountDataTable({
+    slots: {
+      toolbarActions: () => h("button", { type: "button" }, "Print"),
+    },
+    props: {
+      rows,
+      columns,
+      showSearch: true,
+      showColumnVisibility: true,
+      actions: [{ items: [{ label: "Export" }] }],
+    },
+  });
+
+  const order = wrapper
+    .findAll('input[aria-label="Search"], button')
+    .map((element) => {
+      return element.attributes("aria-label") ?? element.text();
+    })
+    .slice(0, 4);
+
+  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(findColumnsButton(wrapper).find(".sr-only").exists()).toBe(true);
+});
+
+type Order = { createdAt: Date; id: string; role: string; total: number };
+
+const orders: Order[] = [
+  { id: "1", total: 50, role: "eng", createdAt: new Date(2026, 1, 10) },
+  { id: "2", total: 150, role: "ops", createdAt: new Date(2026, 2, 31, 18) },
+];
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order" },
+  {
+    id: "role",
+    header: "Role",
+    filters: [
+      { value: "eng", label: "Engineer" },
+      { label: "Ops", value: "ops" },
+    ],
+  },
+  { id: "total", header: "Total", range: "number" },
+  { range: "date", id: "createdAt", header: "Created at" },
+];
+
+function findRemoveButton(column: string) {
+  return document.body.querySelector<HTMLElement>(
+    `[aria-label="Remove ${column} filter"]`,
+  );
+}
+
+test("it should emit update:columnRanges when a number range is applied", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columnRanges: {},
+      columns: orderColumns.slice(0, 3),
+    },
+  });
+
+  await wrapper.findAll('[aria-label="Filter column"]')[1].trigger("click");
+  await flushPromises();
+
+  const from = Array.from(document.body.querySelectorAll("label"))
+    .find((label) => label.textContent?.trim() === "From")
+    ?.closest("div")
+    ?.parentElement?.querySelector("input");
+
+  await new DOMWrapper(from as HTMLInputElement).setValue("100");
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:columnRanges")?.[0]).toEqual([
+    { total: { from: 100 } },
+  ]);
+});
+
+test("it should show From and To date fields for a date range", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows: orders, columns: orderColumns.slice(3) },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("To");
+  expect(document.body.textContent).toContain("From");
+});
+
+test("it should hide rows outside a client range", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      columnRanges: { total: { from: 100 } },
+    },
+  });
+
+  expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+  expect(wrapper.find("tbody").text()).toContain("150");
+
+  await wrapper.setProps({
+    columnRanges: { createdAt: { to: new Date(2026, 2, 31) } },
+  });
+
+  expect(wrapper.findAll("tbody tr")).toHaveLength(2);
+});
+
+test("it should show one chip per filtered column", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng", "ops"] },
+      columnRanges: { total: { to: 200, from: 100 } },
+    },
+  });
+
+  const group = wrapper.get('[role="group"][aria-label="Active filters"]');
+
+  expect(group.text()).toContain("Clear filters");
+  expect(group.text()).toContain("Total: 100 – 200");
+  expect(group.text()).toContain("Role: Engineer, Ops");
+});
+
+test("it should not show the active filters row without a filter", () => {
+  const wrapper = mountDataTable({
+    props: { rows: orders, columns: orderColumns, showActiveFilters: true },
+  });
+
+  expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false);
+});
+
+test("it should remove a chip and move the focus to the next one", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng"] },
+      columnRanges: { total: { from: 100 } },
+      "onUpdate:filters": (filters: Record<string, string[]>) => {
+        void wrapper.setProps({ filters });
+      },
+    },
+  });
+
+  findRemoveButton("Role")?.click();
+  await flushPromises();
+
+  expect(wrapper.text()).not.toContain("Role:");
+  expect(document.activeElement).toBe(findRemoveButton("Total"));
+});
+
+test("it should clear every filter and focus the search field", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      showSearch: true,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng"] },
+      "onUpdate:filters": (filters: Record<string, string[]>) => {
+        void wrapper.setProps({ filters });
+      },
+    },
+  });
+
+  clickOverlayButton("Clear filters");
+  await flushPromises();
+
+  const search = wrapper.get('input[aria-label="Search"]').element;
+
+  expect(document.activeElement).toBe(search);
+  expect(wrapper.emitted("update:columnRanges")).toBeUndefined();
+  expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false);
+});
+
+test("it should pass the column ranges to the action context", async () => {
+  const onSelect = vi.fn();
+
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      columnRanges: { total: { from: 100 } },
+      actions: [{ items: [{ onSelect, label: "Export" }] }],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+  findMenuItem("Export")?.click();
+
+  expect(onSelect.mock.calls[0][0].columnRanges).toEqual({
+    total: { from: 100 },
+  });
+});
+
+const sizedColumns: DataTableColumn<User>[] = [
+  { id: "name", width: 200, header: "Name" },
+  { id: "role", header: "Role", resizable: false },
+];
+
+function findResizeHandle(label: string) {
+  return document.body.querySelector<HTMLElement>(
+    `[role="separator"][aria-label="${label}"]`,
+  );
+}
+
+function findMoveHandle(label: string) {
+  return document.body.querySelector<HTMLElement>(
+    `button[aria-label="${label}"]`,
+  );
+}
+
+function dispatchKey(target: null | HTMLElement, key: string) {
+  target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+}
+
+test("it should render a resize handle on each resizable header", () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  const handle = findResizeHandle("Resize Name");
+
+  expect(findResizeHandle("Resize Role")).toBeNull();
+  expect(handle?.getAttribute("aria-valuemin")).toBe("64");
+  expect(handle?.getAttribute("aria-valuenow")).toBe("200");
+  expect(handle?.getAttribute("aria-orientation")).toBe("vertical");
+});
+
+test("it should resize a column from the keyboard and reset it with Enter", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      resizable: true,
+      columns: sizedColumns,
+      columnWidths: { role: 120 },
+    },
+  });
+
+  dispatchKey(findResizeHandle("Resize Name"), "ArrowRight");
+  await wrapper.setProps({ columnWidths: { name: 216, role: 120 } });
+  dispatchKey(findResizeHandle("Resize Name"), "Enter");
+
+  expect(wrapper.emitted("update:columnWidths")).toEqual([
+    [{ name: 216, role: 120 }],
+    [{ role: 120 }],
+  ]);
+});
+
+test("it should report the width once a drag ends", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  const handle = findResizeHandle("Resize Name");
+
+  handle?.dispatchEvent(
+    new PointerEvent("pointerdown", { button: 0, clientX: 100 }),
+  );
+  window.dispatchEvent(new PointerEvent("pointermove", { clientX: 150 }));
+
+  expect(handle?.closest("th")?.style.width).toBe("250px");
+  expect(wrapper.emitted("update:columnWidths")).toBeUndefined();
+
+  window.dispatchEvent(new PointerEvent("pointerup"));
+
+  expect(wrapper.emitted("update:columnWidths")).toEqual([[{ name: 250 }]]);
+});
+
+test("it should keep a resized width without a columnWidths binding", async () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: { rows, resizable: true, columns: sizedColumns },
+  });
+
+  dispatchKey(findResizeHandle("Resize Name"), "ArrowLeft");
+  await flushPromises();
+
+  const header = findResizeHandle("Resize Name")?.closest("th");
+
+  expect(header?.style.width).toBe("184px");
+});
+
+test("it should order the columns by columnOrder", () => {
+  const wrapper = mountDataTable({
+    props: { rows, columns, columnOrder: ["role", "name"] },
+  });
+
+  const headers = wrapper.findAll("th").map((header) => {
+    return header.text();
+  });
+
+  expect(headers).toEqual(["Role", "Name"]);
+});
+
+test("it should move a column from the keyboard in the Columns panel", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns, reorderable: true },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Role"), "ArrowUp");
+  await flushPromises();
+
+  const status = document.body.querySelector('[role="status"]');
+
+  expect(status?.textContent?.trim()).toBe("Role moved to position 1 of 2.");
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["role", "name"]]]);
+});
+
+test("it should keep a column inside its pinned group", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      reorderable: true,
+      columns: [
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Role"), "ArrowUp");
+
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["name", "role"]]]);
+});
+
+test("it should keep the order as a draft until OK when the panel has a footer", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns, reorderable: true, columnsShowFooter: true },
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  dispatchKey(findMoveHandle("Move Name"), "ArrowDown");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:columnOrder")).toBeUndefined();
+
+  clickOverlayButton("OK");
+
+  expect(wrapper.emitted("update:columnOrder")).toEqual([[["role", "name"]]]);
+});
+
+test("it should give the pinned columns their offset in px", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns: [
+        { id: "name", width: 160, header: "Name", sticky: "start" },
+        { id: "role", width: 120, header: "Role", sticky: "start" },
+      ],
+    },
+  });
+
+  const roleHeader = wrapper.findAll("th")[1]?.element as HTMLElement;
+
+  expect(roleHeader.style.left).toBe("160px");
 });
