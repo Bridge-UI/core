@@ -25,6 +25,7 @@ export {
   countDrawerTransitionLayers,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@/Layer/drawer";
@@ -52,6 +53,7 @@ export {
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   hasHigherFocusTrap,
   hasModalTransition,
   isFocusInHigherLayer,

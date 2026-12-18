@@ -673,6 +673,7 @@ export {
   findLayerEntry,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   getFocusedOrigin,
   getLayerCount,
   getLayerFocusTrapGuards,
@@ -682,6 +683,7 @@ export {
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   getSnackbarLiveRegion,
   getSnackbarStackLayout,
   getSnackbarTransitionClass,
@@ -748,6 +750,8 @@ export type {
 } from "@/Layer";
 export {
   DEFAULT_BREAKPOINTS,
+  SWIPE_FLICK_MIN_DISTANCE,
+  SWIPE_FLICK_SPEED,
   activateControlCard,
   breakpointObserverOptionsKey,
   buildBreakpointSnapshot,
@@ -755,6 +759,7 @@ export {
   createFocusTrap,
   createFocusable,
   createPositionable,
+  createSwipeGesture,
   cssLengthToPx,
   discoverBreakpointKeys,
   getFocusableElements,
@@ -785,6 +790,10 @@ export type {
   PositionOptions,
   PositionPlacement,
   PositionStrategy,
+  SwipeAxis,
+  SwipeDirection,
+  SwipeGesture,
+  SwipeGestureOptions,
 } from "@/Runtime";
 export {
   colorProps as accordionColorProps,
