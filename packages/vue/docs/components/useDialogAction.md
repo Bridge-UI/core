@@ -20,14 +20,17 @@ Mount `BridgeUIHosts` with the matching host (`BridgeDialogHost`, `BridgeModalHo
 const dialog = useDialogAction();
 
 const id = dialog.open({
+  color: "error",
   title: "Delete item?",
   description: "This action cannot be undone.",
   actions: {
     reject: { label: "Cancel" },
-    accept: { label: "Delete", color: "error" },
+    accept: { label: "Delete" },
   },
 });
 ```
+
+`color` sets the color of the accept action. The dialog is named by its title and described by its description, and the focus moves to its first action when it opens. Pass `modal: { autoFocus: false }` to keep the focus on the page.
 
 ### open
 

@@ -128,6 +128,9 @@ const footer = (
 | Prop                  | Type               | Default         | Description                                                                                                                             |
 | --------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `align`               | `ModalAlign`       | "middle-center" | Panel position on all breakpoints (`{row}-{column}` grid). Use `useBreakpoint` for a different align per viewport.                      |
+| `ariaDescribedBy`     | `string`           | —               | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
+| `ariaLabel`           | `string`           | —               | Accessible name for the dialog (`aria-label`).                                                                                          |
+| `ariaLabelledBy`      | `string`           | —               | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`          | `false`         | When true, focuses the first focusable element inside the dialog on open.                                                               |
 | `blur`                | `ModalBlur`        | "none"          | Backdrop blur on the overlay.                                                                                                           |
 | `children`            | `ReactNode`        | —               | The children to render inside the dialog panel.                                                                                         |

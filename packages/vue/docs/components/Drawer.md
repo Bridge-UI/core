@@ -101,6 +101,7 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 
 | Prop                  | Type                | Default | Description                                                                                                                             |
 | --------------------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaDescribedBy`     | `string`            | —       | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
 | `ariaLabel`           | `string`            | —       | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`            | —       | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`           | `false` | When true, focuses the first focusable element inside the drawer on open.                                                               |

@@ -21,9 +21,11 @@ const modal = useModalAction();
 
 const id = modal.open({
   component: SettingsForm,
-  modal: { size: "lg", title: "Settings" },
+  modal: { size: "lg", ariaLabelledBy: "settings-title" },
 });
 ```
+
+The modal has no title of its own: render it inside the component, and point `ariaLabelledBy` to its id so screen readers announce it.
 
 ### open
 
