@@ -1,12 +1,6 @@
 // ** External Imports
 import { remove } from "es-toolkit/array";
-import {
-  findLast,
-  isEmpty,
-  isNil,
-  isPlainObject,
-  take,
-} from "es-toolkit/compat";
+import { isEmpty, isNil, isPlainObject, take } from "es-toolkit/compat";
 
 // ** Local Imports
 import type {
@@ -16,58 +10,6 @@ import type {
   LayerRegistryEntry,
   LayerUpdatePatch,
 } from "@/Layer/types";
-
-/**
- * Invokes `onClose` and hides every visible entry.
- */
-export function closeAllLayers<T extends LayerRegistryEntry>(
-  entries: T[],
-): T[] {
-  let next = entries;
-
-  for (const entry of entries) {
-    if (entry.show) {
-      next = closeLayer(next, entry.id);
-    }
-  }
-
-  return next;
-}
-
-/**
- * Invokes `onClose` and hides the entry (imperative dismiss).
- *
- * `onClose` runs on the entry from the input array before returning the next
- * immutable snapshot. Synchronous callbacks that close other layers are supported,
- * but the caller must apply the returned array for state to update.
- */
-export function closeLayer<T extends LayerRegistryEntry>(
-  entries: T[],
-  id: LayerId,
-): T[] {
-  const entry = entries.find((item) => item.id === id);
-
-  if (!entry?.show) {
-    return entries;
-  }
-
-  entry.onClose?.();
-
-  return hideLayer(entries, id);
-}
-
-/**
- * Invokes `onClose` on the topmost visible entry and hides it.
- */
-export function closeTopLayer<T extends LayerRegistryEntry>(entries: T[]): T[] {
-  const top = findLast(entries, (entry) => entry.show);
-
-  if (!top) {
-    return entries;
-  }
-
-  return closeLayer(entries, top.id);
-}
 
 /**
  * RFC 4122 version-4 UUID via `Math.random()` (opaque layer keys, not secrets).
@@ -234,24 +176,6 @@ export function syncLayerShow<T extends LayerRegistryEntry>(
   return show
     ? updateLayer(entries, id, { show: true } as LayerPatch<T>)
     : hideLayer(entries, id);
-}
-
-/**
- * Closes the oldest visible entries until fewer than `max` remain visible.
- */
-export function trimLayersToMax<T extends LayerRegistryEntry>(
-  entries: T[],
-  max: number,
-): T[] {
-  let next = entries;
-  let visible = next.filter((entry) => entry.show);
-
-  while (visible.length >= max) {
-    next = closeLayer(next, visible[0]!.id);
-    visible = next.filter((entry) => entry.show);
-  }
-
-  return next;
 }
 
 /**

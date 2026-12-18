@@ -618,10 +618,7 @@ export {
   SNACKBAR_LEAVE_FALLBACK_MS,
   acquireLayerStackOrder,
   claimOpenMenu,
-  closeAllLayers,
-  closeLayer,
   closeOpenMenu,
-  closeTopLayer,
   completeLayerHide,
   countDrawerTransitionLayers,
   countModalTransitionLayers,
@@ -666,7 +663,6 @@ export {
   resolveEffectiveSnackbarTransition,
   subscribeLayerStack,
   syncLayerShow,
-  trimLayersToMax,
   updateLayer,
   updateLayerMerged,
 } from "@/Layer";
