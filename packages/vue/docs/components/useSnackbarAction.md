@@ -66,6 +66,14 @@ snackbar.open({
 </Button>
 ```
 
+### Position
+
+Snackbars use the `position` of the host. Pass `position` to show one somewhere else. Each position keeps its own stack:
+
+```ts
+snackbar.open({ title: "Copied", position: "top-center" });
+```
+
 ## API
 
 | Method              | Description                    |

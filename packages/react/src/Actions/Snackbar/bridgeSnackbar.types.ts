@@ -97,7 +97,8 @@ export type BridgeSnackbarHostProps = {
   max?: number;
 
   /**
-   * Notification stack position on the viewport.
+   * Default position of the snackbars on the viewport. Per-call
+   * `open({ position })` overrides it.
    *
    * @default "bottom-center"
    */

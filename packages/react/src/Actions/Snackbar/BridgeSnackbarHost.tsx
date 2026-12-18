@@ -4,7 +4,11 @@ import { useContext, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 // ** Core Imports
-import { completeLayerHide, mergeLayerShellProps } from "@bridge-ui/core/Layer";
+import {
+  completeLayerHide,
+  groupSnackbarsByPosition,
+  mergeLayerShellProps,
+} from "@bridge-ui/core/Layer";
 import {
   hasDocument,
   resolveModalPortalElement,
@@ -53,37 +57,42 @@ export function BridgeSnackbarHost({
   const snackbarEntry = bridge?.components?.Snackbar;
 
   const resolvedPosition = derived(() => {
-    return position ?? snackbarEntry?.defaultProps?.position ?? "bottom-center";
+    return (
+      position ??
+      hostSnackbar?.position ??
+      snackbarEntry?.defaultProps?.position ??
+      "bottom-center"
+    );
   });
 
-  const positionClass = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
+  const positionClasses = useMemo(() => {
+    return mergeBridgeUILayeredClasses(
       snackbarPositionProps,
       snackbarEntry?.tokens?.position,
     );
+  }, [snackbarEntry?.tokens?.position]);
 
-    return get(classes, resolvedPosition);
-  }, [resolvedPosition, snackbarEntry?.tokens?.position]);
+  const positionGroups = useMemo(() => {
+    return groupSnackbarsByPosition(api.entries, resolvedPosition);
+  }, [api.entries, resolvedPosition]);
 
-  const stackDirectionClass = derived(() => {
-    return resolvedPosition.startsWith("top") ? "flex-col" : "flex-col-reverse";
-  });
-
-  const stack = (
+  const stacks = positionGroups.map((group) => (
     <div
       data-snackbar-host
+      key={group.position}
       className={cn({
         "fixed inset-0 z-40 flex pointer-events-none px-4 py-6 sm:p-5 sm:pt-4": true,
-        [positionClass ?? ""]: true,
+        [get(positionClasses, group.position) ?? ""]: true,
       })}
     >
       <div
         className={cn({
           "flex w-full max-w-sm gap-y-2 pointer-events-auto": true,
-          [stackDirectionClass ?? ""]: true,
+          "flex-col": group.position.startsWith("top"),
+          "flex-col-reverse": !group.position.startsWith("top"),
         })}
       >
-        {api.entries.map((entry) => {
+        {group.entries.map((entry) => {
           const entryId = entry.id;
           const { actions, actionsPlacement, ...entrySnackbar } = entry.props;
 
@@ -134,7 +143,7 @@ export function BridgeSnackbarHost({
         })}
       </div>
     </div>
-  );
+  ));
 
   const portalElement = derived(() => {
     if (teleportTo === false || !hasDocument()) {
@@ -147,7 +156,7 @@ export function BridgeSnackbarHost({
   return (
     <BridgeSnackbarContext.Provider value={api}>
       {children}
-      {portalElement ? createPortal(stack, portalElement) : stack}
+      {portalElement ? createPortal(stacks, portalElement) : stacks}
     </BridgeSnackbarContext.Provider>
   );
 }
