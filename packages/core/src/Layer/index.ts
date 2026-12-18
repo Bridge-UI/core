@@ -53,7 +53,10 @@ export {
   closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
   getLayerCount,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   hideLayer,
   isLayerMounted,
   removeLayer,
@@ -65,8 +68,18 @@ export {
 export { mergeLayerShellProps } from "@/Layer/shell";
 export {
   SNACKBAR_LEAVE_FALLBACK_MS,
+  getSnackbarLiveRegion,
   getSnackbarTransitionClass,
+  groupSnackbarsByPosition,
   hasSnackbarTransition,
   resolveEffectiveSnackbarTransition,
 } from "@/Layer/snackbar";
-export type { LayerId } from "@/Layer/types";
+export type {
+  SnackbarPauseReason,
+  SnackbarPositionGroup,
+} from "@/Layer/snackbar";
+export type {
+  LayerEntriesStore,
+  LayerId,
+  LayerRegistryEntry,
+} from "@/Layer/types";

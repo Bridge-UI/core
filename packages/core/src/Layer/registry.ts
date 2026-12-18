@@ -1,9 +1,16 @@
 // ** External Imports
 import { remove } from "es-toolkit/array";
-import { findLast, isEmpty, isNil, isPlainObject } from "es-toolkit/compat";
+import {
+  findLast,
+  isEmpty,
+  isNil,
+  isPlainObject,
+  take,
+} from "es-toolkit/compat";
 
 // ** Local Imports
 import type {
+  LayerEntriesStore,
   LayerId,
   LayerPatch,
   LayerRegistryEntry,
@@ -105,12 +112,65 @@ export function createOpenLayerEntry<T extends LayerRegistryEntry>(
 }
 
 /**
+ * Hides the visible entries among `ids` and then invokes their `onClose`, one
+ * at a time. Entries are read and written through the store on each step, so an
+ * `onClose` that opens, closes or updates other layers is not overwritten.
+ */
+export function dismissLayers<T extends LayerRegistryEntry>(
+  store: LayerEntriesStore<T>,
+  ids: LayerId[],
+): void {
+  for (const id of ids) {
+    const entry = store.get().find((item) => item.id === id);
+
+    if (!entry?.show) {
+      continue;
+    }
+
+    store.set(hideLayer(store.get(), id));
+    entry.onClose?.();
+  }
+}
+
+/**
  * Number of mounted layers (visible or animating out).
  */
 export function getLayerCount<T extends LayerRegistryEntry>(
   entries: T[],
 ): number {
   return entries.length;
+}
+
+/**
+ * Ids of the visible entries, oldest first.
+ */
+export function getVisibleLayerIds<T extends LayerRegistryEntry>(
+  entries: T[],
+): LayerId[] {
+  return entries
+    .filter((entry) => {
+      return entry.show;
+    })
+    .map((entry) => {
+      return entry.id;
+    });
+}
+
+/**
+ * Ids of the oldest visible entries to close so a new one fits within `max`.
+ * Without a positive `max`, nothing has to close.
+ */
+export function getLayerIdsOverMax<T extends LayerRegistryEntry>(
+  entries: T[],
+  max?: number,
+): LayerId[] {
+  if (isNil(max) || max <= 0) {
+    return [];
+  }
+
+  const ids = getVisibleLayerIds(entries);
+
+  return take(ids, ids.length - max + 1);
 }
 
 /**
