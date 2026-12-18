@@ -1,6 +1,6 @@
 # Snackbar
 
-Toast notification portaled to the viewport. Sets `role="status"` and `aria-live="polite"` by default.
+Toast notification portaled to the viewport. Sets `role="status"` and `aria-live="polite"` by default, and `role="alert"` with `aria-live="assertive"` when `color` is `error`. Set `role` and `aria-live` to change them.
 
 ## Import
 
@@ -34,6 +34,8 @@ import { Snackbar } from "@bridge-ui/react/Components/Snackbar";
   onShowChange={setOpen}
 />
 ```
+
+The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
 
 ### Slots
 
