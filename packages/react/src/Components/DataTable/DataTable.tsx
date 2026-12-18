@@ -8,11 +8,13 @@ import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
+import { Button } from "@/Components/Button";
 import type {
   DataTableCustomProps,
   DataTableItemSlotProps,
   DataTableProps,
 } from "@/Components/DataTable/dataTable.types";
+import { DataTableActionsMenu } from "@/Components/DataTable/DataTableActionsMenu";
 import { DataTableColumnsMenu } from "@/Components/DataTable/DataTableColumnsMenu";
 import { DataTableFilterMenu } from "@/Components/DataTable/DataTableFilterMenu";
 import DataTablePagination from "@/Components/DataTable/DataTablePagination";
@@ -337,6 +339,7 @@ function DataTable<T extends Record<string, unknown>>(
   const {
     slots,
     merged,
+    pageIds,
     rowViews,
     rootBind,
     emptyBind,
@@ -347,17 +350,20 @@ function DataTable<T extends Record<string, unknown>>(
     footerBind,
     loadingBar,
     showSearch,
+    resultCount,
     searchValue,
     getHeadBind,
     headerViews,
     loadingBind,
     onToggleRow,
+    showActions,
     toolbarBind,
     getCellBind,
     columnCount,
     cursorPaged,
     showPerPage,
     showToolbar,
+    actionGroups,
     selectedBind,
     showSelected,
     getHeadAlign,
@@ -365,22 +371,28 @@ function DataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    selectAllBind,
+    selectedCount,
     showFooterBar,
     expandEnabled,
     footerBarBind,
+    clearSelection,
     loadingBarBind,
     paginationBind,
+    selectAllOffer,
     selectAllState,
     onChangeSearch,
     pageStatusBind,
     onToggleExpand,
     visibilityItems,
+    getActionContext,
     perPageLabelBind,
     perPageSlotProps,
     selectedSlotProps,
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    onSelectAllResults,
     paginationSlotProps,
     onCommitColumnFilter,
     onHiddenColumnsChange,
@@ -406,6 +418,32 @@ function DataTable<T extends Record<string, unknown>>(
     },
   );
 
+  const selectAllStatus = derived(() => {
+    if (selectAllOffer === "offer") {
+      return resolveMessage(
+        "All {{count}} rows on this page are selected.",
+        pageIds.length,
+        { count: pageIds.length },
+      );
+    }
+
+    if (selectAllOffer === "none") {
+      return "";
+    }
+
+    if (selectedCount < resultCount) {
+      return resolveMessage(
+        "{{selected}} of {{total}} results selected.",
+        selectedCount,
+        { total: resultCount, selected: selectedCount },
+      );
+    }
+
+    return resolveMessage("All {{total}} results are selected.", resultCount, {
+      total: resultCount,
+    });
+  });
+
   const pageStatus = resolveMessage("Page {{page}} of {{count}}", {
     page: paginationSlotProps.page,
     count: paginationSlotProps.count,
@@ -418,6 +456,15 @@ function DataTable<T extends Record<string, unknown>>(
           <div className="min-w-0 flex-1">{slots?.toolbar}</div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {showActions ? (
+              <DataTableActionsMenu
+                groups={actionGroups}
+                selectedCount={selectedCount}
+                getContext={getActionContext}
+                buttonSize={toolbarButtonSize}
+              />
+            ) : null}
+
             {visibilityEnabled ? (
               <div className="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800">
                 <DataTableColumnsMenu
@@ -447,6 +494,33 @@ function DataTable<T extends Record<string, unknown>>(
       ) : null}
 
       <div {...frameBind}>
+        {showSelected && selectionMultiple ? (
+          <div role="status" className="sr-only">
+            {selectAllStatus}
+          </div>
+        ) : null}
+
+        {selectAllOffer !== "none" ? (
+          <div {...selectAllBind}>
+            <span aria-hidden="true">{selectAllStatus}</span>
+
+            <Button
+              size="xs"
+              variant="flat"
+              color="primary"
+              onClick={
+                selectAllOffer === "offer" ? onSelectAllResults : clearSelection
+              }
+            >
+              {selectAllOffer === "offer"
+                ? resolveMessage("Select all {{total}} results", resultCount, {
+                    total: resultCount,
+                  })
+                : resolveMessage("Clear selection")}
+            </Button>
+          </div>
+        ) : null}
+
         <div className="relative">
           <Table {...tableProps}>
             <TableHeader {...merged.customProps?.header}>

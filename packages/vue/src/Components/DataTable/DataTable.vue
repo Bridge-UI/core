@@ -7,12 +7,14 @@ import {
   getDataTableControlSize,
   type DataTableColumnSearch,
   type DataTableFilters,
+  type DataTableResultsSelection,
   type PaginationCursor,
 } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
+import { Button } from "@/Components/Button";
 import { useDataTable } from "@/Components/DataTable/composables/useDataTable";
 import type {
   DataTableItemSlotProps,
@@ -20,6 +22,7 @@ import type {
   DataTableSlots,
   DataTableSorting,
 } from "@/Components/DataTable/dataTable.types";
+import DataTableActionsMenu from "@/Components/DataTable/DataTableActionsMenu.vue";
 import DataTableCellContent from "@/Components/DataTable/DataTableCellContent.vue";
 import DataTableColumnsMenu from "@/Components/DataTable/DataTableColumnsMenu.vue";
 import DataTableFilterMenu from "@/Components/DataTable/DataTableFilterMenu.vue";
@@ -66,6 +69,7 @@ const props = withDefaults(
       | "selection"
       | "columnSearch"
       | "hiddenColumns"
+      | "resultsSelection"
     >
   >(),
   {
@@ -96,9 +100,12 @@ const filters = defineModel<DataTableFilters>("filters");
 const sorting = defineModel<DataTableSorting>("sorting");
 const hiddenColumns = defineModel<string[]>("hiddenColumns");
 const columnSearch = defineModel<DataTableColumnSearch>("columnSearch");
+const resultsSelection =
+  defineModel<DataTableResultsSelection>("resultsSelection");
 
 const {
   merged,
+  pageIds,
   rowViews,
   rootBind,
   emptyBind,
@@ -113,12 +120,15 @@ const {
   headerViews,
   loadingBind,
   onToggleRow,
+  resultCount,
+  showActions,
   toolbarBind,
   getCellBind,
   columnCount,
   cursorPaged,
   showPerPage,
   showToolbar,
+  actionGroups,
   selectedBind,
   showSelected,
   getHeadAlign,
@@ -126,22 +136,28 @@ const {
   onTogglePage,
   onToggleSort,
   summaryCells,
+  selectAllBind,
+  selectedCount,
   showFooterBar,
   expandEnabled,
   footerBarBind,
+  clearSelection,
   loadingBarBind,
   paginationBind,
+  selectAllOffer,
   selectAllState,
   onChangeSearch,
   pageStatusBind,
   onToggleExpand,
   visibilityItems,
+  getActionContext,
   perPageLabelBind,
   perPageSlotProps,
   selectedSlotProps,
   resolvedPageCount,
   selectionMultiple,
   visibilityEnabled,
+  onSelectAllResults,
   paginationSlotProps,
   onCommitColumnFilter,
   onHiddenColumnsChange,
@@ -172,6 +188,7 @@ const {
     selection,
     columnSearch,
     hiddenColumns,
+    resultsSelection,
   },
 );
 
@@ -195,6 +212,54 @@ const selectionSummary = computed(() => {
     },
   );
 });
+
+const selectAllStatus = computed(() => {
+  if (selectAllOffer.value === "offer") {
+    return resolveMessage(
+      "All {{count}} rows on this page are selected.",
+      pageIds.value.length,
+      { count: pageIds.value.length },
+    );
+  }
+
+  if (selectAllOffer.value === "none") {
+    return "";
+  }
+
+  if (selectedCount.value < resultCount.value) {
+    return resolveMessage(
+      "{{selected}} of {{total}} results selected.",
+      selectedCount.value,
+      { total: resultCount.value, selected: selectedCount.value },
+    );
+  }
+
+  return resolveMessage(
+    "All {{total}} results are selected.",
+    resultCount.value,
+    { total: resultCount.value },
+  );
+});
+
+const selectAllAction = computed(() => {
+  if (selectAllOffer.value === "offer") {
+    return resolveMessage("Select all {{total}} results", resultCount.value, {
+      total: resultCount.value,
+    });
+  }
+
+  return resolveMessage("Clear selection");
+});
+
+function onSelectAllAction() {
+  if (selectAllOffer.value === "offer") {
+    onSelectAllResults();
+
+    return;
+  }
+
+  clearSelection();
+}
 
 const pageStatus = computed(() => {
   return resolveMessage("Page {{page}} of {{count}}", {
@@ -269,6 +334,14 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
+        <DataTableActionsMenu
+          v-if="showActions"
+          :groups="actionGroups"
+          :selected-count="selectedCount"
+          :get-context="getActionContext"
+          :button-size="toolbarButtonSize"
+        />
+
         <div
           v-if="visibilityEnabled"
           class="inline-flex items-center rounded-lg border border-dark-200 bg-white p-px dark:border-dark-700 dark:bg-dark-800"
@@ -296,6 +369,27 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
     </div>
 
     <div v-bind="frameBind">
+      <div
+        role="status"
+        class="sr-only"
+        v-if="showSelected && selectionMultiple"
+      >
+        {{ selectAllStatus }}
+      </div>
+
+      <div v-bind="selectAllBind" v-if="selectAllOffer !== 'none'">
+        <span aria-hidden="true">{{ selectAllStatus }}</span>
+
+        <Button
+          size="xs"
+          variant="flat"
+          color="primary"
+          v-on:click="onSelectAllAction"
+        >
+          {{ selectAllAction }}
+        </Button>
+      </div>
+
       <div class="relative">
         <Table v-bind="tableProps">
           <TableHeader v-bind="merged.customProps?.header">

@@ -244,3 +244,48 @@ test("it should render a cursor pager instead of the page status", () => {
   cy.get("button[aria-label='Previous']").should("be.enabled").click();
   cy.get("@onCursorChange").should("have.been.calledOnceWith", "a");
 });
+
+test("it should run the actions menu from the keyboard", () => {
+  const onExport = cy.stub().as("export");
+  const onBlock = cy.stub().as("block");
+
+  cy.mount(
+    <DataTable
+      selection={[]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={() => {}}
+      rows={[{ id: "1", name: "Ada Lovelace" }]}
+      actions={[
+        {
+          title: "Bulk actions",
+          items: [
+            { label: "Block", onSelect: onBlock, needsSelection: true },
+            { label: "Export", onSelect: onExport },
+          ],
+        },
+      ]}
+    />,
+  );
+
+  cy.contains("button", "Actions").click();
+  cy.get('[role="menu"]').should("be.visible");
+  cy.focused().should("have.text", "Block");
+
+  cy.focused().type("{enter}");
+  cy.get("@block").should("not.have.been.called");
+
+  cy.focused().type("{downArrow}");
+  cy.focused().should("have.text", "Export");
+  cy.focused().type("{enter}");
+
+  cy.get('[role="menu"]').should("not.exist");
+  cy.get("@export").should("have.been.calledOnce");
+  cy.focused().should("contain.text", "Actions");
+
+  cy.focused().type("{downArrow}");
+  cy.get('[role="menu"]').should("be.visible");
+  cy.focused().type("{esc}");
+  cy.get('[role="menu"]').should("not.exist");
+  cy.focused().should("contain.text", "Actions");
+});

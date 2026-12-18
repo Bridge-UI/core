@@ -3,6 +3,8 @@ import type { HTMLAttributes, Slot, VNodeChild } from "vue";
 
 // ** Core Imports
 import type {
+  DataTableActionContext,
+  DataTableActionItemBase,
   DataTableColumnBase,
   DataTableColumnClasses,
   DataTableColumnSearch,
@@ -12,6 +14,7 @@ import type {
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
@@ -29,6 +32,7 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { IconSource } from "@/Adapters/Icon";
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
 import type { DataTablePaginationOwnProps } from "@/Components/DataTable/dataTablePagination.types";
 import type { PaginationOwnProps } from "@/Components/Pagination/pagination.types";
@@ -44,6 +48,7 @@ import type {
 import type { TextFieldOwnProps } from "@/Components/TextField/textField.types";
 
 export type {
+  DataTableActionContext,
   DataTableColumnBase,
   DataTableColumnClasses,
   DataTableColumnSearch,
@@ -53,12 +58,24 @@ export type {
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
   DataTableStickyEdge,
   DataTableStickyHeader,
 };
+
+/**
+ * One action of the actions menu. `onSelect` receives the state of the table.
+ */
+export type DataTableActionItem =
+  DataTableActionItemBase<DataTableActionContext> & {
+    /**
+     * Leading icon.
+     */
+    icon?: IconSource;
+  };
 
 /**
  * Column definition with Vue renderers.
@@ -89,6 +106,18 @@ export type DataTableColumn<T> = Omit<DataTableColumnBase<T>, "align"> & {
    */
   summary?: (rows: T[]) => VNodeChild;
 };
+
+export interface DataTableActionGroup {
+  /**
+   * The actions of the group.
+   */
+  items: DataTableActionItem[];
+
+  /**
+   * Title shown above the actions.
+   */
+  title?: string;
+}
 
 export interface DataTableClasses {
   /**
@@ -156,6 +185,12 @@ export interface DataTableClasses {
    * Classes merged onto the toolbar search field.
    */
   search?: string;
+
+  /**
+   * Classes merged onto the line above the header that offers to select
+   * every result.
+   */
+  selectAll?: string;
 
   /**
    * Classes merged onto the selection summary in the chrome footer.
@@ -312,6 +347,14 @@ export interface DataTableCustomProps {
   search?: Partial<Omit<TextFieldOwnProps, "modelValue">>;
 
   /**
+   * Props forwarded to the line above the header that offers to select every
+   * result.
+   *
+   * @default undefined
+   */
+  selectAll?: HTMLAttributes;
+
+  /**
    * Props forwarded to the selection summary in the chrome footer.
    *
    * @default undefined
@@ -379,6 +422,12 @@ export interface DataTableEmits {
   "update:perPage": [perPage: number];
 
   /**
+   * Emitted when every result is selected, or when that selection changes or
+   * ends (`v-model:resultsSelection`).
+   */
+  "update:resultsSelection": [resultsSelection: DataTableResultsSelection];
+
+  /**
    * Emitted when the toolbar search query should update (`v-model:search`).
    */
   "update:search": [query: string];
@@ -398,6 +447,14 @@ export interface DataTableEmits {
  * Opinionated data table. Compose with `columns` / `rows`.
  */
 export interface DataTableOwnProps<T> {
+  /**
+   * Groups of actions shown in an Actions menu in the toolbar. Each action
+   * receives the selection, filters, search and sorting of the table.
+   *
+   * @default undefined
+   */
+  actions?: DataTableActionGroup[];
+
   /**
    * Classes for DataTable regions.
    *
@@ -564,6 +621,16 @@ export interface DataTableOwnProps<T> {
   prevCursor?: PaginationCursor;
 
   /**
+   * Every result selected through "Select all results" on server data:
+   * `null` for only the ids in `selection`, or every row that matches the
+   * current filters and search except the `excluded` ids. Binding it turns
+   * on the offer. Changing the filters or the search sets it back to `null`.
+   *
+   * @default undefined
+   */
+  resultsSelection?: DataTableResultsSelection;
+
+  /**
    * Corner radius of the table wrapper, header, and footer.
    *
    * @default "lg"
@@ -587,7 +654,8 @@ export interface DataTableOwnProps<T> {
   search?: string;
 
   /**
-   * Controlled selected row ids.
+   * Controlled selected row ids. Stays `[]` while every result is selected
+   * (see `resultsSelection`).
    *
    * @default undefined
    */

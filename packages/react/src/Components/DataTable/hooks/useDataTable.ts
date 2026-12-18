@@ -57,8 +57,6 @@ import {
   getDataTablePerPageSelectOptions,
   getDataTableResolvedPageCount,
   getDataTableResolvedPerPage,
-  getDataTableSelectAllState,
-  getDataTableSelectionTotal,
   getDataTableStickyPing,
   getDataTableViewAlign,
   isDataTableClientPaged,
@@ -86,17 +84,14 @@ import {
   selectionToRowSelection,
   setDataTableColumnFilter,
   setDataTableColumnSearch,
-  setDataTableRowSelection,
   sliceDataTablePage,
   toggleDataTableColumnVisibility,
-  toggleDataTablePageSelection,
   toggleDataTableRowExpansion,
   toggleDataTableSorting,
   type DataTableCellView as CoreDataTableCellView,
   type DataTableHeaderView as CoreDataTableHeaderView,
   type DataTablePaginationSlotProps,
   type DataTablePerPageSlotProps,
-  type DataTableSelectedSlotProps,
   type DataTableVisibilityItem,
 } from "@bridge-ui/core/Domain";
 import { tableVariantProps as variantProps } from "@bridge-ui/core/Tokens";
@@ -110,11 +105,17 @@ import {
 
 // ** Local Imports
 import type {
+  DataTableActionContext,
+  DataTableActionGroup,
   DataTableColumn,
+  DataTableColumnSearch,
+  DataTableFilters,
   DataTableOwnProps,
   DataTableProps,
   DataTableSorting,
 } from "@/Components/DataTable/dataTable.types";
+import { useDataTableSelection } from "@/Components/DataTable/hooks/useDataTableSelection";
+import { useDataTableValue } from "@/Components/DataTable/hooks/useDataTableValue";
 import {
   derived,
   mergePartBind,
@@ -130,6 +131,7 @@ const dataTableBridgeKeys = [
   "slots",
   "cursor",
   "search",
+  "actions",
   "classes",
   "columns",
   "filters",
@@ -164,11 +166,13 @@ const dataTableBridgeKeys = [
   "onPerPageChange",
   "onSortingChange",
   "onExpandedChange",
+  "resultsSelection",
   "columnsShowFooter",
   "onSelectionChange",
   "onColumnSearchChange",
   "showColumnVisibility",
   "onHiddenColumnsChange",
+  "onResultsSelectionChange",
 ] as const satisfies readonly (
   | "onPageChange"
   | "onCursorChange"
@@ -180,6 +184,7 @@ const dataTableBridgeKeys = [
   | "onSelectionChange"
   | "onColumnSearchChange"
   | "onHiddenColumnsChange"
+  | "onResultsSelectionChange"
   | keyof DataTableOwnProps<unknown>
 )[];
 
@@ -215,6 +220,7 @@ type DataTableMerged<T> = MergeLibDefaults<
     | "onSelectionChange"
     | "onColumnSearchChange"
     | "onHiddenColumnsChange"
+    | "onResultsSelectionChange"
   >;
 
 type DataTableAlign = NonNullable<DataTableColumn<unknown>["align"]>;
@@ -251,6 +257,9 @@ const chromeColumn = {
 const EMPTY_ROWS: never[] = [];
 const EMPTY_COLUMNS: never[] = [];
 const EMPTY_IDS: string[] = [];
+const EMPTY_FILTERS: DataTableFilters = {};
+const EMPTY_ACTIONS: DataTableActionGroup[] = [];
+const EMPTY_COLUMN_SEARCH: DataTableColumnSearch = {};
 const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   rowSelectionFeature,
@@ -300,54 +309,59 @@ export function useDataTable<T extends Record<string, unknown>>(
   const mergedRef = useRef(merged);
   mergedRef.current = merged;
 
-  const [uncontrolledSorting, setUncontrolledSorting] =
-    useState<DataTableSorting>(null);
-  const uncontrolledSortingRef = useRef(uncontrolledSorting);
-  uncontrolledSortingRef.current = uncontrolledSorting;
+  const {
+    read: readSorting,
+    apply: applySorting,
+    value: resolvedSorting,
+  } = useDataTableValue<DataTableSorting>(
+    merged.sorting,
+    merged.onSortingChange,
+    null,
+  );
 
-  const resolvedSorting = derived(() => {
-    return merged.sorting !== undefined ? merged.sorting : uncontrolledSorting;
-  });
+  const {
+    read: readSearch,
+    apply: applySearch,
+    value: resolvedSearch,
+  } = useDataTableValue(merged.search, merged.onSearchChange, "");
 
-  const applySorting = useCallback((next: DataTableSorting) => {
-    mergedRef.current.onSortingChange?.(next);
+  const {
+    value: filters,
+    read: readFilters,
+    apply: applyFilters,
+  } = useDataTableValue(merged.filters, merged.onFiltersChange, EMPTY_FILTERS);
 
-    if (mergedRef.current.sorting === undefined) {
-      uncontrolledSortingRef.current = next;
-      setUncontrolledSorting(next);
-    }
-  }, []);
+  const {
+    value: columnSearch,
+    read: readColumnSearch,
+    apply: applyColumnSearch,
+  } = useDataTableValue(
+    merged.columnSearch,
+    merged.onColumnSearchChange,
+    EMPTY_COLUMN_SEARCH,
+  );
 
-  const [uncontrolledSearch, setUncontrolledSearch] = useState("");
-  const uncontrolledSearchRef = useRef(uncontrolledSearch);
-  uncontrolledSearchRef.current = uncontrolledSearch;
+  const {
+    value: expandedIds,
+    read: readExpanded,
+    apply: applyExpanded,
+  } = useDataTableValue(merged.expanded, merged.onExpandedChange, EMPTY_IDS);
 
-  const resolvedSearch = derived(() => {
-    return merged.search !== undefined ? merged.search : uncontrolledSearch;
-  });
+  const {
+    value: selectionIds,
+    read: readSelection,
+    apply: applySelection,
+  } = useDataTableValue(merged.selection, merged.onSelectionChange, EMPTY_IDS);
 
-  const [uncontrolledHiddenColumns, setUncontrolledHiddenColumns] =
-    useState<string[]>(EMPTY_IDS);
-  const uncontrolledHiddenColumnsRef = useRef(uncontrolledHiddenColumns);
-  uncontrolledHiddenColumnsRef.current = uncontrolledHiddenColumns;
-
-  const applySearch = useCallback((query: string) => {
-    mergedRef.current.onSearchChange?.(query);
-
-    if (mergedRef.current.search === undefined) {
-      uncontrolledSearchRef.current = query;
-      setUncontrolledSearch(query);
-    }
-  }, []);
-
-  const applyHiddenColumns = useCallback((ids: string[]) => {
-    mergedRef.current.onHiddenColumnsChange?.(ids);
-
-    if (mergedRef.current.hiddenColumns === undefined) {
-      uncontrolledHiddenColumnsRef.current = ids;
-      setUncontrolledHiddenColumns(ids);
-    }
-  }, []);
+  const {
+    value: hiddenColumns,
+    read: readHiddenColumns,
+    apply: applyHiddenColumns,
+  } = useDataTableValue(
+    merged.hiddenColumns,
+    merged.onHiddenColumnsChange,
+    EMPTY_IDS,
+  );
 
   const rootInheritedAttrs = useMemo(() => {
     return omit(inheritedAttrs, ["children"]);
@@ -375,20 +389,6 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const rows = derived(() => {
     return merged.rows ?? EMPTY_ROWS;
-  });
-
-  const hiddenColumns = derived(() => {
-    return merged.hiddenColumns !== undefined
-      ? merged.hiddenColumns
-      : uncontrolledHiddenColumns;
-  });
-
-  const expandedIds = derived(() => {
-    return merged.expanded ?? EMPTY_IDS;
-  });
-
-  const selectionIds = derived(() => {
-    return merged.selection ?? EMPTY_IDS;
   });
 
   const columnsById = useMemo(() => {
@@ -484,14 +484,14 @@ export function useDataTable<T extends Record<string, unknown>>(
   }, [resolvedSorting]);
 
   const columnFilters = useMemo((): ColumnFiltersState => {
-    return map(merged.filters ?? {}, (value, id) => {
+    return map(filters, (value, id) => {
       return { id, value };
     });
-  }, [merged.filters]);
+  }, [filters]);
 
   const rowSelection = useMemo((): RowSelectionState => {
-    return selectionToRowSelection(merged.selection);
-  }, [merged.selection]);
+    return selectionToRowSelection(selectionIds);
+  }, [selectionIds]);
 
   const columnVisibility = useMemo((): ColumnVisibilityState => {
     return fromPairs(
@@ -555,20 +555,17 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const onRowSelectionChange = useCallback<OnChangeFn<RowSelectionState>>(
     (updater) => {
-      const current = selectionToRowSelection(mergedRef.current.selection);
+      const current = selectionToRowSelection(readSelection());
       const next = isFunction(updater) ? updater(current) : updater;
 
-      mergedRef.current.onSelectionChange?.(rowSelectionToIds(next));
+      applySelection(rowSelectionToIds(next));
     },
-    [],
+    [readSelection, applySelection],
   );
 
   const onSortingChange = useCallback<OnChangeFn<SortingState>>(
     (updater) => {
-      const currentSorting =
-        mergedRef.current.sorting !== undefined
-          ? (mergedRef.current.sorting ?? null)
-          : uncontrolledSortingRef.current;
+      const currentSorting = readSorting();
       const current = currentSorting
         ? [{ id: currentSorting.id, desc: currentSorting.desc }]
         : [];
@@ -577,7 +574,7 @@ export function useDataTable<T extends Record<string, unknown>>(
 
       applySorting(first ? { id: first.id, desc: first.desc } : null);
     },
-    [applySorting],
+    [readSorting, applySorting],
   );
 
   const table = useTable({
@@ -610,7 +607,7 @@ export function useDataTable<T extends Record<string, unknown>>(
         !rowMatchesDataTableColumnSearch(
           row.original,
           columns,
-          merged.columnSearch,
+          columnSearch,
           hiddenColumns,
         )
       ) {
@@ -627,10 +624,10 @@ export function useDataTable<T extends Record<string, unknown>>(
   }, [
     columns,
     serverPaged,
+    columnSearch,
     hiddenColumns,
     resolvedSearch,
     tableRowModelRows,
-    merged.columnSearch,
   ]);
 
   const pagedRows = useMemo(() => {
@@ -645,32 +642,62 @@ export function useDataTable<T extends Record<string, unknown>>(
     return map(pagedRows, "id");
   }, [pagedRows]);
 
-  const selectAllState = useMemo(() => {
-    return getDataTableSelectAllState(pageIds, selectionIds);
-  }, [pageIds, selectionIds]);
+  const resultIds = useMemo(() => {
+    return map(searchedRows, "id");
+  }, [searchedRows]);
+
+  const {
+    onToggleRow,
+    readResults,
+    resultCount,
+    onTogglePage,
+    isRowSelected,
+    selectedCount,
+    clearSelection,
+    selectAllOffer,
+    selectAllState,
+    selectedSlotProps,
+    onSelectAllResults,
+    resetResultsSelection,
+  } = useDataTableSelection({
+    pageIds,
+    resultIds,
+    serverPaged,
+    rowCount: rows.length,
+    multiple: selectionMultiple,
+    totalCount: merged.totalCount,
+    selectionMode: merged.selectionMode,
+    resultsSelection: merged.resultsSelection,
+    onResultsSelectionChange: merged.onResultsSelectionChange,
+    selection: {
+      read: readSelection,
+      value: selectionIds,
+      apply: applySelection,
+    },
+  });
 
   const headerViews = useMemo((): DataTableHeaderView[] => {
     const headerGroup = head(table.getHeaderGroups());
 
     return resolveDataTableHeaderViews({
-      filters: merged.filters,
+      filters,
+      columnSearch,
       sorting: resolvedSorting,
       columnsById: columnsById,
-      columnSearch: merged.columnSearch,
       stickyHeader: stickyHeaderEnabled,
       columnIds: (headerGroup?.headers ?? []).map((header) => {
         return header.column.id;
       }),
     });
   }, [
+    filters,
     columnDefs,
     columnsById,
+    columnSearch,
     sortingState,
-    merged.filters,
     resolvedSorting,
     columnVisibility,
     tableRowModelRows,
-    merged.columnSearch,
     stickyHeaderEnabled,
   ]);
 
@@ -681,8 +708,8 @@ export function useDataTable<T extends Record<string, unknown>>(
       return {
         id: row.id,
         original: row.original,
+        selected: isRowSelected(row.id),
         expanded: expandedIds.includes(row.id),
-        selected: selectionIds.includes(row.id),
         cells: resolveDataTableRowCells({
           insets,
           row: row.original,
@@ -693,7 +720,7 @@ export function useDataTable<T extends Record<string, unknown>>(
         }),
       };
     });
-  }, [columnsById, expandedIds, headerViews, pagedRows, selectionIds]);
+  }, [pagedRows, columnsById, expandedIds, headerViews, isRowSelected]);
 
   const columnCount = derived(() => {
     return headerViews.length;
@@ -1122,6 +1149,20 @@ export function useDataTable<T extends Record<string, unknown>>(
     footerLayout.breakpoint,
   ]);
 
+  const selectAllBind = useMemo(() => {
+    return mergePartBind(
+      customProps?.selectAll,
+      {},
+      {
+        className: cn({
+          "flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-dark-200 bg-dark-50 px-3 py-1.5 text-dark-600 dark:border-dark-700 dark:bg-dark-800/60 dark:text-dark-300": true,
+          [chromeTextClass]: true,
+          [get(mergedClasses, "selectAll") ?? ""]: true,
+        }),
+      },
+    );
+  }, [mergedClasses, chromeTextClass, customProps?.selectAll]);
+
   const footerBarBind = useMemo(() => {
     return mergePartBind(
       customProps?.footerBar,
@@ -1179,49 +1220,29 @@ export function useDataTable<T extends Record<string, unknown>>(
     );
   });
 
+  const actionGroups = derived(() => {
+    return merged.actions ?? EMPTY_ACTIONS;
+  });
+
+  const showActions = derived(() => {
+    return actionGroups.length > 0;
+  });
+
   const showToolbar = derived(() => {
     return (
-      Boolean(slots?.toolbar) ||
-      Boolean(slots?.toolbarActions) ||
+      showSearch ||
+      showActions ||
       visibilityEnabled ||
-      showSearch
+      Boolean(slots?.toolbar) ||
+      Boolean(slots?.toolbarActions)
     );
   });
 
   const onToggleSort = useCallback(
     (columnId: string) => {
-      const current =
-        mergedRef.current.sorting !== undefined
-          ? (mergedRef.current.sorting ?? null)
-          : uncontrolledSortingRef.current;
-
-      applySorting(toggleDataTableSorting(current, columnId));
+      applySorting(toggleDataTableSorting(readSorting(), columnId));
     },
-    [applySorting],
-  );
-
-  const onToggleRow = useCallback((rowId: string, selected: boolean) => {
-    mergedRef.current.onSelectionChange?.(
-      setDataTableRowSelection(
-        mergedRef.current.selection ?? [],
-        rowId,
-        selected,
-        mergedRef.current.selectionMode,
-      ),
-    );
-  }, []);
-
-  const onTogglePage = useCallback(
-    (selectAll: boolean) => {
-      mergedRef.current.onSelectionChange?.(
-        toggleDataTablePageSelection(
-          mergedRef.current.selection ?? [],
-          pageIds,
-          selectAll,
-        ),
-      );
-    },
-    [pageIds],
+    [readSorting, applySorting],
   );
 
   const onChangePerPage = useCallback((next: number) => {
@@ -1235,12 +1256,13 @@ export function useDataTable<T extends Record<string, unknown>>(
   const onChangeSearch = useCallback(
     (query: string) => {
       applySearch(query);
+      resetResultsSelection();
 
       if (mergedRef.current.page !== 1) {
         mergedRef.current.onPageChange?.(1);
       }
     },
-    [applySearch],
+    [applySearch, resetResultsSelection],
   );
 
   const paginationSlotProps = useMemo((): DataTablePaginationSlotProps => {
@@ -1267,16 +1289,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     resolvedPageCount,
   ]);
 
-  const selectedSlotProps = useMemo((): DataTableSelectedSlotProps => {
-    return {
-      selectedCount: selectionIds.length,
-      totalCount: getDataTableSelectionTotal({
-        totalCount: merged.totalCount,
-        filteredCount: searchedRows.length,
-      }),
-    };
-  }, [merged.totalCount, searchedRows.length, selectionIds]);
-
   const perPageSlotProps = useMemo((): DataTablePerPageSlotProps => {
     return {
       perPage: resolvedPerPage,
@@ -1294,52 +1306,72 @@ export function useDataTable<T extends Record<string, unknown>>(
         undefined | DataTableColumn<T>;
 
       if (column?.filters && column.filters.length > 0) {
-        mergedRef.current.onFiltersChange?.(
-          setDataTableColumnFilter(mergedRef.current.filters, columnId, values),
-        );
+        applyFilters(setDataTableColumnFilter(readFilters(), columnId, values));
       }
 
       if (isDataTableColumnSearchable(column)) {
-        mergedRef.current.onColumnSearchChange?.(
-          setDataTableColumnSearch(
-            mergedRef.current.columnSearch,
-            columnId,
-            query,
-          ),
+        applyColumnSearch(
+          setDataTableColumnSearch(readColumnSearch(), columnId, query),
         );
       }
+
+      resetResultsSelection();
 
       if (mergedRef.current.page !== 1) {
         mergedRef.current.onPageChange?.(1);
       }
     },
-    [columnsById],
+    [
+      columnsById,
+      readFilters,
+      applyFilters,
+      readColumnSearch,
+      applyColumnSearch,
+      resetResultsSelection,
+    ],
   );
 
-  const onToggleExpand = useCallback((rowId: string, expanded: boolean) => {
-    mergedRef.current.onExpandedChange?.(
-      toggleDataTableRowExpansion(
-        mergedRef.current.expanded ?? [],
-        rowId,
-        expanded,
-      ),
-    );
-  }, []);
+  const onToggleExpand = useCallback(
+    (rowId: string, expanded: boolean) => {
+      applyExpanded(
+        toggleDataTableRowExpansion(readExpanded(), rowId, expanded),
+      );
+    },
+    [readExpanded, applyExpanded],
+  );
+
+  const getActionContext = useCallback((): DataTableActionContext => {
+    return {
+      clearSelection,
+      search: readSearch(),
+      filters: readFilters(),
+      sorting: readSorting(),
+      selection: readSelection(),
+      resultsSelection: readResults(),
+      columnSearch: readColumnSearch(),
+    };
+  }, [
+    readSearch,
+    readFilters,
+    readResults,
+    readSorting,
+    readSelection,
+    clearSelection,
+    readColumnSearch,
+  ]);
 
   const onToggleColumnVisibility = useCallback(
     (columnId: string, hide: boolean) => {
       applyHiddenColumns(
         toggleDataTableColumnVisibility(
-          mergedRef.current.hiddenColumns !== undefined
-            ? (mergedRef.current.hiddenColumns ?? [])
-            : uncontrolledHiddenColumnsRef.current,
+          readHiddenColumns(),
           columnId,
           hide,
           map(columns, "id"),
         ),
       );
     },
-    [applyHiddenColumns, columns],
+    [columns, readHiddenColumns, applyHiddenColumns],
   );
 
   const onHiddenColumnsChange = useCallback(
@@ -1366,6 +1398,8 @@ export function useDataTable<T extends Record<string, unknown>>(
     headerViews,
     loadingBind,
     onToggleRow,
+    resultCount,
+    showActions,
     toolbarBind,
     getCellBind,
     columnCount,
@@ -1374,6 +1408,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     serverPaged,
     showPerPage,
     showToolbar,
+    actionGroups,
     selectedBind,
     showSelected,
     getHeadAlign,
@@ -1381,18 +1416,23 @@ export function useDataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    selectAllBind,
+    selectedCount,
     showFooterBar,
     expandEnabled,
     footerBarBind,
+    clearSelection,
     onChangeSearch,
     loadingBarBind,
     paginationBind,
     pageStatusBind,
+    selectAllOffer,
     selectAllState,
     onToggleExpand,
     visibilityItems,
     onChangePerPage,
     resolvedPerPage,
+    getActionContext,
     selectionEnabled,
     perPageLabelBind,
     perPageSlotProps,
@@ -1400,6 +1440,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    onSelectAllResults,
     paginationSlotProps,
     onCommitColumnFilter,
     onHiddenColumnsChange,

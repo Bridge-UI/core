@@ -1561,3 +1561,330 @@ test("it should keep its selection controls out of a surrounding group", () => {
   expect(selectAll?.readOnly).toBe(false);
   expect(selectAll?.hasAttribute("aria-invalid")).toBe(false);
 });
+
+const manyRows: User[] = Array.from({ length: 5 }, (_, index) => {
+  return { role: "Engineer", id: String(index + 1), name: `User ${index + 1}` };
+});
+
+test("it should filter rows without a filters binding", () => {
+  render(<DataTable rows={rows} columns={filterColumns} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Engineer" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(screen.queryByText("Alan Turing")).toBeNull();
+  expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+});
+
+test("it should search a column without a columnSearch binding", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={[
+        {
+          id: "name",
+          header: "Name",
+          searchable: true,
+          cell: (row) => row.name,
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
+    target: { value: "Ada" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(screen.queryByText("Alan Turing")).toBeNull();
+  expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+});
+
+test("it should expand a row without an expanded binding", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      slots={{ expanded: (row) => `Detail ${row.name}` }}
+    />,
+  );
+
+  const button = screen.getAllByRole("button", { name: "Expand row" })[0]!;
+
+  fireEvent.click(button);
+
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+});
+
+test("it should keep the selection with only onSelectionChange", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+    />,
+  );
+
+  const checkbox = screen.getAllByRole("checkbox", { name: "Select row" })[0]!;
+
+  fireEvent.click(checkbox);
+
+  expect(onSelectionChange).toHaveBeenCalledWith(["1"]);
+  expect((checkbox as HTMLInputElement).checked).toBe(true);
+});
+
+test("it should count the selection summary against every row while searching", () => {
+  render(
+    <DataTable
+      showSearch
+      rows={rows}
+      columns={columns}
+      selection={["1", "2"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+    />,
+  );
+
+  fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
+    target: { value: "Ada" },
+  });
+
+  expect(screen.getByText("2 of 2 row(s) selected.")).toBeTruthy();
+});
+
+test("it should run an action with the state of the table", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[{ title: "Exports", items: [{ onSelect, label: "Export" }] }]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(screen.getByText("Exports")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export" }));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(onSelect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      search: "",
+      filters: {},
+      sorting: null,
+      columnSearch: {},
+      selection: ["1"],
+      resultsSelection: null,
+    }),
+  );
+});
+
+test("it should clear the selection from the action context", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+      actions={[
+        {
+          items: [
+            {
+              label: "Block",
+              needsSelection: true,
+              onSelect: (context) => context.clearSelection(),
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Block" }));
+
+  expect(onSelectionChange).toHaveBeenCalledWith([]);
+});
+
+test("it should disable selection actions until a row is selected", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      selection={[]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[
+        {
+          items: [
+            { label: "Export", onSelect: vi.fn() },
+            { onSelect, label: "Block", color: "error", needsSelection: true },
+          ],
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+
+  const item = screen.getByRole("menuitem", { name: "Block" });
+
+  fireEvent.click(item);
+
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(item.getAttribute("tabindex")).toBe("0");
+  expect(item.className).toContain("text-error-600");
+  expect(item.getAttribute("aria-disabled")).toBe("true");
+  expect(
+    screen
+      .getByRole("menuitem", { name: "Export" })
+      .getAttribute("aria-disabled"),
+  ).toBeNull();
+});
+
+test("it should show the selected count on the actions button", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1", "2"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[{ items: [{ label: "Block", needsSelection: true }] }]}
+    />,
+  );
+
+  expect(screen.getByRole("button", { name: "Actions 2" })).toBeTruthy();
+});
+
+test("it should offer every filtered row once the page is selected", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      perPage={2}
+      rows={manyRows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+    />,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "Select all 5 results" }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+
+  expect(screen.getByRole("status").textContent).toBe(
+    "All 2 rows on this page are selected.",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Select all 5 results" }));
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith(["1", "2", "3", "4", "5"]);
+  expect(screen.getByRole("status").textContent).toBe(
+    "All 5 results are selected.",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+});
+
+test("it should select every server result through resultsSelection", () => {
+  const onSelectionChange = vi.fn();
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      columns={columns}
+      onPageChange={vi.fn()}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Select all 40 results" }),
+  );
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+  expect(screen.getByText("40 of 40 row(s) selected.")).toBeTruthy();
+  expect(onResultsSelectionChange).toHaveBeenLastCalledWith({ excluded: [] });
+
+  fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]!);
+
+  expect(onResultsSelectionChange).toHaveBeenLastCalledWith({
+    excluded: ["1"],
+  });
+  expect(screen.getByRole("status").textContent).toBe(
+    "39 of 40 results selected.",
+  );
+});
+
+test("it should not offer every server result without resultsSelection", () => {
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      columns={columns}
+      onPageChange={vi.fn()}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+
+  expect(screen.queryByRole("button", { name: /Select all 40/ })).toBeNull();
+});
+
+test("it should clear every selected result when a filter changes", () => {
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      onPageChange={vi.fn()}
+      columns={filterColumns}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      resultsSelection={{ excluded: [] }}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Engineer" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onResultsSelectionChange).toHaveBeenCalledWith(null);
+});

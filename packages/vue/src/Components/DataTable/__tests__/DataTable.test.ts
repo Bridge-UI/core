@@ -1515,3 +1515,310 @@ test("it should keep its selection controls out of a surrounding group", async (
   expect(selectAll.attributes("readonly")).toBeUndefined();
   expect(selectAll.attributes("aria-invalid")).toBeUndefined();
 });
+
+const manyRows: User[] = Array.from({ length: 5 }, (_, index) => {
+  return { role: "Engineer", id: String(index + 1), name: `User ${index + 1}` };
+});
+
+function findButton(label: RegExp | string) {
+  return Array.from(document.body.querySelectorAll("button")).find((item) => {
+    const text = item.textContent?.replace(/\s+/g, " ").trim() ?? "";
+
+    return typeof label === "string" ? text === label : label.test(text);
+  });
+}
+
+function findMenuItem(label: string) {
+  return Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+    (item) => {
+      return item.textContent?.trim() === label;
+    },
+  ) as undefined | HTMLElement;
+}
+
+test("it should filter rows without a filters binding", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows, columns: filterColumns },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  findOverlayCheckbox("Engineer")?.click();
+  await flushPromises();
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.text()).toContain("Ada Lovelace");
+  expect(wrapper.text()).not.toContain("Alan Turing");
+});
+
+test("it should keep the selection with only update:selection", async () => {
+  const onSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+    },
+  });
+
+  const checkbox = wrapper.findAll('input[aria-label="Select row"]')[0]!;
+
+  await checkbox.setValue(true);
+
+  expect(onSelection).toHaveBeenCalledWith(["1"]);
+  expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+});
+
+test("it should count the selection summary against every row while searching", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      showSearch: true,
+      selection: ["1", "2"],
+      getRowId: (row: User) => row.id,
+    },
+  });
+
+  await wrapper.get('input[aria-label="Search"]').setValue("Ada");
+
+  expect(wrapper.text()).toContain("2 of 2 row(s) selected.");
+});
+
+test("it should run an action with the state of the table", async () => {
+  const onSelect = vi.fn();
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1"],
+      getRowId: (row: User) => row.id,
+      actions: [{ title: "Exports", items: [{ onSelect, label: "Export" }] }],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("Exports");
+  expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+
+  findMenuItem("Export")?.click();
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+  expect(onSelect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      search: "",
+      filters: {},
+      sorting: null,
+      columnSearch: {},
+      selection: ["1"],
+      resultsSelection: null,
+    }),
+  );
+  expect(wrapper.exists()).toBe(true);
+});
+
+test("it should clear the selection from the action context", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1"],
+      getRowId: (row: User) => row.id,
+      actions: [
+        {
+          items: [
+            {
+              label: "Block",
+              needsSelection: true,
+              onSelect: (context) => context.clearSelection(),
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+  findMenuItem("Block")?.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("update:selection")?.[0]).toEqual([[]]);
+});
+
+test("it should disable selection actions until a row is selected", async () => {
+  const onSelect = vi.fn();
+
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: [],
+      getRowId: (row: User) => row.id,
+      actions: [
+        {
+          items: [
+            { label: "Export", onSelect: vi.fn() },
+            { onSelect, label: "Block", color: "error", needsSelection: true },
+          ],
+        },
+      ],
+    },
+  });
+
+  findButton("Actions")?.click();
+  await flushPromises();
+
+  const item = findMenuItem("Block")!;
+
+  item.click();
+  await flushPromises();
+
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(item.getAttribute("tabindex")).toBe("0");
+  expect(item.className).toContain("text-error-600");
+  expect(item.getAttribute("aria-disabled")).toBe("true");
+  expect(findMenuItem("Export")?.getAttribute("aria-disabled")).toBeNull();
+});
+
+test("it should show the selected count on the actions button", () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      columns,
+      selection: ["1", "2"],
+      getRowId: (row: User) => row.id,
+      actions: [{ items: [{ label: "Block", needsSelection: true }] }],
+    },
+  });
+
+  expect(findButton("Actions 2")).toBeTruthy();
+});
+
+test("it should offer every filtered row once the page is selected", async () => {
+  const onSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      page: 1,
+      columns,
+      perPage: 2,
+      rows: manyRows,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+    },
+  });
+
+  expect(wrapper.text()).not.toContain("Select all 5 results");
+
+  await wrapper.get('input[aria-label="Select all rows"]').setValue(true);
+
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "All 2 rows on this page are selected.",
+  );
+
+  const offer = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Select all 5 results");
+
+  await offer?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith(["1", "2", "3", "4", "5"]);
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "All 5 results are selected.",
+  );
+
+  const clear = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Clear selection");
+
+  await clear?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith([]);
+});
+
+test("it should select every server result through resultsSelection", async () => {
+  const onSelection = vi.fn();
+  const onResultsSelection = vi.fn();
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      page: 1,
+      columns,
+      totalCount: 40,
+      getRowId: (row: User) => row.id,
+      "onUpdate:selection": onSelection,
+      "onUpdate:resultsSelection": onResultsSelection,
+    },
+  });
+
+  await wrapper.get('input[aria-label="Select all rows"]').setValue(true);
+
+  const offer = wrapper
+    .findAll("button")
+    .find((button) => button.text() === "Select all 40 results");
+
+  await offer?.trigger("click");
+
+  expect(onSelection).toHaveBeenLastCalledWith([]);
+  expect(wrapper.text()).toContain("40 of 40 row(s) selected.");
+  expect(onResultsSelection).toHaveBeenLastCalledWith({ excluded: [] });
+
+  await wrapper.findAll('input[aria-label="Select row"]')[0]!.setValue(false);
+
+  expect(onResultsSelection).toHaveBeenLastCalledWith({ excluded: ["1"] });
+  expect(wrapper.get('[role="status"]').text()).toBe(
+    "39 of 40 results selected.",
+  );
+});
+
+test("it should not offer every server result without resultsSelection", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      page: 1,
+      columns,
+      selection: [],
+      totalCount: 40,
+      getRowId: (row: User) => row.id,
+    },
+  });
+
+  await wrapper.setProps({ selection: ["1", "2"] });
+
+  expect(wrapper.text()).not.toContain("Select all 40");
+});
+
+test("it should clear every selected result when a filter changes", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      page: 1,
+      totalCount: 40,
+      columns: filterColumns,
+      getRowId: (row: User) => row.id,
+      resultsSelection: { excluded: [] },
+    },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  findOverlayCheckbox("Engineer")?.click();
+  await flushPromises();
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:resultsSelection")?.[0]).toEqual([null]);
+});

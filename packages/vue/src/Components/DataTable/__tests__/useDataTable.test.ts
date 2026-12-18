@@ -543,3 +543,25 @@ test("it should write hiddenColumns without a hiddenColumns binding", () => {
     false,
   );
 });
+
+test("it should give actions the state the table keeps", () => {
+  const models = createModels();
+  const { result } = mountUseDataTable(
+    {
+      getRowId: (row: User) => row.id,
+      rows: [{ id: "1", name: "Ada" }],
+      columns: [{ ...columns[0]!, searchable: true }],
+    },
+    models,
+  );
+
+  result.onToggleRow("1", true);
+  result.onCommitColumnFilter("name", [], "Ada");
+
+  expect(result.getActionContext()).toEqual(
+    expect.objectContaining({
+      selection: ["1"],
+      columnSearch: { name: "Ada" },
+    }),
+  );
+});
