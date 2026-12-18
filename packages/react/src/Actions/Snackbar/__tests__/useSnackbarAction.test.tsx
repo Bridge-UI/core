@@ -1,6 +1,7 @@
 // ** External Imports
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -24,6 +25,7 @@ import {
 import { Menu } from "@/Components/Menu";
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   resetLayerStackForTests();
   document.body.innerHTML = "";
@@ -239,7 +241,7 @@ test("it should keep the close button when placement is right and closeButton is
 
 test("it should grow downward with newest below oldest", async () => {
   render(
-    <BridgeSnackbarHost position="top-center">
+    <BridgeSnackbarHost stacked={false} position="top-center">
       <RunOnMount
         onMount={(snackbar) => {
           snackbar.open({
@@ -272,7 +274,7 @@ test("it should grow downward with newest below oldest", async () => {
 
 test("it should stack upward from the viewport edge", async () => {
   render(
-    <BridgeSnackbarHost position="bottom-center">
+    <BridgeSnackbarHost stacked={false} position="bottom-center">
       <RunOnMount
         onMount={(snackbar) => {
           snackbar.open({
@@ -780,12 +782,12 @@ test("it should render each snackbar at its own position", async () => {
     const hosts = document.body.querySelectorAll("[data-snackbar-host]");
 
     expect(hosts).toHaveLength(2);
-    expect(hosts[0]?.textContent).toBe("Default");
     expect(hosts[1]?.textContent).toBe("Custom");
-    expect(hosts[1]?.className).toContain("items-start justify-start");
+    expect(hosts[0]?.textContent).toBe("Default");
+    expect(hosts[1]?.querySelector(".top-0")).toBeTruthy();
+    expect(hosts[0]?.querySelector(".bottom-0")).toBeTruthy();
     expect(hosts[0]?.className).toContain("items-end justify-end");
-    expect(hosts[1]?.querySelector(".flex-col")).toBeTruthy();
-    expect(hosts[0]?.querySelector(".flex-col-reverse")).toBeTruthy();
+    expect(hosts[1]?.className).toContain("items-start justify-start");
   });
 });
 
@@ -854,4 +856,144 @@ test("it should close another snackbar from onClose", async () => {
     expect(document.body.textContent).not.toContain("First");
     expect(document.body.textContent).not.toContain("Second");
   });
+});
+
+function openThree(snackbar: ReturnType<typeof useSnackbarAction>) {
+  ["First", "Second", "Third"].forEach((title) => {
+    snackbar.open({ title, duration: 1000, transition: "none" });
+  });
+}
+
+function getStack() {
+  return document.body.querySelector<HTMLElement>("[data-snackbar-stack]")!;
+}
+
+function getItems() {
+  return Array.from(
+    document.body.querySelectorAll<HTMLElement>("[data-snackbar-item]"),
+  );
+}
+
+test("it should stack the snackbars behind the newest one", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  const [front, second, third] = getItems();
+
+  expect(third?.inert).toBe(true);
+  expect(front?.inert).toBe(false);
+  expect(second?.inert).toBe(true);
+  expect(front?.dataset.front).toBe("true");
+  expect(second?.dataset.front).toBe("false");
+  expect(front?.textContent).toContain("Third");
+  expect(getStack().dataset.expanded).toBe("false");
+  expect(third?.style.transform).toBe("translateY(-20px) scale(0.9)");
+  expect(second?.style.transform).toBe("translateY(-10px) scale(0.95)");
+});
+
+test("it should expand the stack and pause every timer on hover", async () => {
+  vi.useFakeTimers();
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  fireEvent.mouseEnter(getStack());
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+
+  expect(getItems()).toHaveLength(3);
+  expect(getItems()[1]?.inert).toBe(false);
+  expect(getStack().dataset.expanded).toBe("true");
+
+  fireEvent.mouseLeave(getStack());
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+
+  expect(document.body.textContent).not.toContain("First");
+  expect(document.body.textContent).not.toContain("Third");
+});
+
+test("it should expand the stack while the focus is inside", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  const close = getItems()[0]!.querySelector("button")!;
+
+  act(() => close.focus());
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  act(() => close.blur());
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should expand the stack on a tap until a tap outside", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  fireEvent.pointerDown(getStack(), { pointerType: "mouse" });
+
+  expect(getStack().dataset.expanded).toBe("false");
+
+  fireEvent.pointerDown(getStack(), { pointerType: "touch" });
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  fireEvent.pointerDown(document.body, { pointerType: "touch" });
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should open another snackbar for an equal one", async () => {
+  const ids: string[] = [];
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+          ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(2);
+  });
+
+  expect(ids[1]).not.toBe(ids[0]);
 });

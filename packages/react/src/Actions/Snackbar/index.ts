@@ -8,6 +8,7 @@ export type {
   BridgeSnackbarItemProps,
   BridgeSnackbarOpenOptions,
   BridgeSnackbarShellProps,
+  BridgeSnackbarStackProps,
   BridgeSnackbarUpdateOptions,
   SnackbarAction,
   SnackbarActionColor,

@@ -52,7 +52,7 @@ const snackbarColor = computed(() => {
 });
 
 const snackbarRounded = computed(() => {
-  return snackbarProps.value.rounded ?? "lg";
+  return snackbarProps.value.rounded ?? "xl";
 });
 
 const dismissFromSnackbar = () => {
@@ -81,9 +81,11 @@ const hasTrailing = computed(() => {
     :stack-id="entry.id"
     v-bind="snackbarProps"
     :teleport-to="false"
+    :stack-state="stackState"
     :model-value="entry.show"
     v-on:close="dismissFromSnackbar"
     v-on:update:model-value="api.syncShow(entry.id, $event)"
+    :style="panelHeight ? { height: `${panelHeight}px` } : undefined"
     v-on:leave-complete="
       () =>
         completeLayerHide(api.entries.value, entry.id, false, api.removeEntry)

@@ -515,3 +515,99 @@ test("it should start the timer when a tab opened in the background is shown", (
 
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+test("it should use a neutral title and the new panel look", () => {
+  render(<Snackbar show color="error" title="Failed" duration={false} />);
+
+  const panel = screen.getByRole("alert");
+
+  expect(panel.className).toContain("rounded-xl");
+  expect(panel.className).not.toContain("ring-1");
+  expect(panel.className).toContain("border-dark-200");
+  expect(screen.getByText("Failed").className).toContain("text-dark-900");
+});
+
+test("it should show the progress bar only when asked and not collapsed", () => {
+  const progress = () => document.body.querySelector(".h-0\\.5");
+
+  const { rerender } = render(
+    <Snackbar show title="Saved" duration={1000} transition="none" />,
+  );
+
+  expect(progress()).toBeNull();
+
+  rerender(
+    <Snackbar
+      show
+      progressbar
+      title="Saved"
+      duration={1000}
+      transition="none"
+    />,
+  );
+
+  expect(progress()).not.toBeNull();
+
+  rerender(
+    <Snackbar
+      show
+      progressbar
+      title="Saved"
+      duration={1000}
+      transition="none"
+      stackState="collapsed"
+    />,
+  );
+
+  expect(progress()).toBeNull();
+});
+
+test("it should not dismiss while its stack is expanded", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="collapsed"
+    />,
+  );
+
+  advance(400);
+  rerender(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="expanded"
+    />,
+  );
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  rerender(
+    <Snackbar
+      show
+      title="Stack"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      stackState="collapsed"
+    />,
+  );
+  advance(500);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  advance(100);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});

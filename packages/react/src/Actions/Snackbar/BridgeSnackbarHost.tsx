@@ -4,11 +4,7 @@ import { useContext, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 // ** Core Imports
-import {
-  completeLayerHide,
-  groupSnackbarsByPosition,
-  mergeLayerShellProps,
-} from "@bridge-ui/core/Layer";
+import { groupSnackbarsByPosition } from "@bridge-ui/core/Layer";
 import {
   hasDocument,
   resolveModalPortalElement,
@@ -23,9 +19,8 @@ import {
 } from "@/Actions/actionHostRegistry";
 import type { BridgeSnackbarHostProps } from "@/Actions/Snackbar/bridgeSnackbar.types";
 import { BridgeSnackbarContext } from "@/Actions/Snackbar/BridgeSnackbarContext";
+import { BridgeSnackbarStack } from "@/Actions/Snackbar/BridgeSnackbarStack";
 import { useBridgeSnackbarController } from "@/Actions/Snackbar/createBridgeSnackbarController";
-import { resolveBridgeSnackbarSlots } from "@/Actions/Snackbar/resolveBridgeSnackbarSlots";
-import { Snackbar } from "@/Components/Snackbar";
 import { useBridgeUI } from "@/Provider/useBridgeUI";
 import { derived } from "@/Utils";
 
@@ -37,6 +32,7 @@ export function BridgeSnackbarHost({
   timeout,
   children,
   position,
+  stacked = true,
   teleportTo = "body",
   snackbar: hostSnackbar,
 }: BridgeSnackbarHostProps) {
@@ -85,63 +81,13 @@ export function BridgeSnackbarHost({
         [get(positionClasses, group.position) ?? ""]: true,
       })}
     >
-      <div
-        className={cn({
-          "flex w-full max-w-sm gap-y-2 pointer-events-auto": true,
-          "flex-col": group.position.startsWith("top"),
-          "flex-col-reverse": !group.position.startsWith("top"),
-        })}
-      >
-        {group.entries.map((entry) => {
-          const entryId = entry.id;
-          const { actions, actionsPlacement, ...entrySnackbar } = entry.props;
-
-          const mergedProps = mergeLayerShellProps(hostSnackbar, entrySnackbar);
-
-          // Right-column actions already dismiss the snackbar, so the close
-          // button is hidden unless the entry asks for it explicitly.
-          const hasRight = derived(() => {
-            return (
-              actionsPlacement === "right" &&
-              Boolean(actions?.accept?.label || actions?.reject?.label)
-            );
-          });
-
-          const snackbarProps = derived(() => {
-            if (hasRight && entrySnackbar.closeButton === undefined) {
-              return { ...mergedProps, closeButton: false };
-            }
-
-            return mergedProps;
-          });
-
-          return (
-            <Snackbar
-              key={entryId}
-              show={entry.show}
-              stackId={entryId}
-              {...snackbarProps}
-              teleportTo={false}
-              onClose={() => api.close(entryId)}
-              onShowChange={(show) => {
-                api.syncShow(entryId, show);
-              }}
-              onLeaveComplete={() => {
-                completeLayerHide(api.entries, entryId, false, api.removeEntry);
-              }}
-              slots={resolveBridgeSnackbarSlots(
-                {
-                  actions,
-                  actionsPlacement,
-                  color: snackbarProps.color,
-                  rounded: snackbarProps.rounded,
-                },
-                () => api.close(entryId),
-              )}
-            />
-          );
-        })}
-      </div>
+      <BridgeSnackbarStack
+        api={api}
+        stacked={stacked}
+        entries={group.entries}
+        position={group.position}
+        hostSnackbar={hostSnackbar}
+      />
     </div>
   ));
 

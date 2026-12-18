@@ -70,6 +70,7 @@ const snackbarBridgeKeys = [
   "stackId",
   "duration",
   "position",
+  "stackState",
   "teleportTo",
   "transition",
   "closeButton",
@@ -278,7 +279,8 @@ export function useSnackbar(
       show.value &&
       rendered.value &&
       durationMs.value > 0 &&
-      merged.value.progressbar !== false
+      merged.value.progressbar === true &&
+      merged.value.stackState !== "collapsed"
     );
   });
 
@@ -399,6 +401,7 @@ export function useSnackbar(
     clearDismissTimer();
     remainingMsRef.value = ms;
     progressTransitionMsRef.value = ms;
+    progressScale.value = durationMs.value > 0 ? ms / durationMs.value : 1;
 
     if (pauseReasons.size > 0) {
       timerPaused.value = true;
@@ -429,7 +432,9 @@ export function useSnackbar(
   }
 
   function resumeDismissTimer(reason: SnackbarPauseReason) {
-    pauseReasons.delete(reason);
+    if (!pauseReasons.delete(reason)) {
+      return;
+    }
 
     if (
       !show.value ||
@@ -535,6 +540,22 @@ export function useSnackbar(
     { immediate: true },
   );
 
+  // Before the timer watcher, so a snackbar opened in an expanded stack starts
+  // paused. It runs on reopen too, since a finished leave clears every reason.
+  watch(
+    [() => merged.value.stackState, show, rendered],
+    ([stackState]) => {
+      if (stackState === "expanded") {
+        pauseDismissTimer("stack");
+
+        return;
+      }
+
+      resumeDismissTimer("stack");
+    },
+    { immediate: true },
+  );
+
   watch(
     [show, rendered, durationMs],
     ([visible, mounted, duration]) => {
@@ -549,11 +570,11 @@ export function useSnackbar(
     { immediate: true },
   );
 
+  // The scale follows the timer, so a bar shown while paused keeps what is left.
   watch(
     [durationMs, showProgress],
     ([, visible], _previous, onCleanup) => {
       progressActive.value = false;
-      progressScale.value = 1;
 
       if (!visible) {
         return;
@@ -668,8 +689,8 @@ export function useSnackbar(
       },
       cn({
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
-        "bg-white shadow-lg ring-1 ring-black/5": true,
-        "dark:bg-dark-800 dark:border dark:border-dark-700": true,
+        "bg-white border border-dark-200 shadow-lg shadow-black/5": true,
+        "dark:bg-dark-800 dark:border-dark-700": true,
         [get(roundedClass.value, "base") ?? ""]: true,
         [panelTransitionClass.value]: transitionEnabled.value,
         [get(mergedClasses.value, "root") ?? ""]: true,
@@ -706,7 +727,7 @@ export function useSnackbar(
       customProps.value?.description,
       {},
       cn({
-        "mt-1 font-normal text-dark-500 dark:text-dark-500": true,
+        "mt-1 font-normal text-dark-500 dark:text-dark-400": true,
         [get(mergedClasses.value, "description") ?? ""]: true,
       }),
     );
