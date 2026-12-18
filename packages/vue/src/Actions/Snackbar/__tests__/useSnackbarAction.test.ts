@@ -778,6 +778,28 @@ test("it should render each snackbar at its own position", async () => {
   expect(hosts[0]?.querySelector(".flex-col-reverse")).toBeTruthy();
 });
 
+test("it should patch props and actions after mount", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let id = "";
+
+  const Consumer = defineHeadlessComponent(() => {
+    api = useSnackbarAction();
+    id = api.open({ title: "Before", duration: false, transition: "none" });
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  api.update(id, {
+    props: { title: "After", actions: { accept: { label: "Undo" } } },
+  });
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("Undo");
+  expect(document.body.textContent).toContain("After");
+  expect(document.body.textContent).not.toContain("Before");
+});
+
 test("it should close another snackbar from onClose", async () => {
   let api!: ReturnType<typeof useSnackbarAction>;
   let second = "";
