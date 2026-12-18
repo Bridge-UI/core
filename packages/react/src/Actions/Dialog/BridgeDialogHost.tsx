@@ -59,13 +59,25 @@ export function BridgeDialogHost({ modal, children }: BridgeDialogHostProps) {
           return invokeLayerDismiss(api.entries, entryId);
         };
 
+        const titleId = card?.customProps?.title?.id ?? `${entryId}-title`;
+        const descriptionId = `${entryId}-description`;
+
+        // The dialog is named by its title and described by its description,
+        // and takes the focus. Options passed by the app win.
+        const modalProps = {
+          autoFocus: true,
+          ariaLabelledBy: titleId,
+          ariaDescribedBy: description ? descriptionId : undefined,
+          ...mergeLayerShellProps(modal, entry.modal),
+        };
+
         return (
           <Modal
             key={entryId}
             show={entry.show}
             stackId={entryId}
             onClose={dismissFromModal}
-            {...mergeLayerShellProps(modal, entry.modal)}
+            {...modalProps}
             onShowChange={(show) => {
               api.syncShow(entryId, show);
               completeLayerHide(api.entries, entryId, show, api.removeEntry);
@@ -74,6 +86,10 @@ export function BridgeDialogHost({ modal, children }: BridgeDialogHostProps) {
             <Card
               {...card}
               title={title}
+              customProps={{
+                ...card?.customProps,
+                title: { ...card?.customProps?.title, id: titleId },
+              }}
               slots={{
                 footer: resolveBridgeDialogFooter({
                   actions: actions,
@@ -83,7 +99,10 @@ export function BridgeDialogHost({ modal, children }: BridgeDialogHostProps) {
               }}
             >
               {description && (
-                <p className="text-sm text-dark-500 dark:text-dark-400">
+                <p
+                  id={descriptionId}
+                  className="text-sm text-dark-500 dark:text-dark-400"
+                >
                   {description}
                 </p>
               )}

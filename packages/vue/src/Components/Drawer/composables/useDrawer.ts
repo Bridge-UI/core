@@ -56,6 +56,7 @@ const drawerBridgeKeys = [
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -286,6 +287,7 @@ export function useDrawer(
         "aria-modal": true,
         "aria-label": merged.value.ariaLabel,
         "aria-labelledby": merged.value.ariaLabelledBy,
+        "aria-describedby": merged.value.ariaDescribedBy,
       },
       {
         "data-drawer-part": "panel",

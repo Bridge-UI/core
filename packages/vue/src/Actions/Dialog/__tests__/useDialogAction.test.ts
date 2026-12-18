@@ -136,3 +136,63 @@ test("it should merge into open options", async () => {
 
   expect(panel?.className).toContain("sm:max-w-sm");
 });
+
+function openDelete(modal = {}) {
+  return defineHeadlessComponent(() => {
+    useDialogAction().open({
+      color: "error",
+      title: "Delete item?",
+      description: "This cannot be undone.",
+      modal: { transition: "none", ...modal },
+      actions: {
+        reject: { label: "Cancel" },
+        accept: { solid: true, label: "Delete" },
+      },
+    });
+  });
+}
+
+function findButton(label: string) {
+  return Array.from(document.body.querySelectorAll("button")).find(
+    (button) => button.textContent?.trim() === label,
+  );
+}
+
+test("it should name and describe the dialog by its title and description", async () => {
+  mountWithDialogHost(openDelete());
+  await flushPromises();
+
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  const label = dialog.getAttribute("aria-labelledby")!;
+  const description = dialog.getAttribute("aria-describedby")!;
+
+  expect(document.getElementById(label)?.textContent).toBe("Delete item?");
+  expect(document.getElementById(description)?.textContent?.trim()).toBe(
+    "This cannot be undone.",
+  );
+});
+
+test("it should move the focus into the dialog when it opens", async () => {
+  mountWithDialogHost(openDelete());
+
+  await vi.waitUntil(() => document.activeElement === findButton("Cancel"), {
+    timeout: 500,
+  });
+});
+
+test("it should keep the focus on the page when autoFocus is off", async () => {
+  mountWithDialogHost(openDelete({ autoFocus: false }));
+  await flushPromises();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(document.activeElement).toBe(document.body);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+});
+
+test("it should render a solid action with the outline variant", async () => {
+  mountWithDialogHost(openDelete());
+  await flushPromises();
+
+  expect(findButton("Cancel")?.className).toContain("secondary");
+  expect(findButton("Delete")?.className).toContain("border-error-600");
+});

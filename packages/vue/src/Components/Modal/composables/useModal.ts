@@ -41,6 +41,7 @@ const modalBridgeKeys = [
   "scroll",
   "classes",
   "stackId",
+  "ariaLabel",
   "autoFocus",
   "persistent",
   "teleportTo",
@@ -49,7 +50,9 @@ const modalBridgeKeys = [
   "keepMounted",
   "hideBackdrop",
   "closeOnEscape",
+  "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -261,6 +264,9 @@ export function useModal(
       {
         role: "dialog",
         "aria-modal": true,
+        "aria-label": merged.value.ariaLabel,
+        "aria-labelledby": merged.value.ariaLabelledBy,
+        "aria-describedby": merged.value.ariaDescribedBy,
       },
       {
         "data-modal-part": "panel",

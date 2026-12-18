@@ -76,6 +76,28 @@ export interface ModalOwnProps {
   align?: MergeProps<ModalAlign, ModalAlignOverrides>;
 
   /**
+   * Id of the element that describes the dialog (`aria-describedby`), such as
+   * its description text.
+   *
+   * @default undefined
+   */
+  ariaDescribedBy?: string;
+
+  /**
+   * Accessible name for the dialog panel (`aria-label`).
+   *
+   * @default undefined
+   */
+  ariaLabel?: string;
+
+  /**
+   * Id of the element that labels the dialog (`aria-labelledby`). Prefer over `ariaLabel` when a visible title exists.
+   *
+   * @default undefined
+   */
+  ariaLabelledBy?: string;
+
+  /**
    * When true, focuses the first focusable element inside the dialog on open.
    *
    * @default false

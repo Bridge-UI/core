@@ -498,3 +498,15 @@ test("it should keep focus inside the inner nested drawer", async () => {
 
   expect(document.activeElement).toBe(inner);
 });
+
+test("it should describe the dialog", () => {
+  mountDrawer({
+    props: { modelValue: true, ariaDescribedBy: "filters-description" },
+  });
+
+  expect(
+    document.body
+      .querySelector('[role="dialog"]')
+      ?.getAttribute("aria-describedby"),
+  ).toBe("filters-description");
+});

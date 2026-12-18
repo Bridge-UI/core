@@ -669,3 +669,20 @@ test("it should close on Escape while focus is on a closed Select", async () => 
 
   expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
 });
+
+test("it should name and describe the dialog", () => {
+  mountModal({
+    props: {
+      modelValue: true,
+      ariaLabel: "Settings",
+      ariaLabelledBy: "settings-title",
+      ariaDescribedBy: "settings-description",
+    },
+  });
+
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+
+  expect(dialog.getAttribute("aria-label")).toBe("Settings");
+  expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
+  expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});

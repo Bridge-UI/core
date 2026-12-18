@@ -582,3 +582,22 @@ test("it should close on Escape while focus is on a closed Select", () => {
 
   expect(onShowChange).toHaveBeenCalledWith(false);
 });
+
+test("it should name and describe the dialog", () => {
+  render(
+    <Modal
+      show
+      ariaLabel="Settings"
+      ariaLabelledBy="settings-title"
+      ariaDescribedBy="settings-description"
+    >
+      Content
+    </Modal>,
+  );
+
+  const dialog = screen.getByRole("dialog");
+
+  expect(dialog.getAttribute("aria-label")).toBe("Settings");
+  expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
+  expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});

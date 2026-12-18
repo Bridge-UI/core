@@ -76,6 +76,13 @@ export type BridgeDialogActionProps = {
   role: "accept" | "reject";
 };
 
+export type BridgeDialogActionControlProps = BridgeDialogActionProps & {
+  /**
+   * Runs the action and dismisses the dialog.
+   */
+  onRun: () => void;
+};
+
 export type BridgeDialogHostProps = {
   /**
    * The children to apply to the host.

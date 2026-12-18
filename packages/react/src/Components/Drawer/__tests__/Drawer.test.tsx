@@ -443,3 +443,15 @@ test("it should keep focus inside the inner nested drawer", () => {
 
   expect(document.activeElement).toBe(inner);
 });
+
+test("it should describe the dialog", () => {
+  render(
+    <Drawer show ariaDescribedBy="filters-description">
+      Content
+    </Drawer>,
+  );
+
+  expect(screen.getByRole("dialog").getAttribute("aria-describedby")).toBe(
+    "filters-description",
+  );
+});

@@ -81,6 +81,14 @@ export interface DrawerEmits {
  */
 export interface DrawerOwnProps {
   /**
+   * Id of the element that describes the dialog (`aria-describedby`), such as
+   * its description text.
+   *
+   * @default undefined
+   */
+  ariaDescribedBy?: string;
+
+  /**
    * Accessible name for the dialog panel (`aria-label`).
    *
    * @default undefined
