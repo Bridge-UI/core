@@ -64,7 +64,11 @@ export {
 export { mergeLayerShellProps } from "@/Layer/shell";
 export {
   SNACKBAR_LEAVE_FALLBACK_MS,
+  SNACKBAR_STACK_GAP,
+  SNACKBAR_STACK_PEEK,
+  SNACKBAR_STACK_VISIBLE,
   getSnackbarLiveRegion,
+  getSnackbarStackLayout,
   getSnackbarTransitionClass,
   groupSnackbarsByPosition,
   hasSnackbarTransition,
@@ -73,6 +77,10 @@ export {
 export type {
   SnackbarPauseReason,
   SnackbarPositionGroup,
+  SnackbarStackEntry,
+  SnackbarStackItem,
+  SnackbarStackLayout,
+  SnackbarStackState,
 } from "@/Layer/snackbar";
 export type {
   LayerEntriesStore,
