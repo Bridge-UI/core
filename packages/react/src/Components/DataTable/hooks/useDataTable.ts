@@ -61,7 +61,11 @@ import {
   getDataTableViewAlign,
   isDataTableClientPaged,
   isDataTableColumnFilterable,
+  isDataTableColumnFiltered,
+  isDataTableColumnRanged,
+  isDataTableColumnRangeSet,
   isDataTableColumnSearchable,
+  isDataTableColumnSearched,
   isDataTableCursorPaged,
   isDataTableExpandEnabled,
   isDataTablePagingAmbiguous,
@@ -78,11 +82,13 @@ import {
   resolveDataTableRowId,
   resolveDataTableSummaryCells,
   resolveDataTableVisibilityItems,
+  rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
   selectionToRowSelection,
   setDataTableColumnFilter,
+  setDataTableColumnRange,
   setDataTableColumnSearch,
   sliceDataTablePage,
   toggleDataTableColumnVisibility,
@@ -90,6 +96,7 @@ import {
   toggleDataTableSorting,
   type DataTableCellView as CoreDataTableCellView,
   type DataTableHeaderView as CoreDataTableHeaderView,
+  type DataTableColumnRange,
   type DataTablePaginationSlotProps,
   type DataTablePerPageSlotProps,
   type DataTableVisibilityItem,
@@ -108,12 +115,14 @@ import type {
   DataTableActionContext,
   DataTableActionGroup,
   DataTableColumn,
+  DataTableColumnRanges,
   DataTableColumnSearch,
   DataTableFilters,
   DataTableOwnProps,
   DataTableProps,
   DataTableSorting,
 } from "@/Components/DataTable/dataTable.types";
+import { useDataTableActiveFilters } from "@/Components/DataTable/hooks/useDataTableActiveFilters";
 import { useDataTableSelection } from "@/Components/DataTable/hooks/useDataTableSelection";
 import { useDataTableValue } from "@/Components/DataTable/hooks/useDataTableValue";
 import {
@@ -151,6 +160,7 @@ const dataTableBridgeKeys = [
   "showSearch",
   "totalCount",
   "customProps",
+  "columnRanges",
   "columnSearch",
   "onPageChange",
   "stickyHeader",
@@ -169,6 +179,8 @@ const dataTableBridgeKeys = [
   "resultsSelection",
   "columnsShowFooter",
   "onSelectionChange",
+  "showActiveFilters",
+  "onColumnRangesChange",
   "onColumnSearchChange",
   "showColumnVisibility",
   "onHiddenColumnsChange",
@@ -182,6 +194,7 @@ const dataTableBridgeKeys = [
   | "onSortingChange"
   | "onExpandedChange"
   | "onSelectionChange"
+  | "onColumnRangesChange"
   | "onColumnSearchChange"
   | "onHiddenColumnsChange"
   | "onResultsSelectionChange"
@@ -218,6 +231,7 @@ type DataTableMerged<T> = MergeLibDefaults<
     | "onSortingChange"
     | "onExpandedChange"
     | "onSelectionChange"
+    | "onColumnRangesChange"
     | "onColumnSearchChange"
     | "onHiddenColumnsChange"
     | "onResultsSelectionChange"
@@ -260,6 +274,7 @@ const EMPTY_IDS: string[] = [];
 const EMPTY_FILTERS: DataTableFilters = {};
 const EMPTY_ACTIONS: DataTableActionGroup[] = [];
 const EMPTY_COLUMN_SEARCH: DataTableColumnSearch = {};
+const EMPTY_COLUMN_RANGES: DataTableColumnRanges = {};
 const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   rowSelectionFeature,
@@ -339,6 +354,16 @@ export function useDataTable<T extends Record<string, unknown>>(
     merged.columnSearch,
     merged.onColumnSearchChange,
     EMPTY_COLUMN_SEARCH,
+  );
+
+  const {
+    value: columnRanges,
+    read: readColumnRanges,
+    apply: applyColumnRanges,
+  } = useDataTableValue(
+    merged.columnRanges,
+    merged.onColumnRangesChange,
+    EMPTY_COLUMN_RANGES,
   );
 
   const {
@@ -604,6 +629,12 @@ export function useDataTable<T extends Record<string, unknown>>(
 
     return tableRowModelRows.filter((row) => {
       if (
+        !rowMatchesDataTableColumnRanges(row.original, columns, columnRanges)
+      ) {
+        return false;
+      }
+
+      if (
         !rowMatchesDataTableColumnSearch(
           row.original,
           columns,
@@ -624,6 +655,7 @@ export function useDataTable<T extends Record<string, unknown>>(
   }, [
     columns,
     serverPaged,
+    columnRanges,
     columnSearch,
     hiddenColumns,
     resolvedSearch,
@@ -681,6 +713,7 @@ export function useDataTable<T extends Record<string, unknown>>(
 
     return resolveDataTableHeaderViews({
       filters,
+      columnRanges,
       columnSearch,
       sorting: resolvedSorting,
       columnsById: columnsById,
@@ -693,6 +726,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     filters,
     columnDefs,
     columnsById,
+    columnRanges,
     columnSearch,
     sortingState,
     resolvedSorting,
@@ -1253,16 +1287,20 @@ export function useDataTable<T extends Record<string, unknown>>(
     }
   }, []);
 
+  const onFiltersChanged = useCallback(() => {
+    resetResultsSelection();
+
+    if (mergedRef.current.page !== 1) {
+      mergedRef.current.onPageChange?.(1);
+    }
+  }, [resetResultsSelection]);
+
   const onChangeSearch = useCallback(
     (query: string) => {
       applySearch(query);
-      resetResultsSelection();
-
-      if (mergedRef.current.page !== 1) {
-        mergedRef.current.onPageChange?.(1);
-      }
+      onFiltersChanged();
     },
-    [applySearch, resetResultsSelection],
+    [applySearch, onFiltersChanged],
   );
 
   const paginationSlotProps = useMemo((): DataTablePaginationSlotProps => {
@@ -1301,7 +1339,12 @@ export function useDataTable<T extends Record<string, unknown>>(
   }, [merged.perPageOptions, onChangePerPage, resolvedPerPage]);
 
   const onCommitColumnFilter = useCallback(
-    (columnId: string, values: string[], query: string) => {
+    (
+      columnId: string,
+      values: string[],
+      query: string,
+      range: DataTableColumnRange,
+    ) => {
       const column = get(columnsById, columnId) as
         undefined | DataTableColumn<T>;
 
@@ -1315,21 +1358,110 @@ export function useDataTable<T extends Record<string, unknown>>(
         );
       }
 
-      resetResultsSelection();
-
-      if (mergedRef.current.page !== 1) {
-        mergedRef.current.onPageChange?.(1);
+      if (isDataTableColumnRanged(column)) {
+        applyColumnRanges(
+          setDataTableColumnRange(readColumnRanges(), columnId, range),
+        );
       }
+
+      onFiltersChanged();
     },
     [
       columnsById,
       readFilters,
       applyFilters,
+      onFiltersChanged,
+      readColumnRanges,
       readColumnSearch,
+      applyColumnRanges,
       applyColumnSearch,
-      resetResultsSelection,
     ],
   );
+
+  const onRemoveColumnFilter = useCallback(
+    (columnId: string) => {
+      if (isDataTableColumnFiltered(readFilters(), columnId)) {
+        applyFilters(setDataTableColumnFilter(readFilters(), columnId, []));
+      }
+
+      if (isDataTableColumnSearched(readColumnSearch(), columnId)) {
+        applyColumnSearch(
+          setDataTableColumnSearch(readColumnSearch(), columnId, ""),
+        );
+      }
+
+      if (isDataTableColumnRangeSet(readColumnRanges(), columnId)) {
+        applyColumnRanges(
+          setDataTableColumnRange(readColumnRanges(), columnId, {}),
+        );
+      }
+
+      onFiltersChanged();
+    },
+    [
+      readFilters,
+      applyFilters,
+      onFiltersChanged,
+      readColumnRanges,
+      readColumnSearch,
+      applyColumnRanges,
+      applyColumnSearch,
+    ],
+  );
+
+  const onClearColumnFilters = useCallback(() => {
+    if (!isEmpty(readFilters())) {
+      applyFilters({});
+    }
+
+    if (!isEmpty(readColumnSearch())) {
+      applyColumnSearch({});
+    }
+
+    if (!isEmpty(readColumnRanges())) {
+      applyColumnRanges({});
+    }
+
+    onFiltersChanged();
+  }, [
+    readFilters,
+    applyFilters,
+    onFiltersChanged,
+    readColumnRanges,
+    readColumnSearch,
+    applyColumnRanges,
+    applyColumnSearch,
+  ]);
+
+  const {
+    chips: activeFilters,
+    rowRef: activeFiltersRef,
+    searchRef: toolbarSearchRef,
+    onClear: onClearActiveFilters,
+    onRemove: onRemoveActiveFilter,
+  } = useDataTableActiveFilters({
+    columns,
+    filters,
+    columnRanges,
+    columnSearch,
+    hiddenColumns,
+    onClear: onClearColumnFilters,
+    onRemove: onRemoveColumnFilter,
+    enabled: merged.showActiveFilters === true,
+  });
+
+  const activeFiltersBind = useMemo(() => {
+    return mergePartBind(
+      customProps?.activeFilters,
+      {},
+      {
+        className: cn({
+          "flex flex-wrap items-center gap-2 pb-3": true,
+          [get(mergedClasses, "activeFilters") ?? ""]: true,
+        }),
+      },
+    );
+  }, [customProps?.activeFilters, mergedClasses]);
 
   const onToggleExpand = useCallback(
     (rowId: string, expanded: boolean) => {
@@ -1349,6 +1481,7 @@ export function useDataTable<T extends Record<string, unknown>>(
       selection: readSelection(),
       resultsSelection: readResults(),
       columnSearch: readColumnSearch(),
+      columnRanges: readColumnRanges(),
     };
   }, [
     readSearch,
@@ -1357,6 +1490,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     readSorting,
     readSelection,
     clearSelection,
+    readColumnRanges,
     readColumnSearch,
   ]);
 
@@ -1416,6 +1550,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    activeFilters,
     selectAllBind,
     selectedCount,
     showFooterBar,
@@ -1432,17 +1567,22 @@ export function useDataTable<T extends Record<string, unknown>>(
     visibilityItems,
     onChangePerPage,
     resolvedPerPage,
+    activeFiltersRef,
     getActionContext,
     selectionEnabled,
     perPageLabelBind,
     perPageSlotProps,
+    toolbarSearchRef,
     selectedSlotProps,
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    activeFiltersBind,
     onSelectAllResults,
     paginationSlotProps,
     onCommitColumnFilter,
+    onClearActiveFilters,
+    onRemoveActiveFilter,
     onHiddenColumnsChange,
     onToggleColumnVisibility,
     searchValue: resolvedSearch,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
+import { isDate, isNumber } from "es-toolkit/compat";
 import { computed, ref, watch } from "vue";
 
 // ** Core Imports
@@ -9,6 +10,8 @@ import {
   resolveFieldOverlay,
   setDataTableFilterDraftAll,
   toggleDataTableFilterDraft,
+  type DataTableColumnRange,
+  type DataTableColumnRangeType,
   type DataTableFilterOption,
   type FieldOverlayMode,
 } from "@bridge-ui/core/Domain";
@@ -19,9 +22,11 @@ import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
 import { Checkbox } from "@/Components/Checkbox";
 import DataTableFilterOptions from "@/Components/DataTable/DataTableFilterOptions.vue";
+import { DateField } from "@/Components/DateField";
 import { FieldOverlay } from "@/Components/FieldOverlay";
 import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
 import { Icon } from "@/Components/Icon";
+import { NumberField } from "@/Components/NumberField";
 import { TextField } from "@/Components/TextField";
 import { useBreakpoint } from "@/Utils";
 
@@ -36,6 +41,8 @@ const props = withDefaults(
     multiple: boolean;
     options: DataTableFilterOption[];
     overlay?: FieldOverlayMode;
+    range?: DataTableColumnRangeType;
+    rangeValue: DataTableColumnRange;
     searchable: boolean;
     searchValue: string;
     values: string[];
@@ -46,13 +53,14 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  apply: [values: string[], query: string];
+  apply: [values: string[], query: string, range: DataTableColumnRange];
 }>();
 
 const show = ref(false);
 const searchDraft = ref("");
 const breakpoint = useBreakpoint();
 const filterDraft = ref<string[]>([]);
+const rangeDraft = ref<DataTableColumnRange>({});
 const resolveMessage = useResolveMessage();
 const triggerRef = ref<null | HTMLButtonElement>(null);
 
@@ -83,6 +91,21 @@ const allIndeterminate = computed(() => {
   return selectedCount > 0 && selectedCount < optionValues.value.length;
 });
 
+/**
+ * Ends of a range in render order: "From", then "To".
+ */
+const RANGE_ENDS: (keyof DataTableColumnRange)[] = ["from", "to"];
+
+const rangeEnds = computed(() => {
+  return RANGE_ENDS.map((end) => {
+    return {
+      end,
+      value: rangeDraft.value[end],
+      label: resolveMessage(end === "from" ? "From" : "To"),
+    };
+  });
+});
+
 const overlayCustomProps = computed(() => {
   return {
     menu: {
@@ -99,6 +122,7 @@ watch(show, (open) => {
 
   searchDraft.value = props.searchValue;
   filterDraft.value = [...props.values];
+  rangeDraft.value = { ...props.rangeValue };
 });
 
 function onToggleShow() {
@@ -122,13 +146,21 @@ function onToggleDraftAll() {
   );
 }
 
+function onSetRangeEnd(end: keyof DataTableColumnRange, value: unknown) {
+  rangeDraft.value = {
+    ...rangeDraft.value,
+    [end]: isDate(value) || isNumber(value) ? value : undefined,
+  };
+}
+
 function onResetDraft() {
+  rangeDraft.value = {};
   filterDraft.value = [];
   searchDraft.value = "";
 }
 
 function onApply() {
-  emit("apply", filterDraft.value, searchDraft.value);
+  emit("apply", filterDraft.value, searchDraft.value, rangeDraft.value);
   show.value = false;
 }
 </script>
@@ -168,6 +200,29 @@ function onApply() {
             :aria-label="resolveMessage('Search')"
             :placeholder="resolveMessage('Search')"
           />
+        </div>
+
+        <div v-if="range" class="flex flex-col gap-2 px-1 pb-2.5">
+          <template :key="item.end" v-for="item in rangeEnds">
+            <DateField
+              clearable
+              hide-error-message
+              :label="item.label"
+              :size="controlSize"
+              v-if="range === 'date'"
+              :model-value="isDate(item.value) ? item.value : null"
+              v-on:update:model-value="onSetRangeEnd(item.end, $event)"
+            />
+
+            <NumberField
+              v-else
+              hide-error-message
+              :label="item.label"
+              :size="controlSize"
+              :model-value="isNumber(item.value) ? item.value : null"
+              v-on:update:model-value="onSetRangeEnd(item.end, $event)"
+            />
+          </template>
         </div>
 
         <div

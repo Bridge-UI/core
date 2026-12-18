@@ -1970,3 +1970,184 @@ test("it should put the search first and the toolbar buttons last", () => {
   expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
   expect(findColumnsButton(wrapper).find(".sr-only").exists()).toBe(true);
 });
+
+type Order = { createdAt: Date; id: string; role: string; total: number };
+
+const orders: Order[] = [
+  { id: "1", total: 50, role: "eng", createdAt: new Date(2026, 1, 10) },
+  { id: "2", total: 150, role: "ops", createdAt: new Date(2026, 2, 31, 18) },
+];
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order" },
+  {
+    id: "role",
+    header: "Role",
+    filters: [
+      { value: "eng", label: "Engineer" },
+      { label: "Ops", value: "ops" },
+    ],
+  },
+  { id: "total", header: "Total", range: "number" },
+  { range: "date", id: "createdAt", header: "Created at" },
+];
+
+function findRemoveButton(column: string) {
+  return document.body.querySelector<HTMLElement>(
+    `[aria-label="Remove ${column} filter"]`,
+  );
+}
+
+test("it should emit update:columnRanges when a number range is applied", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columnRanges: {},
+      columns: orderColumns.slice(0, 3),
+    },
+  });
+
+  await wrapper.findAll('[aria-label="Filter column"]')[1].trigger("click");
+  await flushPromises();
+
+  const from = Array.from(document.body.querySelectorAll("label"))
+    .find((label) => label.textContent?.trim() === "From")
+    ?.closest("div")
+    ?.parentElement?.querySelector("input");
+
+  await new DOMWrapper(from as HTMLInputElement).setValue("100");
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:columnRanges")?.[0]).toEqual([
+    { total: { from: 100 } },
+  ]);
+});
+
+test("it should show From and To date fields for a date range", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: { rows: orders, columns: orderColumns.slice(3) },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  expect(document.body.textContent).toContain("To");
+  expect(document.body.textContent).toContain("From");
+});
+
+test("it should hide rows outside a client range", async () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      columnRanges: { total: { from: 100 } },
+    },
+  });
+
+  expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+  expect(wrapper.find("tbody").text()).toContain("150");
+
+  await wrapper.setProps({
+    columnRanges: { createdAt: { to: new Date(2026, 2, 31) } },
+  });
+
+  expect(wrapper.findAll("tbody tr")).toHaveLength(2);
+});
+
+test("it should show one chip per filtered column", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng", "ops"] },
+      columnRanges: { total: { to: 200, from: 100 } },
+    },
+  });
+
+  const group = wrapper.get('[role="group"][aria-label="Active filters"]');
+
+  expect(group.text()).toContain("Clear filters");
+  expect(group.text()).toContain("Total: 100 – 200");
+  expect(group.text()).toContain("Role: Engineer, Ops");
+});
+
+test("it should not show the active filters row without a filter", () => {
+  const wrapper = mountDataTable({
+    props: { rows: orders, columns: orderColumns, showActiveFilters: true },
+  });
+
+  expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false);
+});
+
+test("it should remove a chip and move the focus to the next one", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng"] },
+      columnRanges: { total: { from: 100 } },
+      "onUpdate:filters": (filters: Record<string, string[]>) => {
+        void wrapper.setProps({ filters });
+      },
+    },
+  });
+
+  findRemoveButton("Role")?.click();
+  await flushPromises();
+
+  expect(wrapper.text()).not.toContain("Role:");
+  expect(document.activeElement).toBe(findRemoveButton("Total"));
+});
+
+test("it should clear every filter and focus the search field", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      showSearch: true,
+      columns: orderColumns,
+      showActiveFilters: true,
+      filters: { role: ["eng"] },
+      "onUpdate:filters": (filters: Record<string, string[]>) => {
+        void wrapper.setProps({ filters });
+      },
+    },
+  });
+
+  clickOverlayButton("Clear filters");
+  await flushPromises();
+
+  const search = wrapper.get('input[aria-label="Search"]').element;
+
+  expect(document.activeElement).toBe(search);
+  expect(wrapper.emitted("update:columnRanges")).toBeUndefined();
+  expect(wrapper.find('[aria-label="Active filters"]').exists()).toBe(false);
+});
+
+test("it should pass the column ranges to the action context", async () => {
+  const onSelect = vi.fn();
+
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columns: orderColumns,
+      columnRanges: { total: { from: 100 } },
+      actions: [{ items: [{ onSelect, label: "Export" }] }],
+    },
+  });
+
+  findButton(/^Actions/)?.click();
+  await flushPromises();
+  findMenuItem("Export")?.click();
+
+  expect(onSelect.mock.calls[0][0].columnRanges).toEqual({
+    total: { from: 100 },
+  });
+});

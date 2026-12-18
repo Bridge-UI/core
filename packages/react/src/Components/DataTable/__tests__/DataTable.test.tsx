@@ -1958,3 +1958,182 @@ test("it should put the search first and the toolbar buttons last", () => {
     screen.getByRole("button", { name: "Columns" }).querySelector(".sr-only"),
   ).not.toBeNull();
 });
+
+type Order = { createdAt: Date; id: string; role: string; total: number };
+
+const orders: Order[] = [
+  { id: "1", total: 50, role: "eng", createdAt: new Date(2026, 1, 10) },
+  { id: "2", total: 150, role: "ops", createdAt: new Date(2026, 2, 31, 18) },
+];
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order" },
+  {
+    id: "role",
+    header: "Role",
+    filters: [
+      { value: "eng", label: "Engineer" },
+      { label: "Ops", value: "ops" },
+    ],
+  },
+  { id: "total", header: "Total", range: "number" },
+  { range: "date", id: "createdAt", header: "Created at" },
+];
+
+test("it should call onColumnRangesChange when a number range is applied", () => {
+  const onColumnRangesChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={orders}
+      columnRanges={{}}
+      columns={orderColumns.slice(0, 3)}
+      onColumnRangesChange={onColumnRangesChange}
+    />,
+  );
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Filter column" })[1]);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "From" }), {
+    target: { value: "100" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onColumnRangesChange).toHaveBeenCalledWith({ total: { from: 100 } });
+});
+
+test("it should show From and To date fields for a date range", () => {
+  render(<DataTable rows={orders} columns={orderColumns.slice(3)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+
+  expect(screen.getByText("To")).toBeTruthy();
+  expect(screen.getByText("From")).toBeTruthy();
+});
+
+test("it should hide rows outside a client range", () => {
+  const { rerender } = render(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ total: { from: 100 } }}
+    />,
+  );
+
+  expect(screen.getByText("2")).toBeTruthy();
+  expect(screen.queryByText("1")).toBeNull();
+
+  rerender(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ createdAt: { to: new Date(2026, 2, 31) } }}
+    />,
+  );
+
+  expect(screen.getByText("1")).toBeTruthy();
+  expect(screen.getByText("2")).toBeTruthy();
+});
+
+test("it should show one chip per filtered column", () => {
+  render(
+    <DataTable
+      rows={orders}
+      showActiveFilters
+      columns={orderColumns}
+      filters={{ role: ["eng", "ops"] }}
+      columnRanges={{ total: { to: 200, from: 100 } }}
+    />,
+  );
+
+  const group = screen.getByRole("group", { name: "Active filters" });
+
+  expect(group.textContent).toContain("Total: 100 – 200");
+  expect(group.textContent).toContain("Role: Engineer, Ops");
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
+});
+
+test("it should not show the active filters row without a filter", () => {
+  render(<DataTable rows={orders} showActiveFilters columns={orderColumns} />);
+
+  expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+});
+
+test("it should remove a chip and move the focus to the next one", () => {
+  function Table() {
+    const [filters, setFilters] = useState<DataTableFilters>({
+      role: ["eng"],
+    });
+
+    return (
+      <DataTable
+        rows={orders}
+        showActiveFilters
+        filters={filters}
+        columns={orderColumns}
+        onFiltersChange={setFilters}
+        columnRanges={{ total: { from: 100 } }}
+      />
+    );
+  }
+
+  render(<Table />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove Role filter" }));
+
+  const next = screen.getByRole("button", { name: "Remove Total filter" });
+
+  expect(document.activeElement).toBe(next);
+  expect(screen.queryByText(/Role:/)).toBeNull();
+});
+
+test("it should clear every filter and focus the search field", () => {
+  const onColumnRangesChange = vi.fn();
+
+  function Table() {
+    const [filters, setFilters] = useState<DataTableFilters>({
+      role: ["eng"],
+    });
+
+    return (
+      <DataTable
+        showSearch
+        rows={orders}
+        showActiveFilters
+        filters={filters}
+        columns={orderColumns}
+        onFiltersChange={setFilters}
+        onColumnRangesChange={onColumnRangesChange}
+      />
+    );
+  }
+
+  render(<Table />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+  const search = screen.getByRole("textbox", { name: "Search" });
+
+  expect(document.activeElement).toBe(search);
+  expect(onColumnRangesChange).not.toHaveBeenCalled();
+  expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+});
+
+test("it should pass the column ranges to the action context", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ total: { from: 100 } }}
+      actions={[{ items: [{ onSelect, label: "Export" }] }]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export" }));
+
+  expect(onSelect.mock.calls[0][0].columnRanges).toEqual({
+    total: { from: 100 },
+  });
+});

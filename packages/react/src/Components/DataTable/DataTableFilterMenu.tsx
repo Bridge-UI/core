@@ -1,4 +1,5 @@
 // ** External Imports
+import { isDate, isNumber } from "es-toolkit/compat";
 import { useRef, useState } from "react";
 
 // ** Core Imports
@@ -8,6 +9,8 @@ import {
   resolveFieldOverlay,
   setDataTableFilterDraftAll,
   toggleDataTableFilterDraft,
+  type DataTableColumnRange,
+  type DataTableColumnRangeType,
   type DataTableFilterOption,
   type FieldOverlayMode,
 } from "@bridge-ui/core/Domain";
@@ -18,9 +21,11 @@ import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
 import { Checkbox } from "@/Components/Checkbox";
 import { DataTableFilterOptions } from "@/Components/DataTable/DataTableFilterOptions";
+import { DateField } from "@/Components/DateField";
 import { FieldOverlay } from "@/Components/FieldOverlay";
 import { ControlGroupReset } from "@/Components/FormControl/ControlGroupReset";
 import { Icon } from "@/Components/Icon";
+import { NumberField } from "@/Components/NumberField";
 import { TextField } from "@/Components/TextField";
 import { derived, useBreakpoint } from "@/Utils";
 
@@ -28,12 +33,14 @@ import { derived, useBreakpoint } from "@/Utils";
  * Internal column filter overlay. Not part of the public API.
  */
 export function DataTableFilterMenu({
+  range,
   active,
   values,
   onApply,
   options,
   columnId,
   multiple,
+  rangeValue,
   searchable,
   searchValue,
   overlay = "auto",
@@ -41,9 +48,15 @@ export function DataTableFilterMenu({
   active: boolean;
   columnId: string;
   multiple: boolean;
-  onApply: (values: string[], query: string) => void;
+  onApply: (
+    values: string[],
+    query: string,
+    range: DataTableColumnRange,
+  ) => void;
   options: DataTableFilterOption[];
   overlay?: FieldOverlayMode;
+  range?: DataTableColumnRangeType;
+  rangeValue: DataTableColumnRange;
   searchable: boolean;
   searchValue: string;
   values: string[];
@@ -53,6 +66,7 @@ export function DataTableFilterMenu({
   const [show, setShow] = useState(false);
   const resolveMessage = useResolveMessage();
   const [draft, setDraft] = useState<string[]>([]);
+  const [rangeDraft, setRangeDraft] = useState<DataTableColumnRange>({});
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const optionValues = derived(() => {
@@ -85,6 +99,48 @@ export function DataTableFilterMenu({
   function syncDraft() {
     setQuery(searchValue);
     setDraft([...values]);
+    setRangeDraft({ ...rangeValue });
+  }
+
+  function setRangeEnd(end: keyof DataTableColumnRange, value: unknown) {
+    setRangeDraft((current) => {
+      return {
+        ...current,
+        [end]: isDate(value) || isNumber(value) ? value : undefined,
+      };
+    });
+  }
+
+  function renderRangeField(end: keyof DataTableColumnRange) {
+    const value = rangeDraft[end];
+    const label = resolveMessage(end === "from" ? "From" : "To");
+
+    if (range === "date") {
+      return (
+        <DateField
+          clearable
+          label={label}
+          hideErrorMessage
+          size={controlSize}
+          value={isDate(value) ? value : null}
+          onChange={(next) => {
+            setRangeEnd(end, next);
+          }}
+        />
+      );
+    }
+
+    return (
+      <NumberField
+        label={label}
+        hideErrorMessage
+        size={controlSize}
+        value={isNumber(value) ? value : null}
+        onChange={(next) => {
+          setRangeEnd(end, next);
+        }}
+      />
+    );
   }
 
   return (
@@ -142,6 +198,13 @@ export function DataTableFilterMenu({
                   setQuery(event.target.value);
                 }}
               />
+            </div>
+          ) : null}
+
+          {range ? (
+            <div className="flex flex-col gap-2 px-1 pb-2.5">
+              {renderRangeField("from")}
+              {renderRangeField("to")}
             </div>
           ) : null}
 
@@ -203,6 +266,7 @@ export function DataTableFilterMenu({
               onClick={() => {
                 setDraft([]);
                 setQuery("");
+                setRangeDraft({});
               }}
             >
               {resolveMessage("Reset")}
@@ -211,7 +275,7 @@ export function DataTableFilterMenu({
             <Button
               size="sm"
               onClick={() => {
-                onApply(draft, query);
+                onApply(draft, query, rangeDraft);
                 setShow(false);
               }}
             >

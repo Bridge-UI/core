@@ -7,6 +7,7 @@ import type {
   DataTableActionItemBase,
   DataTableColumnBase,
   DataTableColumnClasses,
+  DataTableColumnRanges,
   DataTableColumnSearch,
   DataTableFilterOption,
   DataTableFilters,
@@ -51,6 +52,7 @@ export type {
   DataTableActionContext,
   DataTableColumnBase,
   DataTableColumnClasses,
+  DataTableColumnRanges,
   DataTableColumnSearch,
   DataTableFilterOption,
   DataTableFilters,
@@ -120,6 +122,11 @@ export interface DataTableActionGroup {
 }
 
 export interface DataTableClasses {
+  /**
+   * Classes merged onto the active filters row.
+   */
+  activeFilters?: string;
+
   /**
    * Classes merged onto the body rowgroup.
    */
@@ -214,6 +221,13 @@ export interface DataTableClasses {
 }
 
 export interface DataTableCustomProps {
+  /**
+   * Props forwarded to the active filters row.
+   *
+   * @default undefined
+   */
+  activeFilters?: HTMLAttributes;
+
   /**
    * Props forwarded to the body rowgroup.
    *
@@ -385,6 +399,11 @@ export interface DataTableCustomProps {
 
 export interface DataTableEmits {
   /**
+   * Emitted when the column ranges should update (`v-model:column-ranges`).
+   */
+  "update:columnRanges": [ranges: DataTableColumnRanges];
+
+  /**
    * Emitted when per-column text search should update (`v-model:column-search`).
    */
   "update:columnSearch": [search: DataTableColumnSearch];
@@ -461,6 +480,14 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   classes?: DataTableClasses;
+
+  /**
+   * Controlled column ranges: column id → `{ from, to }`. Set `range` on a
+   * column to show the "From" and "To" fields in that header's filter menu.
+   *
+   * @default undefined
+   */
+  columnRanges?: DataTableColumnRanges;
 
   /**
    * Column definitions (Bridge shape).
@@ -667,6 +694,14 @@ export interface DataTableOwnProps<T> {
    * @default "multiple"
    */
   selectionMode?: DataTableSelectionMode;
+
+  /**
+   * Shows a row of chips under the toolbar, one per filtered column, each
+   * with a remove button, and "Clear filters" at the end.
+   *
+   * @default false
+   */
+  showActiveFilters?: boolean;
 
   /**
    * Show the column visibility toolbar button without a `hiddenColumns`

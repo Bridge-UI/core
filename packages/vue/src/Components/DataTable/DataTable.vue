@@ -5,6 +5,7 @@ import { computed, useId, useSlots, type VNodeChild } from "vue";
 // ** Core Imports
 import {
   getDataTableControlSize,
+  type DataTableColumnRanges,
   type DataTableColumnSearch,
   type DataTableFilters,
   type DataTableResultsSelection,
@@ -15,6 +16,7 @@ import { cn } from "@bridge-ui/core/Utils";
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
+import { Chip } from "@/Components/Chip";
 import { useDataTable } from "@/Components/DataTable/composables/useDataTable";
 import type {
   DataTableItemSlotProps,
@@ -67,6 +69,7 @@ const props = withDefaults(
       | "sorting"
       | "expanded"
       | "selection"
+      | "columnRanges"
       | "columnSearch"
       | "hiddenColumns"
       | "resultsSelection"
@@ -81,6 +84,7 @@ const props = withDefaults(
     stickyHeader: false,
     filterOverlay: "auto",
     columnsOverlay: "auto",
+    showActiveFilters: false,
     loadingVariant: "overlay",
     showColumnVisibility: false,
     columnsShowFooter: undefined,
@@ -100,6 +104,7 @@ const filters = defineModel<DataTableFilters>("filters");
 const sorting = defineModel<DataTableSorting>("sorting");
 const hiddenColumns = defineModel<string[]>("hiddenColumns");
 const columnSearch = defineModel<DataTableColumnSearch>("columnSearch");
+const columnRanges = defineModel<DataTableColumnRanges>("columnRanges");
 const resultsSelection =
   defineModel<DataTableResultsSelection>("resultsSelection");
 
@@ -136,6 +141,7 @@ const {
   onTogglePage,
   onToggleSort,
   summaryCells,
+  activeFilters,
   selectAllBind,
   selectedCount,
   showFooterBar,
@@ -153,13 +159,18 @@ const {
   getActionContext,
   perPageLabelBind,
   perPageSlotProps,
+  toolbarSearchRef,
+  activeFiltersRef,
   selectedSlotProps,
   resolvedPageCount,
   selectionMultiple,
   visibilityEnabled,
+  activeFiltersBind,
   onSelectAllResults,
   paginationSlotProps,
+  onClearActiveFilters,
   onCommitColumnFilter,
+  onRemoveActiveFilter,
   onHiddenColumnsChange,
 } = useDataTable(
   props,
@@ -186,6 +197,7 @@ const {
     sorting,
     expanded,
     selection,
+    columnRanges,
     columnSearch,
     hiddenColumns,
     resultsSelection,
@@ -325,7 +337,10 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
 <template>
   <div v-bind="rootBind">
     <div v-if="showToolbar" v-bind="toolbarBind">
-      <div class="flex min-w-0 flex-1 items-center gap-2">
+      <div
+        ref="toolbarSearchRef"
+        class="flex min-w-0 flex-1 items-center gap-2"
+      >
         <slot name="toolbar" />
 
         <slot name="search" v-if="showSearch">
@@ -358,6 +373,37 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
           :get-context="getActionContext"
         />
       </div>
+    </div>
+
+    <div
+      role="group"
+      ref="activeFiltersRef"
+      v-bind="activeFiltersBind"
+      v-if="activeFilters.length > 0"
+      :aria-label="resolveMessage('Active filters')"
+    >
+      <Chip
+        dismissible
+        :key="chip.id"
+        :size="controlSize"
+        :data-filter-id="chip.id"
+        v-for="chip in activeFilters"
+        v-on:dismiss="onRemoveActiveFilter(chip.id)"
+        :clear-label="
+          resolveMessage('Remove {{column}} filter', { column: chip.label })
+        "
+      >
+        <span class="font-medium">{{ chip.label }}:</span> {{ chip.value }}
+      </Chip>
+
+      <Button
+        size="xs"
+        variant="flat"
+        color="primary"
+        v-on:click="onClearActiveFilters"
+      >
+        {{ resolveMessage("Clear filters") }}
+      </Button>
     </div>
 
     <div v-bind="frameBind">
@@ -417,6 +463,7 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                   />
 
                   <DataTableFilterMenu
+                    :range="header.range"
                     :column-id="header.id"
                     v-if="header.filterable"
                     :active="header.filterActive"
@@ -424,11 +471,12 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                     :overlay="merged.filterOverlay"
                     :options="header.filterOptions"
                     :searchable="header.searchable"
+                    :range-value="header.rangeValue"
                     :multiple="header.filterMultiple"
                     :search-value="header.searchQuery"
                     v-on:apply="
-                      (values, query) =>
-                        onCommitColumnFilter(header.id, values, query)
+                      (values, query, range) =>
+                        onCommitColumnFilter(header.id, values, query, range)
                     "
                   />
                 </div>
