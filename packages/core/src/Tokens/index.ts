@@ -262,6 +262,7 @@ export {
   blurProps as modalBlurProps,
   scrollProps as modalScrollProps,
   sizeProps as modalSizeProps,
+  stackEffectProps as modalStackEffectProps,
   transitionProps as modalTransitionProps,
 } from "@/Tokens/Modal";
 export type {
@@ -269,6 +270,7 @@ export type {
   ModalBlur,
   ModalScroll,
   ModalSize,
+  ModalStackEffect,
   ModalTransition,
   ModalTransitionLayer,
 } from "@/Tokens/Modal";

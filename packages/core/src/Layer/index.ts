@@ -47,6 +47,7 @@ export {
   countModalTransitionLayers,
   getFocusedOrigin,
   getLayerFocusTrapGuards,
+  getLayerPanelPosition,
   getLayerStackEntry,
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
@@ -60,6 +61,8 @@ export {
   resetLayerStackForTests,
   resolveEffectiveModalTransition,
   subscribeLayerStack,
+  type LayerKind,
+  type LayerPanelPosition,
   type LayerStackHandle,
   type LayerStackSnapshotEntry,
 } from "@/Layer/modal";
@@ -105,6 +108,15 @@ export type {
   SnackbarStackLayout,
   SnackbarStackState,
 } from "@/Layer/snackbar";
+export {
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_MAX_DEPTH,
+  STACK_EFFECT_OFFSET,
+  STACK_EFFECT_SCALE_STEP,
+  STACK_EFFECT_TRANSITION_CLASS,
+  getStackEffectStyle,
+} from "@/Layer/stackEffect";
+export type { StackEffectSide } from "@/Layer/stackEffect";
 export type {
   LayerEntriesStore,
   LayerId,

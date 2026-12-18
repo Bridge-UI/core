@@ -619,6 +619,11 @@ export {
   SNACKBAR_STACK_GAP,
   SNACKBAR_STACK_PEEK,
   SNACKBAR_STACK_VISIBLE,
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_MAX_DEPTH,
+  STACK_EFFECT_OFFSET,
+  STACK_EFFECT_SCALE_STEP,
+  STACK_EFFECT_TRANSITION_CLASS,
   acquireLayerStackOrder,
   claimOpenMenu,
   closeOpenMenu,
@@ -639,6 +644,7 @@ export {
   getLayerCount,
   getLayerFocusTrapGuards,
   getLayerIdsOverMax,
+  getLayerPanelPosition,
   getLayerStackEntry,
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
@@ -646,6 +652,7 @@ export {
   getSnackbarLiveRegion,
   getSnackbarStackLayout,
   getSnackbarTransitionClass,
+  getStackEffectStyle,
   getVisibleLayerIds,
   groupSnackbarsByPosition,
   hasDrawerTransition,
@@ -685,6 +692,8 @@ export type {
   DialogPrompts,
   LayerEntriesStore,
   LayerId,
+  LayerKind,
+  LayerPanelPosition,
   LayerRegistryEntry,
   LayerStackHandle,
   LayerStackSnapshotEntry,
@@ -702,6 +711,7 @@ export type {
   SnackbarStackItem,
   SnackbarStackLayout,
   SnackbarStackState,
+  StackEffectSide,
 } from "@/Layer";
 export {
   DEFAULT_BREAKPOINTS,
@@ -985,6 +995,7 @@ export {
   blurProps as modalBlurProps,
   scrollProps as modalScrollProps,
   sizeProps as modalSizeProps,
+  stackEffectProps as modalStackEffectProps,
   transitionProps as modalTransitionProps,
 } from "@/Tokens/Modal";
 export type {
@@ -992,6 +1003,7 @@ export type {
   ModalBlur,
   ModalScroll,
   ModalSize,
+  ModalStackEffect,
   ModalTransition,
   ModalTransitionLayer,
 } from "@/Tokens/Modal";

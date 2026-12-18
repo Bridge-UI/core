@@ -38,14 +38,23 @@ export const MODAL_LEAVE_FALLBACK_MS = 350;
  */
 export const SCROLLBAR_COMPENSATION_VAR = "--bridge-scrollbar-compensation";
 
+/**
+ * What a layer on the stack is: a `"panel"` (`Modal`, `Drawer`) or a
+ * `"floating"` one (menus, popovers, the others).
+ */
+export type LayerKind = "panel" | "floating";
+
 type LayerStackEntry = {
+  closing?: boolean;
   container?: HTMLElement;
   getOrigin: () => Node | null;
   id: LayerId;
+  kind: LayerKind;
   lockScroll?: boolean;
   onEscape?: () => void;
   order: number;
   scrollLockReleased?: boolean;
+  stackEffect?: string;
   trapsFocus?: boolean;
 };
 
@@ -85,8 +94,19 @@ export type LayerStackHandle = {
   release: () => void;
   releaseScrollLock: () => void;
   restoreScrollLock: () => void;
+
+  /**
+   * Marks the layer as leaving, so the panels below undo their stack effect
+   * when the leave starts, not when it ends.
+   */
+  setClosing: (closing: boolean) => void;
   setContainer: (container: null | HTMLElement) => void;
   setLockScroll: (lockScroll: boolean) => void;
+
+  /**
+   * Updates the stack effect of a panel, read by the panels above it.
+   */
+  setStackEffect: (stackEffect: string | undefined) => void;
   zIndex: number;
 };
 
@@ -95,8 +115,27 @@ export type LayerStackHandle = {
  */
 export type LayerStackSnapshotEntry = {
   id: LayerId;
+  kind: LayerKind;
   order: number;
   zIndex: number;
+};
+
+/**
+ * Where a panel sits among the panels of the stack, from
+ * {@link getLayerPanelPosition}.
+ */
+export type LayerPanelPosition = {
+  /**
+   * Whether the nearest panel below has a stack effect other than `"dim"`,
+   * so this panel keeps its backdrop transparent.
+   */
+  coversEffect: boolean;
+
+  /**
+   * How many open panels are above this one. `0` when a panel above is
+   * rendered inside this one, whose effect would move it too.
+   */
+  depth: number;
 };
 
 function notifyLayerStackListeners() {
@@ -341,8 +380,57 @@ function toStackSnapshotEntry(entry: LayerStackEntry): LayerStackSnapshotEntry {
 
   return {
     id: entry.id,
+    kind: entry.kind,
     order: entry.order,
     zIndex: LAYER_STACK_BASE_Z_INDEX + rank,
+  };
+}
+
+/**
+ * Whether `inner` is rendered inside the root of `outer`.
+ */
+function isRenderedInside(inner: LayerStackEntry, outer: LayerStackEntry) {
+  return Boolean(
+    inner.container &&
+    outer.container &&
+    outer.container !== inner.container &&
+    outer.container.contains(inner.container),
+  );
+}
+
+/**
+ * Position of a `Modal` or `Drawer` among the panels of the stack: how many
+ * open panels are above it, and whether it covers a panel with a stack
+ * effect. Menus, popovers and layers that are leaving do not count.
+ */
+export function getLayerPanelPosition(id: LayerId): LayerPanelPosition {
+  const entry = stack.find((item) => item.id === id);
+
+  if (!entry) {
+    return { depth: 0, coversEffect: false };
+  }
+
+  const panels = stack.filter((item) => {
+    return item.kind === "panel" && !item.closing && item.id !== id;
+  });
+
+  const above = panels.filter((item) => item.order > entry.order);
+
+  const below = maxBy(
+    panels.filter((item) => item.order < entry.order),
+    (item) => item.order,
+  );
+
+  const nestedAbove = above.some((item) => isRenderedInside(item, entry));
+
+  return {
+    depth: nestedAbove ? 0 : above.length,
+    coversEffect: Boolean(
+      below &&
+      !isNil(below.stackEffect) &&
+      below.stackEffect !== "dim" &&
+      !isRenderedInside(entry, below),
+    ),
   };
 }
 
@@ -604,6 +692,13 @@ export function pushLayerStack(
   options: {
     container?: HTMLElement;
     id?: LayerId;
+
+    /**
+     * What the layer is. Only `"panel"` layers count for stack effects.
+     *
+     * @default "floating"
+     */
+    kind?: LayerKind;
     lockScroll?: boolean;
     onEscape?: () => void;
     order?: number;
@@ -615,6 +710,11 @@ export function pushLayerStack(
      * `setLockScroll`) rather than push again once focus is inside it.
      */
     origin?: () => Node | null;
+
+    /**
+     * Stack effect of a panel, read by the panels above it.
+     */
+    stackEffect?: string;
     trapsFocus?: boolean;
   } = {},
 ): LayerStackHandle {
@@ -631,6 +731,8 @@ export function pushLayerStack(
     onEscape: options.onEscape,
     container: options.container,
     trapsFocus: options.trapsFocus,
+    kind: options.kind ?? "floating",
+    stackEffect: options.stackEffect,
     getOrigin: options.origin ?? (() => focusedOrigin),
   });
 
@@ -662,6 +764,22 @@ export function pushLayerStack(
 
       if (entry) {
         entry.container = container ?? undefined;
+      }
+    },
+    setClosing: (closing) => {
+      const entry = stack.find((item) => item.id === id);
+
+      if (entry && entry.closing !== closing) {
+        entry.closing = closing;
+        notifyLayerStackListeners();
+      }
+    },
+    setStackEffect: (stackEffect) => {
+      const entry = stack.find((item) => item.id === id);
+
+      if (entry && entry.stackEffect !== stackEffect) {
+        entry.stackEffect = stackEffect;
+        notifyLayerStackListeners();
       }
     },
     release: () => {
