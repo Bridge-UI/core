@@ -199,7 +199,9 @@ Table-level slots stay `empty` / `expanded` / `footer` / `item.{id}` / `item` / 
 
 ### Selection
 
-`selectionMode="multiple"` (default) uses checkboxes and select-all. `selectionMode="single"` uses radios and keeps at most one id. `v-model:selection` is always `string[]`.
+`selectionMode="multiple"` (default) uses checkboxes and select-all. `selectionMode="single"` uses radios and keeps at most one id. `v-model:selection` is always `string[]`. Listen to `update:selection` alone to let the table keep the ids.
+
+The selection summary counts against every row in `rows` (or `totalCount`), so rows hidden by a search still count.
 
 ```vue
 <DataTable
@@ -210,6 +212,85 @@ Table-level slots stay `empty` / `expanded` / `footer` / `item.{id}` / `item` / 
   :get-row-id="(row) => row.id"
 />
 ```
+
+### Actions
+
+`actions` adds an **Actions** button to the toolbar, with a menu of titled groups. Items with `needsSelection` are disabled until a row is selected, and the button then shows the selected count. Disabled items stay reachable by keyboard and are announced as disabled.
+
+```vue
+<DataTable
+  :rows="users"
+  :columns="columns"
+  v-model:selection="selected"
+  :get-row-id="(row) => row.id"
+  :actions="[
+    {
+      title: 'Exports',
+      items: [{ icon: 'download', label: 'CSV export', onSelect: exportCsv }],
+    },
+    {
+      title: 'Bulk actions',
+      items: [
+        { label: 'Activate', needsSelection: true, onSelect: activate },
+        {
+          label: 'Block',
+          color: 'error',
+          needsSelection: true,
+          onSelect: confirmBlock,
+        },
+      ],
+    },
+  ]"
+/>
+```
+
+| Item field       | Type                | Description                         |
+| ---------------- | ------------------- | ----------------------------------- |
+| `color`          | `"error"`           | For destructive actions.            |
+| `disabled`       | `boolean`           | Always disabled.                    |
+| `icon`           | `IconSource`        | Leading icon.                       |
+| `label`          | `string`            | Required.                           |
+| `needsSelection` | `boolean`           | Disabled while nothing is selected. |
+| `onSelect`       | `(context) => void` | Receives the state of the table.    |
+
+`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. The `#toolbar-actions` slot stays for buttons that should always be visible.
+
+```ts
+async function confirmBlock({ selection, clearSelection }) {
+  if (await dialog.confirm({ title: `Block ${selection.length} users?` })) {
+    await blockUsers(selection);
+    clearSelection();
+  }
+}
+```
+
+### Select every result
+
+The header checkbox selects the current page. When there are more results, a line above the header then offers **Select all N results**, and a live region announces the offer and the result.
+
+- **Client data:** `v-model:selection` receives the ids of every filtered row.
+- **Server data:** the table does not know the other ids, so bind `v-model:results-selection`. The offer shows only when it is bound.
+
+```vue
+<DataTable
+  :rows="pageRows"
+  :columns="columns"
+  v-model:page="page"
+  :total-count="total"
+  v-model:selection="selected"
+  :get-row-id="(row) => row.id"
+  v-model:results-selection="resultsSelection"
+/>
+```
+
+| `resultsSelection`    | Meaning                                                |
+| --------------------- | ------------------------------------------------------ |
+| `null`                | Only the ids in `selection`.                           |
+| `{ excluded: [] }`    | Every row that matches the current filters and search. |
+| `{ excluded: ["7"] }` | Every match except the rows unchecked afterwards.      |
+
+- While it is set, `selection` is `[]`, so an app that ignores `resultsSelection` acts on nothing, never on the wrong rows.
+- Changing the filters or the search in the table sets it back to `null`, because "every result" would then mean other rows.
 
 ### Sorting
 
@@ -358,7 +439,7 @@ Bind the query when the app needs it:
 
 ### Toolbar
 
-`#toolbar` is the leading region (left). `#toolbar-actions` sits in the end cluster beside Columns and Search. The toolbar shows when either slot is set, or when Columns / Search are enabled.
+`#toolbar` is the leading region (left). `#toolbar-actions` sits in the end cluster beside Actions, Columns and Search. The toolbar shows when either slot is set, or when Actions, Columns or Search are enabled.
 
 ```vue
 <DataTable :rows="users" :columns="columns" v-model:search="search">
@@ -370,7 +451,7 @@ Bind the query when the app needs it:
 
 ### Expand
 
-Controlled `expanded` row ids. `#expanded="{ row }"` renders in a spanning row under the data row.
+`v-model:expanded` row ids, kept by the table when not bound. `#expanded="{ row }"` renders in a spanning row under the data row.
 
 ```vue
 <DataTable
