@@ -7,6 +7,7 @@ import {
   getDataTableControlSize,
   type DataTableColumnRanges,
   type DataTableColumnSearch,
+  type DataTableColumnWidths,
   type DataTableFilters,
   type DataTableResultsSelection,
   type PaginationCursor,
@@ -69,8 +70,10 @@ const props = withDefaults(
       | "sorting"
       | "expanded"
       | "selection"
+      | "columnOrder"
       | "columnRanges"
       | "columnSearch"
+      | "columnWidths"
       | "hiddenColumns"
       | "resultsSelection"
     >
@@ -80,7 +83,9 @@ const props = withDefaults(
     loading: false,
     striped: false,
     hoverable: false,
+    resizable: false,
     showSearch: false,
+    reorderable: false,
     stickyHeader: false,
     filterOverlay: "auto",
     columnsOverlay: "auto",
@@ -102,9 +107,11 @@ const selection = defineModel<string[]>("selection");
 const cursor = defineModel<PaginationCursor>("cursor");
 const filters = defineModel<DataTableFilters>("filters");
 const sorting = defineModel<DataTableSorting>("sorting");
+const columnOrder = defineModel<string[]>("columnOrder");
 const hiddenColumns = defineModel<string[]>("hiddenColumns");
 const columnSearch = defineModel<DataTableColumnSearch>("columnSearch");
 const columnRanges = defineModel<DataTableColumnRanges>("columnRanges");
+const columnWidths = defineModel<DataTableColumnWidths>("columnWidths");
 const resultsSelection =
   defineModel<DataTableResultsSelection>("resultsSelection");
 
@@ -166,7 +173,10 @@ const {
   selectionMultiple,
   visibilityEnabled,
   activeFiltersBind,
+  defaultColumnOrder,
   onSelectAllResults,
+  getResizeHandleBind,
+  onColumnOrderChange,
   paginationSlotProps,
   onClearActiveFilters,
   onCommitColumnFilter,
@@ -197,8 +207,10 @@ const {
     sorting,
     expanded,
     selection,
+    columnOrder,
     columnRanges,
     columnSearch,
+    columnWidths,
     hiddenColumns,
     resultsSelection,
   },
@@ -361,7 +373,10 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
           :items="visibilityItems"
           :button-size="controlSize"
           :overlay="merged.columnsOverlay"
+          :reorderable="merged.reorderable"
+          :default-order="defaultColumnOrder"
           v-on:change="onHiddenColumnsChange"
+          v-on:order-change="onColumnOrderChange"
           :show-footer="merged.columnsShowFooter"
         />
 
@@ -480,6 +495,11 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                     "
                   />
                 </div>
+
+                <span
+                  v-if="header.resizable"
+                  v-bind="getResizeHandleBind(header)"
+                />
               </TableHead>
             </TableRow>
             <TableRow

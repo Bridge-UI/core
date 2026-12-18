@@ -9,6 +9,7 @@ import type {
   DataTableColumnClasses,
   DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
@@ -54,6 +55,7 @@ export type {
   DataTableColumnClasses,
   DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
@@ -399,6 +401,12 @@ export interface DataTableCustomProps {
 
 export interface DataTableEmits {
   /**
+   * Emitted with the new column order after a column is moved in the Columns
+   * panel (`v-model:column-order`).
+   */
+  "update:columnOrder": [order: string[]];
+
+  /**
    * Emitted when the column ranges should update (`v-model:column-ranges`).
    */
   "update:columnRanges": [ranges: DataTableColumnRanges];
@@ -407,6 +415,12 @@ export interface DataTableEmits {
    * Emitted when per-column text search should update (`v-model:column-search`).
    */
   "update:columnSearch": [search: DataTableColumnSearch];
+
+  /**
+   * Emitted with the new widths when a resize ends
+   * (`v-model:column-widths`).
+   */
+  "update:columnWidths": [widths: DataTableColumnWidths];
 
   /**
    * Emitted with `nextCursor` / `prevCursor` when the cursor pager navigates
@@ -482,6 +496,16 @@ export interface DataTableOwnProps<T> {
   classes?: DataTableClasses;
 
   /**
+   * Controlled column order: column ids. Omit to let the table own it. Ids
+   * missing from the list go to the end, in the order of `columns`, and
+   * columns move only inside their group (pinned to the start, not pinned,
+   * pinned to the end).
+   *
+   * @default undefined
+   */
+  columnOrder?: string[];
+
+  /**
    * Controlled column ranges: column id → `{ from, to }`. Set `range` on a
    * column to show the "From" and "To" fields in that header's filter menu.
    *
@@ -521,6 +545,14 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   columnsShowFooter?: boolean;
+
+  /**
+   * Controlled column widths: column id → width in px. Wins over the `width`
+   * of the column. Omit to let the table own them.
+   *
+   * @default undefined
+   */
+  columnWidths?: DataTableColumnWidths;
 
   /**
    * Current cursor, bound with `v-model:cursor`. Binding it (even to `null`)
@@ -646,6 +678,22 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   prevCursor?: PaginationCursor;
+
+  /**
+   * Adds a drag handle to each item of the Columns panel, and turns that
+   * panel on. Arrow up and down on the handle move the column too.
+   *
+   * @default false
+   */
+  reorderable?: boolean;
+
+  /**
+   * Adds a resize handle at the end of each header. Double click, or Enter,
+   * on the handle goes back to the original width; arrow keys resize.
+   *
+   * @default false
+   */
+  resizable?: boolean;
 
   /**
    * Every result selected through "Select all results" on server data:

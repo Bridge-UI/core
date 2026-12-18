@@ -9,6 +9,7 @@ import type {
   DataTableColumnClasses,
   DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
@@ -54,6 +55,7 @@ export type {
   DataTableColumnClasses,
   DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
@@ -123,6 +125,14 @@ export interface DataTableActionGroup {
 
 export interface DataTableCallbacks {
   /**
+   * Called with the new column order after a column is moved in the Columns
+   * panel.
+   *
+   * @default undefined
+   */
+  onColumnOrderChange?: (order: string[]) => void;
+
+  /**
    * Called when the column ranges change.
    *
    * @default undefined
@@ -135,6 +145,13 @@ export interface DataTableCallbacks {
    * @default undefined
    */
   onColumnSearchChange?: (search: DataTableColumnSearch) => void;
+
+  /**
+   * Called with the new widths when a resize ends.
+   *
+   * @default undefined
+   */
+  onColumnWidthsChange?: (widths: DataTableColumnWidths) => void;
 
   /**
    * Called with `nextCursor` / `prevCursor` when the cursor pager navigates.
@@ -512,6 +529,16 @@ export interface DataTableOwnProps<T> {
   classes?: DataTableClasses;
 
   /**
+   * Controlled column order: column ids. Omit to let the table own it. Ids
+   * missing from the list go to the end, in the order of `columns`, and
+   * columns move only inside their group (pinned to the start, not pinned,
+   * pinned to the end).
+   *
+   * @default undefined
+   */
+  columnOrder?: string[];
+
+  /**
    * Controlled column ranges: column id → `{ from, to }`. Omit to let the
    * table own the ranges. Set `range` on a column to show the "From" and "To"
    * fields in that header's filter menu.
@@ -552,6 +579,14 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   columnsShowFooter?: boolean;
+
+  /**
+   * Controlled column widths: column id → width in px. Wins over the `width`
+   * of the column. Omit to let the table own them.
+   *
+   * @default undefined
+   */
+  columnWidths?: DataTableColumnWidths;
 
   /**
    * Current cursor in cursor paging. Passing it (even `null`) turns on cursor
@@ -678,6 +713,22 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   prevCursor?: PaginationCursor;
+
+  /**
+   * Adds a drag handle to each item of the Columns panel, and turns that
+   * panel on. Arrow up and down on the handle move the column too.
+   *
+   * @default false
+   */
+  reorderable?: boolean;
+
+  /**
+   * Adds a resize handle at the end of each header. Double click, or Enter,
+   * on the handle goes back to the original width; arrow keys resize.
+   *
+   * @default false
+   */
+  resizable?: boolean;
 
   /**
    * Every result selected through "Select all results" on server data:
