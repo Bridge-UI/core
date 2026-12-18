@@ -1,18 +1,17 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { isNil, takeRight } from "es-toolkit/compat";
+import { useCallback, useMemo } from "react";
 
 // ** Core Imports
 import {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
-  trimLayersToMax,
   updateLayerMerged,
   type LayerId,
 } from "@bridge-ui/core/Layer";
@@ -24,6 +23,7 @@ import type {
   BridgeSnackbarOpenOptions,
   BridgeSnackbarUpdateOptions,
 } from "@/Actions/Snackbar/bridgeSnackbar.types";
+import { useLayerEntries } from "@/Actions/useLayerEntries";
 
 function toEntry(
   id: LayerId,
@@ -72,63 +72,67 @@ export function useBridgeSnackbarController(
   options: BridgeSnackbarControllerOptions = {},
 ): BridgeSnackbarController {
   const { max, timeout = 5000 } = options;
-  const [entries, setEntries] = useState<BridgeSnackbarEntry[]>([]);
 
-  const entriesRef = useRef(entries);
-
-  entriesRef.current = entries;
+  const { store, entries } = useLayerEntries<BridgeSnackbarEntry>();
 
   const open = useCallback(
     (openOptions: BridgeSnackbarOpenOptions): LayerId => {
       const id = createLayerId();
 
-      setEntries((current) => {
-        let next = current;
+      dismissLayers(store, getLayerIdsOverMax(store.get(), max));
 
-        if (max != null && max > 0) {
-          next = trimLayersToMax(next, max);
-        }
-
-        return [...next, toEntry(id, resolveOpenOptions(openOptions, timeout))];
-      });
+      store.set([
+        ...store.get(),
+        toEntry(id, resolveOpenOptions(openOptions, timeout)),
+      ]);
 
       return id;
     },
-    [max, timeout],
+    [max, store, timeout],
   );
 
-  const close = useCallback((id: LayerId) => {
-    setEntries((current) => closeLayer(current, id));
-  }, []);
+  const close = useCallback(
+    (id: LayerId) => {
+      dismissLayers(store, [id]);
+    },
+    [store],
+  );
 
   const closeTop = useCallback(() => {
-    setEntries((current) => closeTopLayer(current));
-  }, []);
+    dismissLayers(store, takeRight(getVisibleLayerIds(store.get())));
+  }, [store]);
 
   const closeAll = useCallback(() => {
-    setEntries((current) => closeAllLayers(current));
-  }, []);
+    dismissLayers(store, getVisibleLayerIds(store.get()));
+  }, [store]);
 
-  const isOpen = useCallback((id: LayerId) => {
-    return isLayerMounted(entriesRef.current, id);
-  }, []);
+  const isOpen = useCallback(
+    (id: LayerId) => {
+      return isLayerMounted(store.get(), id);
+    },
+    [store],
+  );
 
-  const removeEntry = useCallback((id: LayerId) => {
-    setEntries((current) => removeLayer(current, id));
-  }, []);
+  const removeEntry = useCallback(
+    (id: LayerId) => {
+      store.set(removeLayer(store.get(), id));
+    },
+    [store],
+  );
 
   const update = useCallback(
     (id: LayerId, options: BridgeSnackbarUpdateOptions) => {
-      setEntries((current) =>
-        updateLayerMerged(current, id, options, ["props"]),
-      );
+      store.set(updateLayerMerged(store.get(), id, options, ["props"]));
     },
-    [],
+    [store],
   );
 
-  const syncShow = useCallback((id: LayerId, show: boolean) => {
-    setEntries((current) => syncLayerShow(current, id, show));
-  }, []);
+  const syncShow = useCallback(
+    (id: LayerId, show: boolean) => {
+      store.set(syncLayerShow(store.get(), id, show));
+    },
+    [store],
+  );
 
   return useMemo(() => {
     return {

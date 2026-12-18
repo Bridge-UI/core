@@ -721,3 +721,34 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
   expect(document.body.textContent).toContain("Two");
   expect(document.body.textContent).toContain("Three");
 });
+
+test("it should close another snackbar from onClose", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let second = "";
+
+  const Consumer = defineHeadlessComponent(() => {
+    api = useSnackbarAction();
+
+    const first = api.open({
+      title: "First",
+      duration: false,
+      transition: "none",
+    });
+
+    second = api.open({
+      title: "Second",
+      duration: false,
+      transition: "none",
+      onClose: () => api.close(first),
+    });
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  api.close(second);
+  await flushPromises();
+
+  expect(document.body.textContent).not.toContain("First");
+  expect(document.body.textContent).not.toContain("Second");
+});
