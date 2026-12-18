@@ -74,6 +74,40 @@ Snackbars use the `position` of the host. Pass `position` to show one somewhere 
 snackbar.open({ title: "Copied", position: "top-center" });
 ```
 
+### Color shortcuts
+
+`success`, `error`, `warning` and `info` take the title and the other options, and set the color:
+
+```ts
+snackbar.success("Changes saved");
+snackbar.error("Could not save", { description: "Check your connection." });
+```
+
+### promise
+
+One snackbar follows a promise: a spinner while it runs, then the `success` or `error` state, with the matching color. Each state takes a title, options, or a function that gets the result or the reason. There is no timer while loading; after it, the state `duration` or the host `timeout` applies.
+
+```ts
+const order = await snackbar.promise(createOrder(), {
+  loading: "Creating order...",
+  success: (order) => `Order ${order.number} created`,
+  error: (reason) => ({
+    title: "Could not create the order",
+    description: getMessage(reason),
+  }),
+});
+```
+
+It returns the same promise, so a rejection still reaches your `catch`. Without `success` or `error`, the snackbar closes when the promise settles that way. If the user closes it while loading, the result opens it again.
+
+### Stable id
+
+Pass `id` to keep one snackbar for one subject. Opening an id that is still open replaces its content and restarts its timer, and one that is leaving opens again:
+
+```ts
+snackbar.open({ id: "offline", title: "You are offline", duration: false });
+```
+
 ### Stack
 
 The snackbars of each position stack behind the newest one, with the edges of two others showing. The stack spreads out while the pointer or the focus is inside, or after a tap until the next tap outside, and every timer in it pauses. Set `stacked={false}` on the host to list them one after another:
@@ -84,17 +118,22 @@ The snackbars of each position stack behind the newest one, with the edges of tw
 
 ## API
 
-| Method              | Description                    |
-| ------------------- | ------------------------------ |
-| `open(options)`     | Push a snackbar onto the stack |
-| `close(id)`         | Close a specific snackbar      |
-| `closeTop()`        | Close the topmost snackbar     |
-| `closeAll()`        | Close all snackbars            |
-| `isOpen(id)`        | Whether an id is open          |
-| `update(id, patch)` | Update snackbar props          |
-| `stackSize`         | Current stack depth            |
+| Method                     | Description                                    |
+| -------------------------- | ---------------------------------------------- |
+| `open(options)`            | Push a snackbar onto the stack                 |
+| `success(title, options?)` | Open a `success` snackbar                      |
+| `error(title, options?)`   | Open an `error` snackbar                       |
+| `warning(title, options?)` | Open a `warning` snackbar                      |
+| `info(title, options?)`    | Open an `info` snackbar                        |
+| `promise(promise, states)` | Follow a promise in one snackbar and return it |
+| `close(id)`                | Close a specific snackbar                      |
+| `closeTop()`               | Close the topmost snackbar                     |
+| `closeAll()`               | Close all snackbars                            |
+| `isOpen(id)`               | Whether an id is open                          |
+| `update(id, patch)`        | Update snackbar props                          |
+| `stackSize`                | Current stack depth                            |
 
-**open() options:** `title`, `description`, `color`, `duration`, `position`, `onClose`, `onClosed`
+**open() options:** `id`, `title`, `description`, `color`, `duration`, `loading`, `position`, `onClose`, `onClosed`
 
 ### BridgeSnackbarHost
 

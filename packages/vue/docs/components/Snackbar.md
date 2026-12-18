@@ -30,6 +30,14 @@ import { Snackbar } from "@bridge-ui/vue/Components/Snackbar";
 
 The progress bar is off by default. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
 
+### Loading
+
+`loading` shows a spinner in place of the icon and marks the snackbar as busy.
+
+```vue
+<Snackbar loading v-model="open" title="Saving..." />
+```
+
 ### Colors
 
 The title stays neutral and the icon carries the color.
@@ -77,6 +85,7 @@ The title stays neutral and the icon carries the color.
 | `duration`     | `number \| false`         | 5000            | Auto-dismiss delay in ms. `false` disables the timer.                          |
 | `icon`         | `LucideIcon \| null`      | —               | The icon to display. Use `null` to hide the icon.                              |
 | `img`          | `string`                  | —               | Avatar image URL (shown instead of icon when set).                             |
+| `loading`      | `boolean`                 | `false`         | Whether to show a spinner in place of the icon, for work in progress.          |
 | `onShowChange` | `(show: boolean) => void` | —               | Called when `v-model` visibility should change (controlled state).             |
 | `padding`      | `SnackbarPadding`         | "medium"        | Padding for the content area.                                                  |
 | `position`     | `SnackbarPosition`        | "bottom-center" | Viewport anchor when portaled (standalone). Ignored when `teleportTo={false}`. |
