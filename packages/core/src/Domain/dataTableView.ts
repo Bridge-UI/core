@@ -4,6 +4,7 @@ import { isNil, isString } from "es-toolkit/compat";
 // ** Local Imports
 import {
   DATATABLE_EXPAND_COLUMN_ID,
+  DATATABLE_MIN_COLUMN_WIDTH_PX,
   DATATABLE_SELECTION_COLUMN_ID,
   getDataTableAriaSort,
   getDataTableColumnAccessor,
@@ -17,6 +18,7 @@ import {
   isDataTableColumnFilterable,
   isDataTableColumnFiltered,
   isDataTableColumnRangeSet,
+  isDataTableColumnResizable,
   isDataTableColumnSearchable,
   isDataTableColumnSearched,
   isDataTableRangeSet,
@@ -97,12 +99,17 @@ export type DataTableHeaderView<
   filterValues: string[];
   header: TNode | undefined;
   hideable: boolean;
+  label: string;
+  maxWidth?: number;
+  minWidth: number;
   range?: DataTableColumnRangeType;
   rangeValue: DataTableColumnRange;
+  resizable: boolean;
   searchable: boolean;
   searchQuery: string;
   sortable: boolean;
   sortIcon: DataTableSortIcon;
+  widthPx?: number;
 };
 
 /**
@@ -125,6 +132,7 @@ export type DataTableVisibilityItem = {
   hideable: boolean;
   id: string;
   label: string;
+  sticky?: DataTableStickyEdge;
 };
 
 /**
@@ -174,10 +182,12 @@ export function resolveDataTableHeaderViews<
   filters,
   sorting,
   columnIds,
+  resizable,
   columnsById,
   columnRanges,
   columnSearch,
   stickyHeader,
+  measuredWidths,
 }: {
   columnIds: readonly string[];
   columnRanges?: DataTableColumnRanges;
@@ -186,6 +196,8 @@ export function resolveDataTableHeaderViews<
   >;
   columnSearch?: DataTableColumnSearch;
   filters?: DataTableFilters;
+  measuredWidths?: Readonly<Record<string, number>>;
+  resizable?: boolean;
   sorting?: DataTableSorting;
   stickyHeader: boolean;
 }): DataTableHeaderView<TNode, TAlign>[] {
@@ -197,6 +209,7 @@ export function resolveDataTableHeaderViews<
       column,
       width: column?.width,
       sticky: column?.sticky,
+      widthPx: measuredWidths?.[id],
       isExpand: id === DATATABLE_EXPAND_COLUMN_ID,
       isSelection: id === DATATABLE_SELECTION_COLUMN_ID,
     };
@@ -214,6 +227,7 @@ export function resolveDataTableHeaderViews<
       id: meta.id,
       width: meta.width,
       sticky: inset?.sticky,
+      widthPx: meta.widthPx,
       isExpand: meta.isExpand,
       range: meta.column?.range,
       align: meta.column?.align,
@@ -221,6 +235,7 @@ export function resolveDataTableHeaderViews<
       header: meta.column?.header,
       classes: meta.column?.classes,
       isSelection: meta.isSelection,
+      maxWidth: meta.column?.maxWidth,
       stickyEdge: inset?.edge === true,
       ellipsis: meta.column?.ellipsis === true,
       sortable: meta.column?.sortable === true,
@@ -232,7 +247,10 @@ export function resolveDataTableHeaderViews<
       filterMultiple: meta.column?.filterMultiple !== false,
       rangeValue: getDataTableColumnRange(columnRanges, meta.id),
       searchQuery: getDataTableColumnSearch(columnSearch, meta.id),
+      resizable: isDataTableColumnResizable(resizable, meta.column),
       filterValues: getDataTableColumnFilterValues(filters, meta.id),
+      minWidth: meta.column?.minWidth ?? DATATABLE_MIN_COLUMN_WIDTH_PX,
+      label: meta.column ? getDataTableColumnLabel(meta.column) : meta.id,
       filterActive:
         isDataTableColumnFiltered(filters, meta.id) ||
         isDataTableColumnSearched(columnSearch, meta.id) ||
@@ -253,6 +271,7 @@ export function getDataTableBodyInsets(
         id: header.id,
         width: header.width,
         sticky: header.sticky,
+        widthPx: header.widthPx,
         isExpand: header.isExpand,
         isSelection: header.isSelection,
       };
@@ -367,17 +386,30 @@ export function resolveDataTableSummaryCells<
  * other headers fall back to the column id.
  */
 export function resolveDataTableVisibilityItems(
-  columns: readonly Pick<DataTableViewColumn, "id" | "header" | "hideable">[],
+  columns: readonly Pick<
+    DataTableViewColumn,
+    "id" | "header" | "sticky" | "hideable"
+  >[],
   hiddenColumns: readonly string[],
 ): DataTableVisibilityItem[] {
   return columns.map((column) => {
     return {
       id: column.id,
+      sticky: column.sticky,
       hideable: column.hideable !== false,
+      label: getDataTableColumnLabel(column),
       hidden: hiddenColumns.includes(column.id),
-      label: isString(column.header) ? column.header : column.id,
     };
   });
+}
+
+/**
+ * Text that names a column: a string header, or the column id.
+ */
+export function getDataTableColumnLabel(
+  column: Pick<DataTableViewColumn, "id" | "header">,
+): string {
+  return isString(column.header) ? column.header : column.id;
 }
 
 /**
@@ -484,7 +516,7 @@ export function resolveDataTableActiveFilters<T>({
       {
         id: column.id,
         value: parts.join(", "),
-        label: isString(column.header) ? column.header : column.id,
+        label: getDataTableColumnLabel(column),
       },
     ];
   });
