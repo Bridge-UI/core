@@ -201,7 +201,7 @@ Empty rows render `EmptyState` at the table `size`, with the semantic `inbox` ic
 />
 ```
 
-Install `@tanstack/react-table` v9 next to `@bridge-ui/react` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `columnRanges` / `hiddenColumns` / `search` / `expanded` — the table engine is not exported.
+Install `@tanstack/react-table` v9 next to `@bridge-ui/react` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `columnRanges` / `hiddenColumns` / `columnOrder` / `columnWidths` / `search` / `expanded` — the table engine is not exported.
 
 ### Columns
 
@@ -520,6 +520,42 @@ Bind the ids when the app needs them:
   onHiddenColumnsChange={setHidden}
 />
 ```
+
+### Resize
+
+`resizable` adds a handle at the end of each header. Drag it to change the width of the column, double click it or press Enter to go back to the original width, and use the arrow keys to resize by 16px. The new width is reported once the drag ends. Widths live in `columnWidths` (column id → px) and win over the `width` of the column. Set `minWidth` and `maxWidth` on a column to limit it (64px minimum by default), or `resizable: false` to keep it fixed. A resizable table uses a fixed layout: columns without a `width` share the space left. Pinned columns keep their offsets while a column next to them is resized.
+
+```tsx
+<DataTable
+  resizable
+  rows={users}
+  columnWidths={widths}
+  onColumnWidthsChange={setWidths}
+  columns={[
+    { id: "name", width: 200, minWidth: 120, header: "Name" },
+    { id: "role", header: "Role" },
+    { id: "actions", resizable: false, header: "Actions" },
+  ]}
+/>
+```
+
+### Reorder
+
+`reorderable` adds a drag handle to each item of the **Columns** panel, and turns that panel on. Drag the handle, or focus it and press arrow up or down, to move the column; screen readers hear the new position. Columns move only inside their group: pinned to the start, not pinned, pinned to the end. When the panel has a footer, the new order is a draft until OK, and Reset goes back to the order of `columns`.
+
+The order lives in `columnOrder` (column ids). Ids missing from it go to the end of their group, in the order of `columns`, so a saved order keeps working after a column is added.
+
+```tsx
+<DataTable
+  reorderable
+  rows={users}
+  columns={columns}
+  columnOrder={order}
+  onColumnOrderChange={setOrder}
+/>
+```
+
+The table does not save the widths or the order: bind them and store them where the app keeps its preferences, such as local storage or the user profile.
 
 ### Search
 
