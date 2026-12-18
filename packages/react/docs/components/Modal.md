@@ -32,6 +32,28 @@ import { Modal } from "@bridge-ui/react/Components/Modal";
 </Modal>
 ```
 
+### Close guard
+
+```tsx
+<Modal
+  show={open}
+  onShowChange={setOpen}
+  beforeClose={() => !isDirty || dialog.confirm({ title: "Discard changes?" })}
+>
+  <CustomerForm />
+</Modal>
+```
+
+```tsx
+function CustomerForm() {
+  const { requestClose } = useModalClose();
+
+  return <Button onClick={requestClose}>Cancel</Button>;
+}
+```
+
+`dialog` comes from `useDialogAction()`. `beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`show={false}`, `close(id)`) skips the guard.
+
 ### Responsive align
 
 ```tsx
@@ -132,6 +154,7 @@ const footer = (
 | `ariaLabel`           | `string`           | —               | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`           | —               | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`          | `false`         | When true, focuses the first focusable element inside the dialog on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose` | —               | Runs before the user closes the modal. `false`, or a promise of `false`, keeps it open.                                                 |
 | `blur`                | `ModalBlur`        | "none"          | Backdrop blur on the overlay.                                                                                                           |
 | `children`            | `ReactNode`        | —               | The children to render inside the dialog panel.                                                                                         |
 | `classes`             | `ModalClasses`     | —               | The classes to apply to the modal.                                                                                                      |

@@ -32,6 +32,37 @@ import { Modal } from "@bridge-ui/vue/Components/Modal";
 </Modal>
 ```
 
+### Close guard
+
+```vue
+<script setup>
+const dialog = useDialogAction();
+
+function beforeClose() {
+  return !isDirty.value || dialog.confirm({ title: "Discard changes?" });
+}
+</script>
+
+<template>
+  <Modal v-model="open" :before-close="beforeClose">
+    <CustomerForm />
+  </Modal>
+</template>
+```
+
+```vue
+<!-- CustomerForm.vue -->
+<script setup>
+const { requestClose } = useModalClose();
+</script>
+
+<template>
+  <Button v-on:click="requestClose">Cancel</Button>
+</template>
+```
+
+`beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
+
 ### Responsive align
 
 ```vue
@@ -125,6 +156,7 @@ const breakpoint = useBreakpoint();
 | `ariaLabel`           | `string`           | —               | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`           | —               | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`          | `false`         | When true, focuses the first focusable element inside the dialog on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose` | —               | Runs before the user closes the modal. `false`, or a promise of `false`, keeps it open.                                                 |
 | `blur`                | `ModalBlur`        | "none"          | Backdrop blur on the overlay.                                                                                                           |
 | `classes`             | `ModalClasses`     | —               | The classes to apply to the modal.                                                                                                      |
 | `closeOnEscape`       | `boolean`          | `true`          | Whether the modal closes on escape key press.                                                                                           |

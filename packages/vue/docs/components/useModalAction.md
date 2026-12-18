@@ -27,6 +27,21 @@ const id = modal.open({
 
 The modal has no title of its own: render it inside the component, and point `ariaLabelledBy` to its id so screen readers announce it.
 
+### Close from the component
+
+```vue
+<!-- SettingsForm.vue -->
+<script setup>
+const { requestClose } = useModalClose();
+</script>
+
+<template>
+  <Button v-on:click="requestClose">Cancel</Button>
+</template>
+```
+
+`useModalClose()` closes the modal that renders the component, so it does not need its own id. The request goes through the `beforeClose` of the modal, with reason `"request"`.
+
 ### open
 
 ```vue

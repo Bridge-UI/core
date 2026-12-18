@@ -32,6 +32,37 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 </Drawer>
 ```
 
+### Close guard
+
+```vue
+<script setup>
+const dialog = useDialogAction();
+
+function beforeClose() {
+  return !isDirty.value || dialog.confirm({ title: "Discard changes?" });
+}
+</script>
+
+<template>
+  <Drawer v-model="open" :before-close="beforeClose">
+    <CustomerForm />
+  </Drawer>
+</template>
+```
+
+```vue
+<!-- CustomerForm.vue -->
+<script setup>
+const { requestClose } = useModalClose();
+</script>
+
+<template>
+  <Button v-on:click="requestClose">Cancel</Button>
+</template>
+```
+
+`beforeClose` runs when the user asks to close the drawer (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
+
 ### Placement
 
 ```vue
@@ -105,6 +136,7 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 | `ariaLabel`           | `string`            | —       | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`            | —       | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`           | `false` | When true, focuses the first focusable element inside the drawer on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose`  | —       | Runs before the user closes the drawer. `false`, or a promise of `false`, keeps it open.                                                |
 | `blur`                | `DrawerBlur`        | "none"  | Backdrop blur on the overlay.                                                                                                           |
 | `classes`             | `DrawerClasses`     | —       | The classes to apply to the drawer.                                                                                                     |
 | `closeOnEscape`       | `boolean`           | `true`  | Whether the drawer closes on escape key press.                                                                                          |
