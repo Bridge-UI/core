@@ -82,6 +82,28 @@ describe("resolveDataTableHeaderViews", () => {
     });
   });
 
+  test("it should resolve the resize state and the measured width", () => {
+    const [name, total] = resolveDataTableHeaderViews({
+      resizable: true,
+      stickyHeader: false,
+      columnIds: ["name", "total"],
+      measuredWidths: { name: 210 },
+      columnsById: {
+        total: { id: "total", header: "Total", resizable: false },
+        name: { id: "name", minWidth: 80, maxWidth: 400, header: "Name" },
+      },
+    });
+
+    expect(total).toMatchObject({ minWidth: 64, resizable: false });
+    expect(name).toMatchObject({
+      widthPx: 210,
+      minWidth: 80,
+      label: "Name",
+      maxWidth: 400,
+      resizable: true,
+    });
+  });
+
   test("it should flag chrome columns", () => {
     const [selection, expand] = resolveDataTableHeaderViews({
       columnsById,

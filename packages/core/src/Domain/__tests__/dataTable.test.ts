@@ -9,6 +9,8 @@ import {
   DATATABLE_SELECTION_COLUMN_ID,
   DATATABLE_STICKY_WIDTH_PX,
   DEFAULT_DATATABLE_PER_PAGE,
+  applyDataTableColumnWidths,
+  clampDataTableColumnWidth,
   filterDataTableFilterOptions,
   flattenDataTableFilterOptionValues,
   getDataTableAriaSort,
@@ -16,6 +18,7 @@ import {
   getDataTableColumnAccessor,
   getDataTableColumnCssWidth,
   getDataTableColumnFilterValues,
+  getDataTableColumnGroup,
   getDataTableColumnRange,
   getDataTableColumnSearch,
   getDataTableColumnTrack,
@@ -48,6 +51,7 @@ import {
   isDataTableColumnFiltered,
   isDataTableColumnRangeSet,
   isDataTableColumnRanged,
+  isDataTableColumnResizable,
   isDataTableColumnSearchable,
   isDataTableColumnSearched,
   isDataTableCursorPaged,
@@ -65,6 +69,8 @@ import {
   isDataTableValueInRange,
   isDataTableVisibilityEnabled,
   matchDataTableSearch,
+  moveDataTableColumn,
+  resolveDataTableColumnOrder,
   resolveDataTableRowId,
   rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
@@ -74,6 +80,7 @@ import {
   setDataTableColumnFilter,
   setDataTableColumnRange,
   setDataTableColumnSearch,
+  setDataTableColumnWidth,
   setDataTableFilterDraftAll,
   setDataTableRowSelection,
   sliceDataTablePage,
@@ -1136,5 +1143,109 @@ describe("rowMatchesDataTableColumnRanges", () => {
     expect(
       rowMatchesDataTableColumnRanges(row, columns, { name: { to: 100 } }),
     ).toBe(true);
+  });
+});
+
+describe("isDataTableColumnResizable", () => {
+  test("it should need a resizable table and a column that does not opt out", () => {
+    expect(isDataTableColumnResizable(true, {})).toBe(true);
+    expect(isDataTableColumnResizable(false, {})).toBe(false);
+    expect(isDataTableColumnResizable(true, undefined)).toBe(false);
+    expect(isDataTableColumnResizable(true, { resizable: false })).toBe(false);
+  });
+});
+
+describe("clampDataTableColumnWidth", () => {
+  test("it should keep a width inside the column limits", () => {
+    expect(clampDataTableColumnWidth(10, {})).toBe(64);
+    expect(clampDataTableColumnWidth(120.4, {})).toBe(120);
+    expect(clampDataTableColumnWidth(90, { minWidth: 100 })).toBe(100);
+    expect(clampDataTableColumnWidth(400, { maxWidth: 300 })).toBe(300);
+  });
+});
+
+describe("setDataTableColumnWidth", () => {
+  test("it should set a width or go back to the column width", () => {
+    expect(setDataTableColumnWidth({}, "name", 200)).toEqual({ name: 200 });
+    expect(setDataTableColumnWidth({ name: 200 }, "name", null)).toEqual({});
+  });
+});
+
+describe("applyDataTableColumnWidths", () => {
+  test("it should put the widths in place of the column widths", () => {
+    const columns = [{ id: "name", width: 100 }, { id: "role" }];
+
+    expect(applyDataTableColumnWidths(columns, undefined)).toBe(columns);
+    expect(applyDataTableColumnWidths(columns, { role: 240 })).toEqual([
+      { id: "name", width: 100 },
+      { id: "role", width: 240 },
+    ]);
+  });
+});
+
+describe("getDataTableStickyInsets", () => {
+  test("it should prefer a measured width for the offsets", () => {
+    const insets = getDataTableStickyInsets(
+      [
+        { id: "a", widthPx: 180, sticky: "start" },
+        { id: "b", sticky: "start" },
+      ],
+      10,
+    );
+
+    expect(insets.b.style?.left).toBe(180);
+  });
+});
+
+describe("resolveDataTableColumnOrder", () => {
+  const columns = [
+    { id: "a" },
+    { id: "b", sticky: "end" as const },
+    { id: "c" },
+    { id: "d", sticky: "start" as const },
+    { id: "e" },
+  ];
+
+  test("it should keep each column inside its group", () => {
+    expect(getDataTableColumnGroup({})).toBe(1);
+    expect(getDataTableColumnGroup({ sticky: "end" })).toBe(2);
+    expect(getDataTableColumnGroup({ sticky: "start" })).toBe(0);
+    expect(
+      resolveDataTableColumnOrder(columns, undefined).map(
+        (column) => column.id,
+      ),
+    ).toEqual(["d", "a", "c", "e", "b"]);
+  });
+
+  test("it should put the ids missing from the order at the end of their group", () => {
+    expect(
+      resolveDataTableColumnOrder(columns, ["b", "e", "a"]).map(
+        (column) => column.id,
+      ),
+    ).toEqual(["d", "e", "a", "c", "b"]);
+  });
+
+  test("it should move a column only inside its group", () => {
+    expect(moveDataTableColumn(columns, [], "e", 1)).toEqual([
+      "d",
+      "e",
+      "a",
+      "c",
+      "b",
+    ]);
+    expect(moveDataTableColumn(columns, [], "a", 0)).toEqual([
+      "d",
+      "a",
+      "c",
+      "e",
+      "b",
+    ]);
+    expect(moveDataTableColumn(columns, [], "a", 9)).toEqual([
+      "d",
+      "c",
+      "e",
+      "a",
+      "b",
+    ]);
   });
 });

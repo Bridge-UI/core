@@ -1,16 +1,20 @@
 // ** External Imports
 import {
+  clamp,
   compact,
   difference,
   drop,
   findLast,
+  findLastIndex,
   fromPairs,
   get,
   intersection,
   isDate,
+  isEmpty,
   isNil,
   isNumber,
   isString,
+  map,
   omit,
   omitBy,
   take,
@@ -58,6 +62,12 @@ export const DATATABLE_PAGINATION_LIST_CLASS = "gap-2";
 
 /** Default page size options for the built-in per-page Select. */
 export const DATATABLE_PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
+
+/** Minimum width of a resizable column, in px, when it sets no `minWidth`. */
+export const DATATABLE_MIN_COLUMN_WIDTH_PX = 64;
+
+/** Width change, in px, of one arrow key on a resize handle. */
+export const DATATABLE_RESIZE_STEP_PX = 16;
 
 /** Fallback page size when `perPage` is missing or invalid. */
 export const DEFAULT_DATATABLE_PER_PAGE = 10;
@@ -110,6 +120,12 @@ export type DataTableFilters = Record<string, string[]>;
  * Controlled per-column text search: column id → query.
  */
 export type DataTableColumnSearch = Record<string, string>;
+
+/**
+ * Controlled column widths: column id → width in px. Wins over the `width`
+ * of the column.
+ */
+export type DataTableColumnWidths = Record<string, number>;
 
 /**
  * Kind of range a column filters by: numbers or dates.
@@ -298,12 +314,33 @@ export type DataTableColumnBase<T> = {
   id: string;
 
   /**
+   * Largest width, in px, the column can be resized to.
+   *
+   * @default undefined
+   */
+  maxWidth?: number;
+
+  /**
+   * Smallest width, in px, the column can be resized to.
+   *
+   * @default 64
+   */
+  minWidth?: number;
+
+  /**
    * Adds "From" and "To" fields to the filter menu, for numbers or dates. The
    * range is stored in `columnRanges[id]`.
    *
    * @default undefined
    */
   range?: DataTableColumnRangeType;
+
+  /**
+   * When false, the column keeps its width while the table is `resizable`.
+   *
+   * @default true
+   */
+  resizable?: boolean;
 
   /**
    * When true, the header filter menu includes a text search for this column,
@@ -1062,6 +1099,7 @@ export function getDataTableStickyInsets(
     isSelection?: boolean;
     sticky?: DataTableStickyEdge;
     width?: number | string;
+    widthPx?: number;
   }>,
   zIndex: number,
 ): Record<string, DataTableStickyInset> {
@@ -1082,7 +1120,8 @@ export function getDataTableStickyInsets(
       ...column,
       sticky,
       isChrome,
-      widthPx: getDataTableColumnWidthPx(column.width, isChrome),
+      widthPx:
+        column.widthPx ?? getDataTableColumnWidthPx(column.width, isChrome),
     };
   });
 
@@ -1136,6 +1175,144 @@ export function getDataTableStickyInsets(
       return [column.id, inset];
     }),
   );
+}
+
+/**
+ * Whether a column shows a resize handle: the table is `resizable` and the
+ * column does not opt out.
+ */
+export function isDataTableColumnResizable(
+  resizable: boolean | undefined,
+  column: undefined | Pick<DataTableColumnBase<unknown>, "resizable">,
+): boolean {
+  return resizable === true && !!column && column.resizable !== false;
+}
+
+/**
+ * A width inside the limits of a column, rounded to whole px.
+ */
+export function clampDataTableColumnWidth(
+  width: number,
+  column: Pick<DataTableColumnBase<unknown>, "maxWidth" | "minWidth">,
+): number {
+  return clamp(
+    Math.round(width),
+    column.minWidth ?? DATATABLE_MIN_COLUMN_WIDTH_PX,
+    column.maxWidth ?? Number.POSITIVE_INFINITY,
+  );
+}
+
+/**
+ * Sets the width of one column in `columnWidths`, or removes it (`null`) so
+ * the column goes back to its own `width`.
+ */
+export function setDataTableColumnWidth(
+  columnWidths: undefined | DataTableColumnWidths,
+  columnId: string,
+  width: null | number,
+): DataTableColumnWidths {
+  if (isNil(width)) {
+    return omit(columnWidths ?? {}, columnId);
+  }
+
+  return { ...(columnWidths ?? {}), [columnId]: width };
+}
+
+/**
+ * Columns with the widths of `columnWidths` in place of their `width`, or
+ * the same list when no width is set.
+ */
+export function applyDataTableColumnWidths<
+  C extends { id: string; width?: number | string },
+>(
+  columns: readonly C[],
+  columnWidths: undefined | DataTableColumnWidths,
+): readonly C[] {
+  if (isEmpty(columnWidths)) {
+    return columns;
+  }
+
+  return columns.map((column) => {
+    const width = get(columnWidths, column.id);
+
+    return isNil(width) ? column : { ...column, width };
+  });
+}
+
+/**
+ * Group a column moves inside: `0` pinned to the start, `1` not pinned, `2`
+ * pinned to the end.
+ */
+export function getDataTableColumnGroup(column: {
+  sticky?: DataTableStickyEdge;
+}): number {
+  if (column.sticky === "start") {
+    return 0;
+  }
+
+  return column.sticky === "end" ? 2 : 1;
+}
+
+/**
+ * Columns in the order of `columnOrder`, kept inside their group (pinned to
+ * the start, not pinned, pinned to the end). Ids missing from the list go to
+ * the end of their group, in the order of `columns`, so a new column never
+ * disappears.
+ */
+export function resolveDataTableColumnOrder<
+  C extends { id: string; sticky?: DataTableStickyEdge },
+>(columns: readonly C[], columnOrder: undefined | readonly string[]): C[] {
+  const order = columnOrder ?? [];
+
+  const ranked = columns.map((column, index) => {
+    const position = order.indexOf(column.id);
+
+    return {
+      column,
+      group: getDataTableColumnGroup(column),
+      rank: position === -1 ? order.length + index : position,
+    };
+  });
+
+  return ranked
+    .sort((a, b) => {
+      return a.group - b.group || a.rank - b.rank;
+    })
+    .map((item) => {
+      return item.column;
+    });
+}
+
+/**
+ * Next `columnOrder` after moving a column to `toIndex` of the resolved
+ * order. The index is kept inside the group of the column.
+ */
+export function moveDataTableColumn(
+  columns: readonly { id: string; sticky?: DataTableStickyEdge }[],
+  columnOrder: undefined | readonly string[],
+  columnId: string,
+  toIndex: number,
+): string[] {
+  const ordered = resolveDataTableColumnOrder(columns, columnOrder);
+  const from = ordered.findIndex((column) => column.id === columnId);
+
+  if (from === -1) {
+    return map(ordered, "id");
+  }
+
+  const group = getDataTableColumnGroup(ordered[from]);
+  const first = ordered.findIndex((column) => {
+    return getDataTableColumnGroup(column) === group;
+  });
+  const last = findLastIndex(ordered, (column) => {
+    return getDataTableColumnGroup(column) === group;
+  });
+  const ids = map(ordered, "id");
+  const [moved] = ids.splice(from, 1);
+
+  ids.splice(clamp(toIndex, first, last), 0, moved);
+
+  return ids;
 }
 
 /** Pixel slack so subpixel scroll does not flicker the edge shadow. */
