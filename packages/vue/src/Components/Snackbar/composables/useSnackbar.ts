@@ -4,6 +4,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onUpdated,
   ref,
   toValue,
   useAttrs,
@@ -65,11 +66,13 @@ const snackbarBridgeKeys = [
   "color",
   "title",
   "classes",
+  "loading",
   "padding",
   "rounded",
   "stackId",
   "duration",
   "position",
+  "timerKey",
   "stackState",
   "teleportTo",
   "transition",
@@ -557,7 +560,7 @@ export function useSnackbar(
   );
 
   watch(
-    [show, rendered, durationMs],
+    [show, rendered, durationMs, () => merged.value.timerKey],
     ([visible, mounted, duration]) => {
       if (!visible || !mounted || duration <= 0) {
         clearDismissTimer();
@@ -572,7 +575,7 @@ export function useSnackbar(
 
   // The scale follows the timer, so a bar shown while paused keeps what is left.
   watch(
-    [durationMs, showProgress],
+    [durationMs, showProgress, () => merged.value.timerKey],
     ([, visible], _previous, onCleanup) => {
       progressActive.value = false;
 
@@ -643,6 +646,16 @@ export function useSnackbar(
     { immediate: true },
   );
 
+  // A button removed by an update takes the focus with it without a focusout.
+  onUpdated(() => {
+    if (
+      pauseReasons.has("focus") &&
+      !panelRef.value?.contains(document.activeElement)
+    ) {
+      resumeDismissTimer("focus");
+    }
+  });
+
   onBeforeUnmount(() => {
     clearDismissTimer();
     clearLeaveFallback();
@@ -682,6 +695,7 @@ export function useSnackbar(
         onTransitionend: handlePanelTransitionEnd,
         onMouseenter: () => pauseDismissTimer("hover"),
         onMouseleave: () => resumeDismissTimer("hover"),
+        "aria-busy": merged.value.loading ? true : undefined,
         role: rootInheritedAttrs.value.role ?? liveRegion.value.role,
         "aria-live":
           rootInheritedAttrs.value["aria-live"] ??

@@ -14,6 +14,7 @@ import type {
   SnackbarOwnProps,
   SnackbarSlots,
 } from "@/Components/Snackbar/snackbar.types";
+import { Spinner } from "@/Components/Spinner";
 import { Text } from "@/Components/Text";
 
 defineSlots<SnackbarSlots>();
@@ -74,7 +75,12 @@ const {
 );
 
 const hasIcon = computed(() => {
-  return Boolean(slots.icon || resolvedIcon.value || merged.value.img);
+  return Boolean(
+    slots.icon ||
+    resolvedIcon.value ||
+    merged.value.img ||
+    merged.value.loading,
+  );
 });
 
 const hasTitle = computed(() => {
@@ -119,25 +125,38 @@ const teleportTarget = computed(() => {
                 v-if="hasIcon"
                 class="shrink-0"
                 :class="{
-                  'pt-0.5': Boolean(merged.img),
+                  'pt-0.5': Boolean(merged.img) && !merged.loading,
                   'w-6':
                     Boolean(slots.icon) ||
+                    Boolean(merged.loading) ||
                     (!merged.img && Boolean(resolvedIcon)),
                 }"
               >
                 <slot name="icon" />
 
+                <Spinner
+                  size="sm"
+                  aria-hidden="true"
+                  :color="merged.color"
+                  v-if="!slots.icon && merged.loading"
+                />
+
                 <img
                   alt=""
                   :src="merged.img"
-                  v-if="!slots.icon && merged.img"
                   class="w-10 h-10 rounded-full object-cover"
+                  v-if="!slots.icon && !merged.loading && merged.img"
                 />
 
                 <Icon
                   v-bind="iconBind"
                   :icon="resolvedIcon"
-                  v-if="!slots.icon && !merged.img && resolvedIcon"
+                  v-if="
+                    !slots.icon &&
+                    !merged.loading &&
+                    !merged.img &&
+                    resolvedIcon
+                  "
                 />
               </div>
 
@@ -207,24 +226,33 @@ const teleportTarget = computed(() => {
           v-if="hasIcon"
           class="shrink-0"
           :class="{
-            'pt-0.5': Boolean(merged.img),
+            'pt-0.5': Boolean(merged.img) && !merged.loading,
             'w-6':
-              Boolean(slots.icon) || (!merged.img && Boolean(resolvedIcon)),
+              Boolean(slots.icon) ||
+              Boolean(merged.loading) ||
+              (!merged.img && Boolean(resolvedIcon)),
           }"
         >
           <slot name="icon" />
 
+          <Spinner
+            size="sm"
+            aria-hidden="true"
+            :color="merged.color"
+            v-if="!slots.icon && merged.loading"
+          />
+
           <img
             alt=""
             :src="merged.img"
-            v-if="!slots.icon && merged.img"
             class="w-10 h-10 rounded-full object-cover"
+            v-if="!slots.icon && !merged.loading && merged.img"
           />
 
           <Icon
             v-bind="iconBind"
             :icon="resolvedIcon"
-            v-if="!slots.icon && !merged.img && resolvedIcon"
+            v-if="!slots.icon && !merged.loading && !merged.img && resolvedIcon"
           />
         </div>
 

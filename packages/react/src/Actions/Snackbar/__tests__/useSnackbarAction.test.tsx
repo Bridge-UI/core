@@ -997,3 +997,176 @@ test("it should open another snackbar for an equal one", async () => {
 
   expect(ids[1]).not.toBe(ids[0]);
 });
+
+test("it should open a snackbar in the color of each shortcut", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          snackbar.error("Failed", { duration: false, transition: "none" });
+          snackbar.success("Saved", { duration: false, transition: "none" });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(2);
+  });
+
+  expect(screen.getByRole("alert").textContent).toContain("Failed");
+  expect(screen.getByRole("status").textContent).toContain("Saved");
+});
+
+test("it should follow a promise in one snackbar", async () => {
+  vi.useFakeTimers();
+
+  let resolve!: (value: number) => void;
+  let result: undefined | Promise<number>;
+
+  const task = new Promise<number>((done) => {
+    resolve = done;
+  });
+
+  render(
+    <BridgeSnackbarHost timeout={1000}>
+      <RunOnMount
+        onMount={(snackbar) => {
+          result = snackbar.promise(task, {
+            loading: { title: "Saving", transition: "none" },
+            success: (value) => ({
+              transition: "none",
+              title: `Order ${value} saved`,
+            }),
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+
+  expect(result).toBe(task);
+  expect(screen.getByRole("status").textContent).toContain("Saving");
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+
+  await act(async () => {
+    resolve(7);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  expect(getItems()).toHaveLength(1);
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Order 7 saved");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1100);
+  });
+
+  expect(document.body.textContent).not.toContain("Order 7 saved");
+});
+
+test("it should open the result of a promise closed while loading", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let reject!: (reason: Error) => void;
+
+  const task = new Promise<number>((_done, fail) => {
+    reject = fail;
+  });
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          snackbar
+            .promise(task, {
+              loading: { title: "Saving", transition: "none" },
+              error: (reason) => ({
+                transition: "none",
+                title: (reason as Error).message,
+              }),
+            })
+            .catch(() => {});
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(1);
+  });
+
+  act(() => {
+    api.closeAll();
+  });
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(0);
+  });
+
+  await act(async () => {
+    reject(new Error("Offline"));
+    await Promise.resolve();
+  });
+
+  await waitFor(() => {
+    expect(screen.getByRole("alert").textContent).toContain("Offline");
+  });
+});
+
+test("it should reuse the snackbar of a stable id and restart its timer", async () => {
+  vi.useFakeTimers();
+
+  let api!: ReturnType<typeof useSnackbarAction>;
+  const ids: string[] = [];
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          ids.push(
+            snackbar.open({
+              id: "offline",
+              duration: 1000,
+              transition: "none",
+              title: "You are offline",
+            }),
+          );
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(800);
+  });
+
+  act(() => {
+    ids.push(
+      api.open({
+        id: "offline",
+        duration: 1000,
+        transition: "none",
+        title: "Still offline",
+      }),
+    );
+  });
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(800);
+  });
+
+  expect(getItems()).toHaveLength(1);
+  expect(ids).toEqual(["offline", "offline"]);
+  expect(document.body.textContent).toContain("Still offline");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300);
+  });
+
+  expect(document.body.textContent).not.toContain("Still offline");
+});

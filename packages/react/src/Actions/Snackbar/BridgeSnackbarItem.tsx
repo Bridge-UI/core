@@ -47,6 +47,7 @@ export function BridgeSnackbarItem({
       {...snackbarProps}
       teleportTo={false}
       stackState={stackState}
+      timerKey={entry.revision}
       onClose={() => api.close(entryId)}
       style={panelHeight ? { height: panelHeight } : undefined}
       onShowChange={(show) => {

@@ -180,6 +180,13 @@ export interface SnackbarOwnProps {
   img?: string;
 
   /**
+   * Whether to show a spinner in place of the icon, for work in progress.
+   *
+   * @default false
+   */
+  loading?: boolean;
+
+  /**
    * Padding for the content area.
    *
    * @default "medium"
@@ -227,6 +234,13 @@ export interface SnackbarOwnProps {
    * @default "body"
    */
   teleportTo?: false | string;
+
+  /**
+   * The dismiss timer restarts when this changes.
+   *
+   * @internal Set by `BridgeSnackbarHost` when `open({ id })` reuses a snackbar.
+   */
+  timerKey?: number;
 
   /**
    * Headline text.

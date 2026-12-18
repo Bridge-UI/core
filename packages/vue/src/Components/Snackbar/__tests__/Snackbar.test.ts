@@ -643,3 +643,50 @@ test("it should not dismiss while its stack is expanded", async () => {
 
   expect(wrapper.emitted("close")).toHaveLength(1);
 });
+
+test("it should show a spinner in place of the icon while loading", async () => {
+  mountSnackbar({
+    props: {
+      icon: "info",
+      loading: true,
+      duration: false,
+      title: "Saving",
+      modelValue: true,
+    },
+  });
+
+  await nextTick();
+
+  expect(getPanel().getAttribute("aria-busy")).toBe("true");
+  expect(getPanel().querySelector('[role="progressbar"]')).not.toBeNull();
+});
+
+test("it should resume when an update removes the focused button", async () => {
+  vi.useFakeTimers();
+
+  const showAction = ref(true);
+
+  const wrapper = mountSnackbar({
+    slots: {
+      actions: () => (showAction.value ? h("button", "Undo") : null),
+    },
+    props: {
+      title: "Focus",
+      duration: 1000,
+      modelValue: true,
+      closeButton: false,
+    },
+  });
+
+  await nextTick();
+  getPanel().querySelector("button")!.focus();
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  showAction.value = false;
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});

@@ -611,3 +611,49 @@ test("it should not dismiss while its stack is expanded", () => {
 
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+test("it should show a spinner in place of the icon while loading", () => {
+  render(<Snackbar show loading icon="info" title="Saving" duration={false} />);
+
+  const panel = screen.getByRole("status");
+
+  expect(panel.getAttribute("aria-busy")).toBe("true");
+  expect(panel.querySelector('[role="progressbar"]')).not.toBeNull();
+});
+
+test("it should resume when an update removes the focused button", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar
+      show
+      title="Focus"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      closeButton={false}
+      slots={{ actions: <button type="button">Undo</button> }}
+    />,
+  );
+
+  act(() => screen.getByText("Undo").focus());
+  advance(5000);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  rerender(
+    <Snackbar
+      show
+      title="Focus"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+      closeButton={false}
+    />,
+  );
+  advance(1000);
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
