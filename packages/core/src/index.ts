@@ -616,6 +616,9 @@ export {
   MODAL_LEAVE_FALLBACK_MS,
   SCROLLBAR_COMPENSATION_VAR,
   SNACKBAR_LEAVE_FALLBACK_MS,
+  SNACKBAR_STACK_GAP,
+  SNACKBAR_STACK_PEEK,
+  SNACKBAR_STACK_VISIBLE,
   acquireLayerStackOrder,
   claimOpenMenu,
   closeOpenMenu,
@@ -638,6 +641,7 @@ export {
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
   getSnackbarLiveRegion,
+  getSnackbarStackLayout,
   getSnackbarTransitionClass,
   getVisibleLayerIds,
   groupSnackbarsByPosition,
@@ -675,6 +679,10 @@ export type {
   LayerStackSnapshotEntry,
   SnackbarPauseReason,
   SnackbarPositionGroup,
+  SnackbarStackEntry,
+  SnackbarStackItem,
+  SnackbarStackLayout,
+  SnackbarStackState,
 } from "@/Layer";
 export {
   DEFAULT_BREAKPOINTS,

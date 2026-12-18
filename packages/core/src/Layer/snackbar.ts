@@ -2,6 +2,7 @@
 import { isNil } from "es-toolkit/compat";
 
 // ** Local Imports
+import type { LayerId } from "@/Layer/types";
 import { prefersReducedMotion } from "@/Runtime/color";
 import type { SnackbarColor } from "@/Tokens/Snackbar/Color";
 import {
@@ -14,6 +15,26 @@ import {
  * Matches `duration-300` snackbar transitions with a small buffer.
  */
 export const SNACKBAR_LEAVE_FALLBACK_MS = 350;
+
+/**
+ * Space in px between the snackbars of an expanded stack.
+ */
+export const SNACKBAR_STACK_GAP = 8;
+
+/**
+ * How many px of each snackbar behind the front one show in a collapsed stack.
+ */
+export const SNACKBAR_STACK_PEEK = 10;
+
+/**
+ * Snackbars a collapsed stack shows: the front one and the edges behind it.
+ */
+export const SNACKBAR_STACK_VISIBLE = 3;
+
+/**
+ * How much narrower each snackbar behind the front one is in a collapsed stack.
+ */
+const SNACKBAR_STACK_SCALE_STEP = 0.05;
 
 /**
  * Live region attributes for a snackbar. Errors interrupt the screen reader,
@@ -32,9 +53,136 @@ export function getSnackbarLiveRegion(color: undefined | keyof SnackbarColor): {
 
 /**
  * Why the dismiss timer of a snackbar is paused. It only resumes when no reason
- * is left: the pointer or the focus inside it, or a hidden browser tab.
+ * is left: the pointer or the focus inside it, a hidden browser tab, or an
+ * expanded stack.
  */
-export type SnackbarPauseReason = "focus" | "hover" | "hidden";
+export type SnackbarPauseReason = "focus" | "hover" | "stack" | "hidden";
+
+/**
+ * State of the stack a host snackbar is in. Standalone snackbars have none.
+ */
+export type SnackbarStackState = "expanded" | "collapsed";
+
+/**
+ * A host entry as the stack layout needs it.
+ */
+export type SnackbarStackEntry = {
+  /**
+   * Natural height of the snackbar, in px.
+   */
+  height: number;
+
+  /**
+   * Id of the entry.
+   */
+  id: LayerId;
+
+  /**
+   * Whether the entry is visible. Entries leaving take no room in the stack.
+   */
+  show: boolean;
+};
+
+/**
+ * Where one snackbar of a stack goes.
+ */
+export type SnackbarStackItem = {
+  /**
+   * Whether it is the newest visible snackbar, the only one shown in full
+   * while the stack is collapsed.
+   */
+  front: boolean;
+
+  /**
+   * Height to clamp the panel to, so the edge behind the front one lines up.
+   * Only set while collapsed.
+   */
+  panelHeight?: number;
+
+  /**
+   * Inline style of the element that wraps the snackbar.
+   */
+  style: {
+    opacity: number;
+    transform: string;
+    transformOrigin: string;
+    zIndex: number;
+  };
+};
+
+/**
+ * Layout of a stack: its height and where each snackbar goes.
+ */
+export type SnackbarStackLayout = {
+  /**
+   * Height of the stack, in px.
+   */
+  height: number;
+
+  /**
+   * Layout of each entry, by id.
+   */
+  items: Record<LayerId, SnackbarStackItem>;
+};
+
+/**
+ * Lays out the snackbars of one position, given oldest first. The newest is in
+ * front, at the edge of the screen. Collapsed, up to two others show their edge
+ * behind it, each one narrower. Expanded, they line up with a gap, growing up
+ * from the bottom or down from the top. A leaving entry stays where the next
+ * one moves to, so it fades out in place.
+ */
+export function getSnackbarStackLayout(
+  entries: SnackbarStackEntry[],
+  options: { expanded: boolean; position: string },
+): SnackbarStackLayout {
+  const { expanded, position } = options;
+
+  const top = position.startsWith("top");
+  const ordered = [...entries].reverse();
+  const visible = ordered.filter((entry) => entry.show);
+  const frontHeight = visible[0]?.height ?? 0;
+  const items: Record<LayerId, SnackbarStackItem> = {};
+
+  let depth = 0;
+  let offset = 0;
+
+  ordered.forEach((entry, index) => {
+    const collapsedDepth = Math.min(depth, SNACKBAR_STACK_VISIBLE - 1);
+    const scale = expanded ? 1 : 1 - collapsedDepth * SNACKBAR_STACK_SCALE_STEP;
+    const distance = expanded ? offset : collapsedDepth * SNACKBAR_STACK_PEEK;
+    const hidden = !expanded && depth >= SNACKBAR_STACK_VISIBLE;
+
+    items[entry.id] = {
+      front: entry.show && depth === 0,
+      panelHeight:
+        !expanded && entry.show && depth > 0 ? frontHeight : undefined,
+      style: {
+        opacity: hidden ? 0 : 1,
+        zIndex: ordered.length - index,
+        transformOrigin: top ? "bottom center" : "top center",
+        transform: `translateY(${top ? distance : -distance}px) scale(${scale})`,
+      },
+    };
+
+    if (entry.show) {
+      depth += 1;
+      offset += entry.height + SNACKBAR_STACK_GAP;
+    }
+  });
+
+  if (visible.length === 0) {
+    return { items, height: 0 };
+  }
+
+  if (expanded) {
+    return { items, height: offset - SNACKBAR_STACK_GAP };
+  }
+
+  const peeks = Math.min(visible.length - 1, SNACKBAR_STACK_VISIBLE - 1);
+
+  return { items, height: frontHeight + peeks * SNACKBAR_STACK_PEEK };
+}
 
 /**
  * Snackbars that share a viewport position.
