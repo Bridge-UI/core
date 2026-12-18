@@ -7,7 +7,10 @@ import {
   closeLayer,
   closeTopLayer,
   createOpenLayerEntry,
+  dismissLayers,
   getLayerCount,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   hideLayer,
   isLayerMounted,
   removeLayer,
@@ -16,7 +19,7 @@ import {
   updateLayer,
   updateLayerMerged,
 } from "@/Layer/registry";
-import type { LayerRegistryEntry } from "@/Layer/types";
+import type { LayerEntriesStore, LayerRegistryEntry } from "@/Layer/types";
 
 type TestEntry = LayerRegistryEntry & { label: string };
 
@@ -162,4 +165,64 @@ test("it should shallow-merge configured keys", () => {
     size: "lg",
     title: "Modal",
   });
+});
+
+function createStore(entries: TestEntry[]): LayerEntriesStore<TestEntry> {
+  let current = entries;
+
+  return {
+    get: () => current,
+    set: (next) => {
+      current = next;
+    },
+  };
+}
+
+test("it should dismiss only the visible entries among the ids", () => {
+  const onClose = vi.fn();
+  const onCloseHidden = vi.fn();
+  const store = createStore([
+    { id: "a", onClose, show: true, label: "A" },
+    { id: "b", label: "B", show: false, onClose: onCloseHidden },
+    { id: "c", show: true, label: "C" },
+  ]);
+
+  dismissLayers(store, ["a", "b", "missing"]);
+
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(onCloseHidden).not.toHaveBeenCalled();
+  expect(getVisibleLayerIds(store.get())).toEqual(["c"]);
+});
+
+test("it should keep the changes made by onClose while dismissing", () => {
+  const store = createStore([
+    {
+      id: "a",
+      show: true,
+      label: "A",
+      onClose: () => {
+        dismissLayers(store, ["a", "b"]);
+        store.set([...store.get(), createEntry("c", "C")]);
+      },
+    },
+    createEntry("b", "B"),
+  ]);
+
+  dismissLayers(store, ["a"]);
+
+  expect(getVisibleLayerIds(store.get())).toEqual(["c"]);
+});
+
+test("it should return the oldest visible ids that exceed the limit", () => {
+  const entries = [
+    createEntry("a", "A"),
+    createEntry("b", "B", false),
+    createEntry("c", "C"),
+    createEntry("d", "D"),
+  ];
+
+  expect(getLayerIdsOverMax(entries)).toEqual([]);
+  expect(getLayerIdsOverMax(entries, 0)).toEqual([]);
+  expect(getLayerIdsOverMax(entries, 4)).toEqual([]);
+  expect(getLayerIdsOverMax(entries, 2)).toEqual(["a", "c"]);
 });
