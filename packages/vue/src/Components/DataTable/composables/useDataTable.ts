@@ -1058,7 +1058,7 @@ export function useDataTable<T extends Record<string, unknown>>(
       {},
       {
         class: cn({
-          "flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-dark-200 bg-dark-50 px-3 py-1.5 text-dark-600 dark:border-dark-700 dark:bg-dark-800/60 dark:text-dark-300": true,
+          "mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg bg-dark-50 px-3 py-1.5 text-dark-600 dark:bg-dark-800/60 dark:text-dark-300": true,
           [chromeTextClass.value]: true,
           [get(mergedClasses.value, "selectAll") ?? ""]: true,
         }),
