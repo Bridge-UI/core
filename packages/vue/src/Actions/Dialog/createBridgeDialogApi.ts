@@ -4,6 +4,7 @@ import { shallowRef } from "vue";
 
 // ** Core Imports
 import {
+  createDialogPrompts,
   createLayerId,
   createOpenLayerEntry,
   dismissLayers,
@@ -18,6 +19,7 @@ import {
 
 // ** Local Imports
 import type {
+  BridgeDialogConfirmOptions,
   BridgeDialogController,
   BridgeDialogEntry,
   BridgeDialogOpenOptions,
@@ -38,7 +40,13 @@ function toEntry(
   });
 }
 
-export function createBridgeDialogApi(): BridgeDialogController {
+/**
+ * Creates the dialog controller of a `BridgeDialogHost`. `resolveMessage`
+ * translates the default labels of `confirm()` and `alert()`.
+ */
+export function createBridgeDialogApi(
+  resolveMessage?: (message: string) => string,
+): BridgeDialogController {
   const entries = shallowRef<BridgeDialogEntry[]>([]);
 
   const store: LayerEntriesStore<BridgeDialogEntry> = {
@@ -83,14 +91,23 @@ export function createBridgeDialogApi(): BridgeDialogController {
     entries.value = syncLayerShow(entries.value, id, show);
   }
 
+  const { alert, confirm, settlePending } =
+    createDialogPrompts<BridgeDialogConfirmOptions>(
+      (options) => open(options as BridgeDialogOpenOptions),
+      resolveMessage,
+    );
+
   return {
     open,
     close,
+    alert,
     isOpen,
     update,
     entries,
+    confirm,
     closeTop,
     syncShow,
     removeEntry,
+    settlePending,
   };
 }

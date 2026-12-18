@@ -50,6 +50,7 @@ const drawerBridgeKeys = [
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
   "hideBackdrop",

@@ -32,9 +32,11 @@ export function useDialogAction(): BridgeDialogApi {
 
   return {
     open: api.open,
+    alert: api.alert,
     close: api.close,
     isOpen: api.isOpen,
     update: api.update,
+    confirm: api.confirm,
     closeTop: api.closeTop,
     get stackSize() {
       return stackSize.value;

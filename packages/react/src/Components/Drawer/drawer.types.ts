@@ -2,6 +2,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { ModalBeforeClose } from "@bridge-ui/core/Layer";
 import type {
   DrawerBlur,
   DrawerPlacement,
@@ -94,6 +95,14 @@ export interface DrawerOwnProps {
    * @default false
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs when the user asks to close the drawer (Escape, the overlay, or
+   * `requestClose()` from `useModalClose()`), with the `reason`. Returning
+   * `false`, or a promise of `false`, keeps it open. Not called when `show`
+   * changes or the drawer is closed by code.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Backdrop blur on the overlay.

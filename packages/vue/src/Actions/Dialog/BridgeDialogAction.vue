@@ -11,7 +11,10 @@ import { Button } from "@/Components/Button";
 import { Link } from "@/Components/Link";
 import { mergeNestedComponentProps } from "@/Utils";
 
-const props = defineProps<BridgeDialogActionProps>();
+const props = withDefaults(defineProps<BridgeDialogActionProps>(), {
+  loading: false,
+  disabled: false,
+});
 
 const emit = defineEmits<{
   run: [];
@@ -42,9 +45,15 @@ const linkBind = computed(() => {
 });
 
 const buttonBind = computed(() => {
-  return mergeNestedComponentProps(props.action.button, {
+  const bind = mergeNestedComponentProps(props.action.button, {
     classes: { root: props.action.className },
   });
+
+  return {
+    ...bind,
+    loading: props.loading || props.action.button?.loading,
+    disabled: props.disabled || props.action.button?.disabled,
+  };
 });
 
 function onRun() {

@@ -11,6 +11,7 @@ import {
 
 // ** Local Imports
 import { Drawer } from "@/Components/Drawer";
+import { useModalClose } from "@/Components/Modal";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -509,4 +510,28 @@ test("it should describe the dialog", () => {
       .querySelector('[role="dialog"]')
       ?.getAttribute("aria-describedby"),
   ).toBe("filters-description");
+});
+
+test("it should run beforeClose for a close requested from the content", async () => {
+  const beforeClose = vi.fn(() => false);
+
+  const CancelButton = defineComponent({
+    setup() {
+      const { requestClose } = useModalClose();
+
+      return () => h("button", { onClick: requestClose }, "Cancel");
+    },
+  });
+
+  const wrapper = mountDrawer({
+    slots: { default: () => h(CancelButton) },
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  await flushPromises();
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
 });

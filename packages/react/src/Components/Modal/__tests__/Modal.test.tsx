@@ -22,7 +22,7 @@ import {
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
 import { Menu } from "@/Components/Menu";
-import { Modal } from "@/Components/Modal";
+import { Modal, useModalClose } from "@/Components/Modal";
 import { Select } from "@/Components/Select";
 
 afterEach(() => {
@@ -600,4 +600,109 @@ test("it should name and describe the dialog", () => {
   expect(dialog.getAttribute("aria-label")).toBe("Settings");
   expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
   expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});
+
+function CancelButton() {
+  const { requestClose } = useModalClose();
+
+  return <button onClick={requestClose}>Cancel</button>;
+}
+
+function pressEscape() {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+}
+
+test("it should keep the modal open when beforeClose returns false", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => false);
+
+  render(
+    <Modal
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      Content
+    </Modal>,
+  );
+
+  pressEscape();
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "escape" });
+});
+
+test("it should close after an async beforeClose allows it", async () => {
+  const onShowChange = vi.fn();
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  render(
+    <Modal
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      Content
+    </Modal>,
+  );
+
+  fireEvent.click(document.body.querySelector('[data-modal-part="overlay"]')!);
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "overlay" });
+
+  await act(async () => {
+    answer.resolve(true);
+    await answer.promise;
+  });
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+});
+
+test("it should not call beforeClose when persistent blocks Escape", () => {
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal show persistent transition="none" beforeClose={beforeClose}>
+      Content
+    </Modal>,
+  );
+
+  pressEscape();
+
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("it should request the close from the content through beforeClose", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal
+      show
+      persistent
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      <CancelButton />
+    </Modal>,
+  );
+
+  fireEvent.click(screen.getByText("Cancel"));
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should do nothing when useModalClose is used outside a modal", () => {
+  render(<CancelButton />);
+
+  expect(() => fireEvent.click(screen.getByText("Cancel"))).not.toThrow();
 });

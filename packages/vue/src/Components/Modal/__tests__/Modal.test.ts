@@ -1,6 +1,6 @@
 // ** External Imports
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 
 // ** Core Imports
@@ -13,7 +13,7 @@ import {
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
 import { Menu } from "@/Components/Menu";
-import { Modal } from "@/Components/Modal";
+import { Modal, useModalClose } from "@/Components/Modal";
 import { Select } from "@/Components/Select";
 
 afterEach(async () => {
@@ -685,4 +685,97 @@ test("it should name and describe the dialog", () => {
   expect(dialog.getAttribute("aria-label")).toBe("Settings");
   expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
   expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});
+
+const CancelButton = defineComponent({
+  setup() {
+    const { requestClose } = useModalClose();
+
+    return () => h("button", { onClick: requestClose }, "Cancel");
+  },
+});
+
+function pressEscape() {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+}
+
+test("it should keep the modal open when beforeClose returns false", async () => {
+  const beforeClose = vi.fn(() => false);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "escape" });
+});
+
+test("it should close after an async beforeClose allows it", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  document.body
+    .querySelector<HTMLElement>('[data-modal-part="overlay"]')!
+    .click();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "overlay" });
+
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not call beforeClose when persistent blocks Escape", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  mountModal({
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("it should request the close from the content through beforeClose", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  const wrapper = mountModal({
+    slots: { default: () => h(CancelButton) },
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  await flushPromises();
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should do nothing when useModalClose is used outside a modal", () => {
+  const wrapper = mount(CancelButton);
+
+  expect(() => wrapper.find("button").element.click()).not.toThrow();
 });

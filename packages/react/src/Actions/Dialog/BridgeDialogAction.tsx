@@ -17,6 +17,8 @@ export function BridgeDialogAction({
   role,
   onRun,
   action,
+  loading,
+  disabled,
   acceptColor,
 }: BridgeDialogActionControlProps) {
   const buttonColor = role === "accept" ? acceptColor : "secondary";
@@ -52,6 +54,8 @@ export function BridgeDialogAction({
       {...mergeNestedComponentProps(action.button, {
         classes: { root: action.className },
       })}
+      loading={loading || action.button?.loading}
+      disabled={disabled || action.button?.disabled}
     >
       {action.label}
     </Button>

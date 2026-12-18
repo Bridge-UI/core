@@ -11,12 +11,15 @@ import {
 // ** Core Imports
 import {
   acquireLayerStackOrder,
+  createModalCloseGuard,
   getLayerFocusTrapGuards,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
   type LayerStackHandle,
+  type ModalBeforeClose,
+  type ModalCloseReason,
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
@@ -36,6 +39,12 @@ export type UseModalBaseOptions = {
    * Moves focus into the panel when it opens.
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs before the panel closes at the user's request. Returning `false`,
+   * or a promise of `false`, keeps it open.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Whether Escape closes the panel (top-most layer only).
@@ -125,6 +134,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     stackId,
     autoFocus,
     persistent,
+    beforeClose,
     keepMounted,
     partDataKey,
     onShowChange,
@@ -140,6 +150,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   const [active, setActive] = useState(show);
   const [mounted, setMounted] = useState(show);
+  const [closeGuard] = useState(createModalCloseGuard);
   const [stackZIndex, setStackZIndex] = useState(LAYER_STACK_BASE_Z_INDEX);
 
   const [transitionState, setTransitionState] = useState<"open" | "closed">(
@@ -149,6 +160,7 @@ export function useModalBase(options: UseModalBaseOptions) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const showRef = useRef(show);
   const lastShowRef = useRef(false);
   const layerStackIdRef = useRef("");
   const pendingLeaveRef = useRef(false);
@@ -174,6 +186,7 @@ export function useModalBase(options: UseModalBaseOptions) {
   }
 
   lastShowRef.current = show;
+  showRef.current = show;
 
   if (!show && !mounted && stackOrderRef.current !== null) {
     stackOrderRef.current = null;
@@ -306,11 +319,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
   }
 
-  function requestClose() {
-    if (persistent) {
-      return;
-    }
-
+  function closeNow() {
     if (!transitionEnabled) {
       setShow(false);
 
@@ -324,12 +333,29 @@ export function useModalBase(options: UseModalBaseOptions) {
     startLeave();
   }
 
+  /**
+   * Runs `beforeClose` and closes when it allows it. `persistent` blocks
+   * Escape and the overlay, not a request from the content.
+   */
+  function requestClose(reason: ModalCloseReason) {
+    if (persistent && reason !== "request") {
+      return;
+    }
+
+    closeGuard.request(reason, beforeClose, () => {
+      // An async answer may arrive after the panel closed by other means.
+      if (showRef.current) {
+        latestCloseRef.current();
+      }
+    });
+  }
+
   function handleOverlayClick() {
     if (closeOnOverlay === false || persistent) {
       return;
     }
 
-    requestClose();
+    requestClose("overlay");
   }
 
   function handleWrapperClick(event: MouseEvent<HTMLDivElement>) {
@@ -339,6 +365,24 @@ export function useModalBase(options: UseModalBaseOptions) {
 
     handleOverlayClick();
   }
+
+  /**
+   * Latest close and close request: an async `beforeClose` answer and the
+   * stable context of `useModalClose()` call them after later renders.
+   */
+  const latestCloseRef = useRef(closeNow);
+  const latestRequestCloseRef = useRef(requestClose);
+
+  latestCloseRef.current = closeNow;
+  latestRequestCloseRef.current = requestClose;
+
+  const [closeContext] = useState(() => {
+    return {
+      requestClose: () => {
+        latestRequestCloseRef.current("request");
+      },
+    };
+  });
 
   useLayoutEffect(() => {
     if (show) {
@@ -377,7 +421,7 @@ export function useModalBase(options: UseModalBaseOptions) {
           return;
         }
 
-        requestClose();
+        requestClose("escape");
       },
     };
   });
@@ -483,6 +527,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,

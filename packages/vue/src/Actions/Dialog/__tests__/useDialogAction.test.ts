@@ -196,3 +196,162 @@ test("it should render a solid action with the outline variant", async () => {
   expect(findButton("Cancel")?.className).toContain("secondary");
   expect(findButton("Delete")?.className).toContain("border-error-600");
 });
+
+type DialogApi = ReturnType<typeof useDialogAction>;
+
+function mountDialogHost(onSetup: (dialog: DialogApi) => void) {
+  const Consumer = defineHeadlessComponent(() => {
+    onSetup(useDialogAction());
+  });
+
+  return mount(BridgeDialogHost, {
+    attachTo: document.body,
+    slots: { default: () => h(Consumer) },
+    props: { modal: { transition: "none" } },
+  });
+}
+
+function pressEscape() {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+}
+
+test("it should resolve confirm by the action that closes it", async () => {
+  let answer!: Promise<boolean>;
+
+  mountDialogHost((dialog) => {
+    answer = dialog.confirm({ title: "Delete item?" });
+  });
+  await flushPromises();
+
+  const dialog = document.body.querySelector('[role="alertdialog"]');
+
+  expect(dialog).not.toBeNull();
+  expect(findButton("Cancel")).toBeDefined();
+
+  findButton("Confirm")!.click();
+
+  expect(await answer).toBe(true);
+});
+
+test("it should resolve confirm to false on Escape and on reject", async () => {
+  let dialog!: DialogApi;
+
+  mountDialogHost((api) => {
+    dialog = api;
+  });
+
+  const escaped = dialog.confirm({ title: "Leave?" });
+
+  await flushPromises();
+  pressEscape();
+
+  expect(await escaped).toBe(false);
+
+  const rejected = dialog.confirm({
+    title: "Leave?",
+    actions: { reject: { label: "Stay" } },
+  });
+
+  await flushPromises();
+  findButton("Stay")!.click();
+
+  expect(await rejected).toBe(false);
+});
+
+test("it should resolve alert with a single OK action", async () => {
+  let answer!: Promise<void>;
+
+  mountDialogHost((dialog) => {
+    answer = dialog.alert({ title: "Saved" });
+  });
+  await flushPromises();
+
+  expect(document.body.querySelectorAll("button")).toHaveLength(1);
+
+  findButton("OK")!.click();
+
+  await expect(answer).resolves.toBeUndefined();
+});
+
+test("it should settle a pending confirm when the host unmounts", async () => {
+  let answer!: Promise<boolean>;
+
+  const wrapper = mountDialogHost((dialog) => {
+    answer = dialog.confirm({ title: "Delete item?" });
+  });
+
+  await flushPromises();
+  wrapper.unmount();
+
+  expect(await answer).toBe(false);
+});
+
+test("it should keep the dialog open while an async action runs", async () => {
+  const action = Promise.withResolvers<void>();
+  let answer!: Promise<boolean>;
+
+  mountDialogHost((dialog) => {
+    answer = dialog.confirm({
+      title: "Delete item?",
+      actions: { accept: { label: "Delete", onClick: () => action.promise } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Delete")!.click();
+  await nextTick();
+  pressEscape();
+  await nextTick();
+
+  expect(findButton("Cancel")?.disabled).toBe(true);
+  expect(findButton("Delete")?.getAttribute("aria-busy")).toBe("true");
+  expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+  action.resolve();
+
+  expect(await answer).toBe(true);
+});
+
+test("it should keep the dialog open when the action returns false", async () => {
+  const onClick = vi.fn(() => false);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Save?",
+      actions: { accept: { onClick, label: "Save" } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Save")!.click();
+  await nextTick();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+});
+
+test("it should keep the dialog open and report a rejected action", async () => {
+  const reportError = vi.fn();
+  const error = new Error("delete failed");
+
+  vi.stubGlobal("reportError", reportError);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      actions: {
+        accept: { label: "Delete", onClick: () => Promise.reject(error) },
+      },
+    });
+  });
+  await flushPromises();
+
+  findButton("Delete")!.click();
+  await flushPromises();
+
+  expect(reportError).toHaveBeenCalledWith(error);
+  expect(findButton("Delete")?.disabled).toBe(false);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+
+  vi.unstubAllGlobals();
+});

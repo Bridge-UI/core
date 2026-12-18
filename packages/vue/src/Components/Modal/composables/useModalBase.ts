@@ -3,6 +3,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  provide,
   ref,
   toValue,
   watch,
@@ -14,12 +15,15 @@ import {
 // ** Core Imports
 import {
   acquireLayerStackOrder,
+  createModalCloseGuard,
   getLayerFocusTrapGuards,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
   type LayerStackHandle,
+  type ModalBeforeClose,
+  type ModalCloseReason,
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
@@ -29,6 +33,7 @@ import {
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
+import { MODAL_CLOSE_INJECTION_KEY } from "@/Components/Modal/modalCloseInjectionKey";
 import { resolveVnodeRefElement } from "@/Utils";
 
 /**
@@ -39,6 +44,12 @@ export type ModalBaseConfig = {
    * Moves focus into the panel when it opens.
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs before the panel closes at the user's request. Returning `false`,
+   * or a promise of `false`, keeps it open.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Whether Escape closes the panel (top-most layer only).
@@ -149,6 +160,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   let enterPaintCancel: null | (() => void) = null;
   let unsubscribeLayerStack: null | (() => void) = null;
   let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
+
+  const closeGuard = createModalCloseGuard();
 
   const show = computed(() => {
     return toValue(options.show ?? false);
@@ -328,11 +341,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
   }
 
-  function requestClose() {
-    if (!canClose.value) {
-      return;
-    }
-
+  function closeNow() {
     if (!transitionEnabled.value) {
       setShow(false);
 
@@ -346,12 +355,29 @@ export function useModalBase(options: UseModalBaseOptions) {
     startLeave();
   }
 
+  /**
+   * Runs `beforeClose` and closes when it allows it. `persistent` blocks
+   * Escape and the overlay, not a request from the content.
+   */
+  function requestClose(reason: ModalCloseReason) {
+    if (!canClose.value && reason !== "request") {
+      return;
+    }
+
+    closeGuard.request(reason, config.value.beforeClose, () => {
+      // An async answer may arrive after the panel closed by other means.
+      if (show.value) {
+        closeNow();
+      }
+    });
+  }
+
   function handleOverlayClick() {
     if (config.value.closeOnOverlay === false || !canClose.value) {
       return;
     }
 
-    requestClose();
+    requestClose("overlay");
   }
 
   function handleWrapperClick(event: MouseEvent) {
@@ -371,8 +397,14 @@ export function useModalBase(options: UseModalBaseOptions) {
       return;
     }
 
-    requestClose();
+    requestClose("escape");
   }
+
+  provide(MODAL_CLOSE_INJECTION_KEY, {
+    requestClose: () => {
+      requestClose("request");
+    },
+  });
 
   watch(
     show,

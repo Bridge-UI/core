@@ -10,6 +10,7 @@ import {
 // ** Local Imports
 import { useModal } from "@/Components/Modal/hooks/useModal";
 import type { ModalProps } from "@/Components/Modal/modal.types";
+import { ModalCloseContext } from "@/Components/Modal/ModalCloseContext";
 
 const modalLibDefaults = {
   size: "md",
@@ -30,6 +31,7 @@ function ModalShell({
   panelBind,
   overlayBind,
   wrapperBind,
+  closeContext,
   handleOverlayClick,
   handleWrapperClick,
 }: ReturnType<typeof useModal> & { children: ModalProps["children"] }) {
@@ -40,7 +42,11 @@ function ModalShell({
       ) : null}
 
       <div {...wrapperBind} onClick={handleWrapperClick}>
-        <div {...panelBind}>{children}</div>
+        <div {...panelBind}>
+          <ModalCloseContext.Provider value={closeContext}>
+            {children}
+          </ModalCloseContext.Provider>
+        </div>
       </div>
     </div>
   );

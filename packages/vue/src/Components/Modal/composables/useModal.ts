@@ -46,6 +46,7 @@ const modalBridgeKeys = [
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
   "hideBackdrop",

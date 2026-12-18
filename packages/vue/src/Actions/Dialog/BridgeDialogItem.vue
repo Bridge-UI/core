@@ -1,22 +1,28 @@
 <script setup lang="ts">
 // ** External Imports
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 // ** Core Imports
 import {
   completeLayerHide,
   invokeLayerDismiss,
   mergeLayerShellProps,
+  runDialogAction,
 } from "@bridge-ui/core/Layer";
 import type { ButtonColor } from "@bridge-ui/core/Tokens";
 
 // ** Local Imports
 import ResolveBridgeDialogFooter from "@/Actions/Dialog/ResolveBridgeDialogFooter.vue";
-import type { BridgeDialogItemProps } from "@/Actions/Dialog/bridgeDialog.types";
+import type {
+  BridgeDialogItemProps,
+  DialogActionRole,
+} from "@/Actions/Dialog/bridgeDialog.types";
 import { Card } from "@/Components/Card";
 import { Modal } from "@/Components/Modal";
 
 const props = defineProps<BridgeDialogItemProps>();
+
+const pending = ref<null | DialogActionRole>(null);
 
 const acceptColor = computed(() => {
   return (props.entry.props.color ?? "primary") as keyof ButtonColor;
@@ -42,15 +48,26 @@ const cardCustomProps = computed(() => {
 });
 
 // The dialog is named by its title and described by its description, and
-// takes the focus. Options passed by the app win.
+// takes the focus. Options passed by the app win. A running action blocks
+// Escape and the overlay.
 const modalProps = computed(() => {
+  const role = props.entry.props.role;
+  const shell = mergeLayerShellProps(props.hostModal, props.entry.modal);
+
   return {
     autoFocus: true,
     ariaLabelledBy: titleId.value,
     ariaDescribedBy: props.entry.props.description
       ? descriptionId.value
       : undefined,
-    ...mergeLayerShellProps(props.hostModal, props.entry.modal),
+    ...shell,
+    persistent: pending.value !== null || shell.persistent,
+    customProps: role
+      ? {
+          ...shell.customProps,
+          panel: { role, ...shell.customProps?.panel },
+        }
+      : shell.customProps,
   };
 });
 
@@ -58,9 +75,16 @@ const dismissFromModal = () => {
   invokeLayerDismiss(props.api.entries.value, props.entry.id);
 };
 
-const dismissFromAction = () => {
-  props.api.close(props.entry.id);
-};
+function run(role: DialogActionRole) {
+  runDialogAction(props.entry.props.actions?.[role]?.onClick, {
+    close: () => {
+      props.api.close(props.entry.id);
+    },
+    setPending: (isPending) => {
+      pending.value = isPending ? role : null;
+    },
+  });
+}
 </script>
 
 <template>
@@ -93,8 +117,9 @@ const dismissFromAction = () => {
         v-if="entry.props.actions?.accept || entry.props.actions?.reject"
       >
         <ResolveBridgeDialogFooter
+          :run="run"
+          :pending="pending"
           :accept-color="acceptColor"
-          :dismiss="dismissFromAction"
           :actions="entry.props.actions"
         />
       </template>

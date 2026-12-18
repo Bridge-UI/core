@@ -2,6 +2,7 @@
 import type { HTMLAttributes, Slot } from "vue";
 
 // ** Core Imports
+import type { ModalBeforeClose } from "@bridge-ui/core/Layer";
 import type {
   ModalAlign,
   ModalBlur,
@@ -117,6 +118,14 @@ export interface ModalOwnProps {
    * @default false
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs when the user asks to close the modal (Escape, the overlay, or
+   * `requestClose()` from `useModalClose()`), with the `reason`. Returning
+   * `false`, or a promise of `false`, keeps it open. Not called when `show`
+   * changes or the modal is closed by code.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Backdrop blur on the overlay.

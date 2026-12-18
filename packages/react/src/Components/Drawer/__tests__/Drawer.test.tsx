@@ -13,6 +13,7 @@ import { afterEach, expect, test, vi } from "vitest";
 // ** Local Imports
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
+import { useModalClose } from "@/Components/Modal";
 import {
   LAYER_STACK_BASE_Z_INDEX,
   resetLayerStackForTests,
@@ -454,4 +455,31 @@ test("it should describe the dialog", () => {
   expect(screen.getByRole("dialog").getAttribute("aria-describedby")).toBe(
     "filters-description",
   );
+});
+
+test("it should run beforeClose for a close requested from the content", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => false);
+
+  function CancelButton() {
+    const { requestClose } = useModalClose();
+
+    return <button onClick={requestClose}>Cancel</button>;
+  }
+
+  render(
+    <Drawer
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      <CancelButton />
+    </Drawer>,
+  );
+
+  fireEvent.click(screen.getByText("Cancel"));
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
 });
