@@ -39,3 +39,4 @@ Overlays: **`show` + `onShowChange`**. Modal/Drawer body: **`Card`** (no `ModalC
 5. Match action `open` option shapes to the `use*Action` docs. Escape closes the top nested layer only.
 6. Ask yes / no with `await dialog.confirm()` and inform with `await dialog.alert()` instead of tracking the answer by hand. A dialog action `onClick` that returns a promise keeps the dialog open, with loading, until it settles; returning `false` keeps it open.
 7. Guard unsaved changes with `beforeClose` on Modal / Drawer, and close from inside the content with `useModalClose().requestClose`, which goes through the guard.
+8. For layers opened over each other (a drawer, then a confirm), set `stackEffect` (`cascade`, `hide`, `blur`) on the panel that goes below, or once in `components.Modal` / `components.Drawer` `defaultProps`. The default `dim` keeps it in place.
