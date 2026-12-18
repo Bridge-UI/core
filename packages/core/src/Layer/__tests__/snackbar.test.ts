@@ -1,14 +1,17 @@
 // ** External Imports
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
 import {
+  createSnackbarShortcuts,
   getSnackbarLiveRegion,
   getSnackbarStackLayout,
   getSnackbarTransitionClass,
   groupSnackbarsByPosition,
   hasSnackbarTransition,
+  reopenSnackbar,
   resolveEffectiveSnackbarTransition,
+  resolveSnackbarPromiseState,
 } from "@/Layer/snackbar";
 
 describe("getSnackbarTransitionClass", () => {
@@ -132,5 +135,113 @@ describe("getSnackbarStackLayout", () => {
       getSnackbarStackLayout([], { expanded: false, position: "top-end" })
         .height,
     ).toBe(0);
+  });
+});
+
+describe("resolveSnackbarPromiseState", () => {
+  test("it should turn a title, options or a function into options", () => {
+    const fromFunction = resolveSnackbarPromiseState(
+      (value: number) => `Order ${value}`,
+      7,
+    );
+
+    expect(fromFunction).toEqual({ title: "Order 7" });
+    expect(resolveSnackbarPromiseState(undefined, 1)).toBeUndefined();
+    expect(resolveSnackbarPromiseState("Saved", 1)).toEqual({ title: "Saved" });
+    expect(resolveSnackbarPromiseState({ title: "Saved" }, 1)).toEqual({
+      title: "Saved",
+    });
+  });
+});
+
+describe("reopenSnackbar", () => {
+  test("it should replace the entry in place and bump its revision", () => {
+    const entries = [
+      { id: "a", show: false, title: "Old" },
+      { id: "b", show: true, title: "Other" },
+    ];
+
+    expect(
+      reopenSnackbar(entries, { id: "a", show: true, title: "New" }),
+    ).toEqual([
+      { id: "a", show: true, revision: 1, title: "New" },
+      { id: "b", show: true, title: "Other" },
+    ]);
+  });
+
+  test("it should add the entry when no entry has its id", () => {
+    expect(reopenSnackbar([], { id: "a" })).toEqual([{ id: "a" }]);
+  });
+});
+
+describe("createSnackbarShortcuts", () => {
+  function setup() {
+    const open = vi.fn((options: { id?: string }) => options.id ?? "new");
+    const close = vi.fn();
+
+    return { open, close, shortcuts: createSnackbarShortcuts(open, close) };
+  }
+
+  test("it should set the color and the title", () => {
+    const { open, shortcuts } = setup();
+
+    shortcuts.error("Failed", { duration: false });
+
+    expect(open).toHaveBeenCalledWith({
+      color: "error",
+      title: "Failed",
+      duration: false,
+    });
+  });
+
+  test("it should follow a promise that resolves", async () => {
+    const { open, shortcuts } = setup();
+
+    const result = await shortcuts.promise(Promise.resolve(3), {
+      loading: "Saving",
+      success: (value) => `Saved ${value}`,
+    });
+
+    expect(result).toBe(3);
+    expect(open).toHaveBeenNthCalledWith(1, {
+      loading: true,
+      title: "Saving",
+      duration: false,
+    });
+    expect(open).toHaveBeenNthCalledWith(2, {
+      id: "new",
+      loading: false,
+      title: "Saved 3",
+      color: "success",
+    });
+  });
+
+  test("it should follow a promise that rejects and keep the rejection", async () => {
+    const { open, shortcuts } = setup();
+
+    const task = Promise.reject(new Error("Offline"));
+
+    await expect(
+      shortcuts.promise(task, {
+        loading: "Saving",
+        error: (reason) => ({ title: (reason as Error).message }),
+      }),
+    ).rejects.toThrow("Offline");
+    await Promise.resolve();
+
+    expect(open).toHaveBeenLastCalledWith({
+      id: "new",
+      color: "error",
+      loading: false,
+      title: "Offline",
+    });
+  });
+
+  test("it should close the snackbar when the state is missing", async () => {
+    const { close, shortcuts } = setup();
+
+    await shortcuts.promise(Promise.resolve(1), { loading: "Saving" });
+
+    expect(close).toHaveBeenCalledWith("new");
   });
 });

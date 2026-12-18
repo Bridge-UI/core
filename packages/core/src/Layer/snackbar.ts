@@ -1,5 +1,5 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isFunction, isNil, isString } from "es-toolkit/compat";
 
 // ** Local Imports
 import type { LayerId } from "@/Layer/types";
@@ -238,4 +238,149 @@ export function resolveEffectiveSnackbarTransition(
   transition: keyof SnackbarTransition,
 ): keyof SnackbarTransition {
   return prefersReducedMotion() ? "none" : transition;
+}
+
+/**
+ * One state of `promise()`: a title, the options of the snackbar, or a function
+ * that gets the result (or the reason) and returns one of them.
+ */
+export type SnackbarPromiseState<V, O extends object> =
+  O | string | ((value: V) => O | string);
+
+/**
+ * Resolves a `promise()` state into snackbar options. A string becomes the
+ * title. Without a state, there is nothing to show.
+ */
+export function resolveSnackbarPromiseState<V, O extends object>(
+  state: undefined | SnackbarPromiseState<V, O>,
+  value: V,
+): O | undefined | { title: string } {
+  if (isNil(state)) {
+    return undefined;
+  }
+
+  const resolved = isFunction(state) ? state(value) : state;
+
+  if (isString(resolved)) {
+    return { title: resolved };
+  }
+
+  return resolved;
+}
+
+/**
+ * Puts `entry` in place of the entry with the same id, visible again and with
+ * its `revision` bumped, so the snackbar restarts its timer. Without such an
+ * entry, `entry` is added at the end.
+ */
+export function reopenSnackbar<T extends { id: LayerId; revision?: number }>(
+  entries: T[],
+  entry: T,
+): T[] {
+  const current = entries.find((item) => item.id === entry.id);
+
+  if (!current) {
+    return [...entries, entry];
+  }
+
+  return entries.map((item) => {
+    if (item.id !== entry.id) {
+      return item;
+    }
+
+    return { ...entry, revision: (current.revision ?? 0) + 1 };
+  });
+}
+
+/**
+ * Options of `open()` that the shortcuts and `promise()` set themselves.
+ */
+export type SnackbarShortcutBaseOptions = {
+  color?: string;
+  duration?: false | number;
+  id?: LayerId;
+  loading?: boolean;
+  title?: string;
+};
+
+/**
+ * States of `promise()`, as `createSnackbarShortcuts` takes them.
+ */
+export type SnackbarPromiseStates<T, O extends object> = {
+  error?: SnackbarPromiseState<unknown, O>;
+  loading: SnackbarPromiseState<void, O>;
+  success?: SnackbarPromiseState<T, O>;
+};
+
+/**
+ * Color shortcuts and `promise()` of a snackbar host.
+ */
+export type SnackbarShortcuts<O extends SnackbarShortcutBaseOptions> = {
+  error: (title: string, options?: Omit<O, "color" | "title">) => LayerId;
+  info: (title: string, options?: Omit<O, "color" | "title">) => LayerId;
+  promise: <T>(
+    promise: Promise<T>,
+    states: SnackbarPromiseStates<T, Omit<O, "id">>,
+  ) => Promise<T>;
+  success: (title: string, options?: Omit<O, "color" | "title">) => LayerId;
+  warning: (title: string, options?: Omit<O, "color" | "title">) => LayerId;
+};
+
+/**
+ * Builds the color shortcuts and `promise()` on top of the `open` and `close`
+ * of a host. `promise()` shows one snackbar through the three states, with no
+ * timer while loading, and returns the original promise. If the snackbar was
+ * closed while loading, the result opens it again.
+ */
+export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
+  open: (options: O) => LayerId,
+  close: (id: LayerId) => void,
+): SnackbarShortcuts<O> {
+  function openColor(color: string) {
+    return (title: string, options?: Omit<O, "color" | "title">) => {
+      return open({ ...options, title, color } as O);
+    };
+  }
+
+  function promise<T>(
+    task: Promise<T>,
+    states: SnackbarPromiseStates<T, Omit<O, "id">>,
+  ): Promise<T> {
+    const loading = resolveSnackbarPromiseState(states.loading, undefined);
+
+    const id = open({
+      ...loading,
+      loading: true,
+      duration: false,
+    } as O);
+
+    function settle(color: string, options: object | undefined) {
+      if (isNil(options)) {
+        close(id);
+
+        return;
+      }
+
+      open({ color, ...options, id, loading: false } as O);
+    }
+
+    task.then(
+      (value) => {
+        settle("success", resolveSnackbarPromiseState(states.success, value));
+      },
+      (reason: unknown) => {
+        settle("error", resolveSnackbarPromiseState(states.error, reason));
+      },
+    );
+
+    return task;
+  }
+
+  return {
+    promise,
+    info: openColor("info"),
+    error: openColor("error"),
+    success: openColor("success"),
+    warning: openColor("warning"),
+  };
 }
