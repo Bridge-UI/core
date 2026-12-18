@@ -48,9 +48,6 @@ export {
   type LayerStackSnapshotEntry,
 } from "@/Layer/modal";
 export {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
   dismissLayers,
@@ -61,7 +58,6 @@ export {
   isLayerMounted,
   removeLayer,
   syncLayerShow,
-  trimLayersToMax,
   updateLayer,
   updateLayerMerged,
 } from "@/Layer/registry";

@@ -3,9 +3,6 @@ import { expect, test, vi } from "vitest";
 
 // ** Local Imports
 import {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createOpenLayerEntry,
   dismissLayers,
   getLayerCount,
@@ -15,7 +12,6 @@ import {
   isLayerMounted,
   removeLayer,
   syncLayerShow,
-  trimLayersToMax,
   updateLayer,
   updateLayerMerged,
 } from "@/Layer/registry";
@@ -31,33 +27,6 @@ test("it should create a visible entry", () => {
   const entry = createOpenLayerEntry<TestEntry>("a", { label: "A" });
 
   expect(entry).toEqual({ id: "a", show: true, label: "A" });
-});
-
-test("it should invoke onClose before hiding", () => {
-  const onClose = vi.fn();
-  const entries: TestEntry[] = [{ id: "a", onClose, show: true, label: "A" }];
-
-  const next = closeLayer(entries, "a");
-
-  expect(next[0]?.show).toBe(false);
-  expect(onClose).toHaveBeenCalledOnce();
-});
-
-test("it should close only the topmost visible entry", () => {
-  const outerClose = vi.fn();
-  const innerClose = vi.fn();
-
-  const entries: TestEntry[] = [
-    { show: true, id: "outer", label: "outer", onClose: outerClose },
-    { show: true, id: "inner", label: "inner", onClose: innerClose },
-  ];
-
-  const next = closeTopLayer(entries);
-
-  expect(innerClose).toHaveBeenCalledOnce();
-  expect(outerClose).not.toHaveBeenCalled();
-  expect(next.find((entry) => entry.id === "outer")?.show).toBe(true);
-  expect(next.find((entry) => entry.id === "inner")?.show).toBe(false);
 });
 
 test("it should stay true while animating out", () => {
@@ -95,41 +64,6 @@ test("it should toggle show without redundant updates", () => {
   expect(syncLayerShow(entries, "a", true)).toBe(entries);
   expect(syncLayerShow(entries, "a", true)[0]?.show).toBe(true);
   expect(syncLayerShow(entries, "a", false)[0]?.show).toBe(false);
-});
-
-test("it should dismiss every visible entry", () => {
-  const firstClose = vi.fn();
-  const secondClose = vi.fn();
-
-  const entries: TestEntry[] = [
-    { id: "a", show: true, label: "A", onClose: firstClose },
-    { id: "b", show: true, label: "B", onClose: secondClose },
-    { id: "c", label: "C", show: false },
-  ];
-
-  const next = closeAllLayers(entries);
-
-  expect(firstClose).toHaveBeenCalledOnce();
-  expect(secondClose).toHaveBeenCalledOnce();
-  expect(next.every((entry) => !entry.show)).toBe(true);
-});
-
-test("it should close oldest visible entries first", () => {
-  const firstClose = vi.fn();
-  const secondClose = vi.fn();
-
-  const entries: TestEntry[] = [
-    { id: "a", show: true, label: "A", onClose: firstClose },
-    { id: "b", show: true, label: "B", onClose: secondClose },
-    { id: "c", label: "C", show: false },
-  ];
-
-  const next = trimLayersToMax(entries, 2);
-
-  expect(firstClose).toHaveBeenCalledOnce();
-  expect(secondClose).not.toHaveBeenCalled();
-  expect(next.find((entry) => entry.id === "b")?.show).toBe(true);
-  expect(next.find((entry) => entry.id === "a")?.show).toBe(false);
 });
 
 test("it should shallow-merge configured keys", () => {
