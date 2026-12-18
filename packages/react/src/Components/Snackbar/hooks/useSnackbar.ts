@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEvent,
   type TransitionEvent,
 } from "react";
 
@@ -13,6 +14,7 @@ import {
 import {
   acquireLayerStackOrder,
   getLayerStackEntry,
+  getSnackbarLiveRegion,
   getSnackbarTransitionClass,
   hasSnackbarTransition,
   LAYER_STACK_BASE_Z_INDEX,
@@ -21,6 +23,7 @@ import {
   SNACKBAR_LEAVE_FALLBACK_MS,
   subscribeLayerStack,
   type LayerStackHandle,
+  type SnackbarPauseReason,
 } from "@bridge-ui/core/Layer";
 import { requestAfterNextPaint } from "@bridge-ui/core/Runtime";
 import {
@@ -170,6 +173,11 @@ export function useSnackbar(
     "closed",
   );
 
+  /**
+   * What keeps the dismiss timer paused right now.
+   */
+  const pauseReasonsRef = useRef(new Set<SnackbarPauseReason>());
+
   const { componentProps, inheritedAttrs } = splitComponentProps<
     SnackbarProps,
     typeof snackbarBridgeKeys
@@ -261,6 +269,10 @@ export function useSnackbar(
     return themeIcon ?? get(snackbarDefaultIcons, merged.color);
   }, [colorClass, merged.icon, merged.color]);
 
+  const liveRegion = derived(() => {
+    return getSnackbarLiveRegion(merged.color);
+  });
+
   const durationMs = derived(() => {
     return merged.duration === false ? 0 : (merged.duration ?? 0);
   });
@@ -329,6 +341,7 @@ export function useSnackbar(
     pendingLeaveRef.current = false;
     setTransitionState("closed");
     clearDismissTimer();
+    pauseReasonsRef.current.clear();
     clearLeaveFallback();
 
     if (show) {
@@ -388,15 +401,25 @@ export function useSnackbar(
   function startDismissTimer(ms: number) {
     clearDismissTimer();
     remainingMsRef.current = ms;
-    timerStartedAtRef.current = Date.now();
     progressTransitionMsRef.current = ms;
+
+    if (pauseReasonsRef.current.size > 0) {
+      setTimerPaused(true);
+
+      return;
+    }
+
+    setTimerPaused(false);
+    timerStartedAtRef.current = Date.now();
 
     timerRef.current = setTimeout(() => {
       requestClose();
     }, ms);
   }
 
-  function pauseDismissTimer() {
+  function pauseDismissTimer(reason: SnackbarPauseReason) {
+    pauseReasonsRef.current.add(reason);
+
     if (!timerRef.current || durationMs <= 0) {
       return;
     }
@@ -408,14 +431,20 @@ export function useSnackbar(
     setTimerPaused(true);
   }
 
-  function resumeDismissTimer() {
-    if (durationMs <= 0 || !timerPaused) {
+  function resumeDismissTimer(reason: SnackbarPauseReason) {
+    pauseReasonsRef.current.delete(reason);
+
+    if (
+      !show ||
+      durationMs <= 0 ||
+      timerRef.current ||
+      pauseReasonsRef.current.size > 0
+    ) {
       return;
     }
 
     const remaining = Math.max(remainingMsRef.current, 0);
 
-    setTimerPaused(false);
     setProgressActive(false);
 
     requestAnimationFrame(() => {
@@ -423,6 +452,19 @@ export function useSnackbar(
     });
 
     startDismissTimer(remaining);
+  }
+
+  function handlePanelFocus(event: FocusEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onFocus?.(event);
+    pauseDismissTimer("focus");
+  }
+
+  function handlePanelBlur(event: FocusEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onBlur?.(event);
+
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      resumeDismissTimer("focus");
+    }
   }
 
   function handlePanelTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
@@ -467,6 +509,34 @@ export function useSnackbar(
     };
   }, []);
 
+  // Before the timer effect, so a snackbar opened in a hidden tab starts paused.
+  useEffect(() => {
+    if (!show || !rendered || durationMs <= 0) {
+      return;
+    }
+
+    function syncVisibility() {
+      if (document.hidden) {
+        pauseDismissTimer("hidden");
+
+        return;
+      }
+
+      resumeDismissTimer("hidden");
+    }
+
+    if (document.hidden) {
+      pauseReasonsRef.current.add("hidden");
+    }
+
+    document.addEventListener("visibilitychange", syncVisibility);
+
+    return () => {
+      pauseReasonsRef.current.delete("hidden");
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, [show, rendered, durationMs]);
+
   useEffect(() => {
     if (!show || !rendered || durationMs <= 0) {
       clearDismissTimer();
@@ -474,7 +544,6 @@ export function useSnackbar(
       return;
     }
 
-    setTimerPaused(false);
     startDismissTimer(durationMs);
 
     return clearDismissTimer;
@@ -570,13 +639,15 @@ export function useSnackbar(
       {
         ...rootInheritedAttrs,
         ref: panelRef,
+        onBlur: handlePanelBlur,
+        onFocus: handlePanelFocus,
         "data-snackbar-part": "panel",
         "data-state": transitionState,
-        onMouseEnter: pauseDismissTimer,
-        onMouseLeave: resumeDismissTimer,
-        role: rootInheritedAttrs.role ?? "status",
         onTransitionEnd: handlePanelTransitionEnd,
-        "aria-live": rootInheritedAttrs["aria-live"] ?? "polite",
+        onMouseEnter: () => pauseDismissTimer("hover"),
+        onMouseLeave: () => resumeDismissTimer("hover"),
+        role: rootInheritedAttrs.role ?? liveRegion.role,
+        "aria-live": rootInheritedAttrs["aria-live"] ?? liveRegion["aria-live"],
       },
       cn({
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
