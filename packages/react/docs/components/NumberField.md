@@ -78,10 +78,10 @@ import { NumberField } from "@bridge-ui/react/Components/NumberField";
 
 ### Binding
 
-| Prop       | Type                      | Default | Description                                                               |
-| ---------- | ------------------------- | ------- | ------------------------------------------------------------------------- |
-| `value`    | `number \| string`        | —       | Input value (native attribute). Use with `onChange` for controlled state. |
-| `onChange` | `(value: number) => void` | —       | Called with the numeric value when it changes.                            |
+| Prop       | Type                              | Default | Description                                                                          |
+| ---------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `value`    | `number \| string \| null`        | —       | Input value. Use with `onChange` for controlled state; `null` keeps the field empty. |
+| `onChange` | `(value: number \| null) => void` | —       | Called with the numeric value when it changes, or `null` when the field is cleared.  |
 
 ### Inherited from FormField
 

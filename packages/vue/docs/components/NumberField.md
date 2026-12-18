@@ -82,9 +82,9 @@ See [FormField](./FormField.md).
 
 ## Events
 
-| Event         | Payload           | Description                                     |
-| ------------- | ----------------- | ----------------------------------------------- |
-| `v-on:change` | `(value: number)` | Emitted with the numeric value when it changes. |
+| Event         | Payload                   | Description                                                                          |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| `v-on:change` | `(value: number \| null)` | Emitted with the numeric value when it changes, or `null` when the field is cleared. |
 
 ## Related components
 
