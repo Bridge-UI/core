@@ -15,7 +15,7 @@ import {
 } from "@/Actions/actionHostRegistry";
 import type { BridgeSnackbarHostProps } from "@/Actions/Snackbar/bridgeSnackbar.types";
 import { BRIDGE_SNACKBAR_INJECTION_KEY } from "@/Actions/Snackbar/bridgeSnackbarInjectionKey";
-import BridgeSnackbarItem from "@/Actions/Snackbar/BridgeSnackbarItem.vue";
+import BridgeSnackbarStack from "@/Actions/Snackbar/BridgeSnackbarStack.vue";
 import { createBridgeSnackbarApi } from "@/Actions/Snackbar/createBridgeSnackbarApi";
 import { useBridgeUI } from "@/Provider/useBridgeUI";
 
@@ -23,6 +23,7 @@ const NESTED_HOST_WARNING =
   "[Bridge UI] Nested <BridgeSnackbarHost /> detected. useSnackbarAction() will target the nearest host only. Remove the extra host.";
 
 const props = withDefaults(defineProps<BridgeSnackbarHostProps>(), {
+  stacked: true,
   teleportTo: "body",
 });
 
@@ -95,23 +96,13 @@ const teleportTarget = computed(() => {
         })
       "
     >
-      <div
-        :class="
-          cn({
-            'flex w-full max-w-sm gap-y-2 pointer-events-auto': true,
-            'flex-col': group.position.startsWith('top'),
-            'flex-col-reverse': !group.position.startsWith('top'),
-          })
-        "
-      >
-        <BridgeSnackbarItem
-          :api="api"
-          :entry="entry"
-          :key="entry.id"
-          v-for="entry in group.entries"
-          :host-snackbar="props.snackbar"
-        />
-      </div>
+      <BridgeSnackbarStack
+        :api="api"
+        :stacked="props.stacked"
+        :entries="group.entries"
+        :position="group.position"
+        :host-snackbar="props.snackbar"
+      />
     </div>
   </Teleport>
 </template>

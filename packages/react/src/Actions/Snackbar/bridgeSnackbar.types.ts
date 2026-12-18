@@ -1,11 +1,13 @@
 // ** External Imports
-import type { LayerId } from "@bridge-ui/core/Layer";
+import type { ReactNode } from "react";
+
+// ** Core Imports
+import type { LayerId, SnackbarStackState } from "@bridge-ui/core/Layer";
 import {
   snackbarPositionProps,
   type SnackbarColor,
   type SnackbarRounded,
 } from "@bridge-ui/core/Tokens";
-import type { ReactNode } from "react";
 
 // ** Local Imports
 import type { ButtonOwnProps } from "@/Components/Button/button.types";
@@ -59,7 +61,7 @@ export interface SnackbarActions {
 }
 
 export type BridgeSnackbarShellProps = Partial<
-  Omit<SnackbarOwnProps, "show" | "slots" | "stackId">
+  Omit<SnackbarOwnProps, "show" | "slots" | "stackId" | "stackState">
 >;
 
 export type SnackbarActionsPlacement = "right" | "bottom" | "trailing";
@@ -111,6 +113,15 @@ export type BridgeSnackbarHostProps = {
   snackbar?: BridgeSnackbarShellProps;
 
   /**
+   * Whether the snackbars of each position stack behind the newest one, and
+   * spread out while the pointer or the focus is inside, or after a tap. `false`
+   * lists them one after another.
+   *
+   * @default true
+   */
+  stacked?: boolean;
+
+  /**
    * Portal target for the notification stack. `false` renders inline.
    *
    * @default "body"
@@ -128,6 +139,16 @@ export type BridgeSnackbarItemProps = {
   api: BridgeSnackbarController;
   entry: BridgeSnackbarEntry;
   hostSnackbar?: BridgeSnackbarShellProps;
+  panelHeight?: number;
+  stackState?: SnackbarStackState;
+};
+
+export type BridgeSnackbarStackProps = {
+  api: BridgeSnackbarController;
+  entries: BridgeSnackbarEntry[];
+  hostSnackbar?: BridgeSnackbarShellProps;
+  position: keyof typeof snackbarPositionProps;
+  stacked: boolean;
 };
 
 export type BridgeSnackbarContentProps = BridgeSnackbarShellProps & {

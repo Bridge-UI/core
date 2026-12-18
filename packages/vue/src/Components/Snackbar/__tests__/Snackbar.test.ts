@@ -213,11 +213,12 @@ test("it should stack with increasing z-index", async () => {
   expect(secondZ).toBeGreaterThan(firstZ);
 });
 
-test("it should render the progress bar by default", async () => {
+test("it should render the progress bar when progressbar is set", async () => {
   mountSnackbar({
     props: {
       title: "Toast",
       modelValue: true,
+      progressbar: true,
     },
   });
 
@@ -573,6 +574,72 @@ test("it should start the timer when a tab opened in the background is shown", a
 
   setDocumentHidden(false);
   await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should use a neutral title and the new panel look", async () => {
+  mountSnackbar({
+    props: { color: "error", title: "Failed", modelValue: true },
+  });
+
+  await nextTick();
+
+  const title = Array.from(document.body.querySelectorAll("p, span")).find(
+    (element) => element.textContent === "Failed",
+  );
+
+  expect(title?.className).toContain("text-dark-900");
+  expect(getPanel()?.className).toContain("rounded-xl");
+  expect(getPanel()?.className).not.toContain("ring-1");
+  expect(getPanel()?.className).toContain("border-dark-200");
+});
+
+test("it should show the progress bar only when asked and not collapsed", async () => {
+  const progress = () => document.body.querySelector(".h-0\\.5");
+
+  const wrapper = mountSnackbar({
+    props: { duration: 1000, title: "Saved", modelValue: true },
+  });
+
+  await nextTick();
+
+  expect(progress()).toBeNull();
+
+  await wrapper.setProps({ progressbar: true });
+
+  expect(progress()).not.toBeNull();
+
+  await wrapper.setProps({ stackState: "collapsed" });
+
+  expect(progress()).toBeNull();
+});
+
+test("it should not dismiss while its stack is expanded", async () => {
+  vi.useFakeTimers();
+
+  const wrapper = mountSnackbar({
+    props: {
+      duration: 1000,
+      title: "Stack",
+      modelValue: true,
+      stackState: "collapsed",
+    },
+  });
+
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(400);
+  await wrapper.setProps({ stackState: "expanded" });
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await wrapper.setProps({ stackState: "collapsed" });
+  await vi.advanceTimersByTimeAsync(500);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await vi.advanceTimersByTimeAsync(100);
 
   expect(wrapper.emitted("close")).toHaveLength(1);
 });

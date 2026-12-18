@@ -225,8 +225,8 @@ test("it should grow downward with newest below oldest", async () => {
 
   mount(BridgeSnackbarHost, {
     attachTo: document.body,
-    props: { position: "top-center" },
     slots: { default: () => h(Consumer) },
+    props: { stacked: false, position: "top-center" },
   });
 
   await flushPromises();
@@ -261,8 +261,8 @@ test("it should stack upward from the viewport edge", async () => {
 
   mount(BridgeSnackbarHost, {
     attachTo: document.body,
-    props: { position: "bottom-center" },
     slots: { default: () => h(Consumer) },
+    props: { stacked: false, position: "bottom-center" },
   });
 
   await flushPromises();
@@ -745,12 +745,12 @@ test("it should render each snackbar at its own position", async () => {
   const hosts = document.body.querySelectorAll("[data-snackbar-host]");
 
   expect(hosts).toHaveLength(2);
-  expect(hosts[0]?.textContent).toBe("Default");
   expect(hosts[1]?.textContent).toBe("Custom");
-  expect(hosts[1]?.className).toContain("items-start justify-start");
+  expect(hosts[0]?.textContent).toBe("Default");
+  expect(hosts[1]?.querySelector(".top-0")).toBeTruthy();
+  expect(hosts[0]?.querySelector(".bottom-0")).toBeTruthy();
   expect(hosts[0]?.className).toContain("items-end justify-end");
-  expect(hosts[1]?.querySelector(".flex-col")).toBeTruthy();
-  expect(hosts[0]?.querySelector(".flex-col-reverse")).toBeTruthy();
+  expect(hosts[1]?.className).toContain("items-start justify-start");
 });
 
 test("it should patch props and actions after mount", async () => {
@@ -804,4 +804,120 @@ test("it should close another snackbar from onClose", async () => {
 
   expect(document.body.textContent).not.toContain("First");
   expect(document.body.textContent).not.toContain("Second");
+});
+
+function openThree() {
+  const snackbar = useSnackbarAction();
+
+  ["First", "Second", "Third"].forEach((title) => {
+    snackbar.open({ title, duration: 1000, transition: "none" });
+  });
+}
+
+function getStack() {
+  return document.body.querySelector<HTMLElement>("[data-snackbar-stack]")!;
+}
+
+function getItems() {
+  return Array.from(
+    document.body.querySelectorAll<HTMLElement>("[data-snackbar-item]"),
+  );
+}
+
+test("it should stack the snackbars behind the newest one", async () => {
+  mountWithSnackbarHost(defineHeadlessComponent(openThree));
+  await flushPromises();
+
+  const [front, second, third] = getItems();
+
+  expect(third?.inert).toBe(true);
+  expect(front?.inert).toBe(false);
+  expect(second?.inert).toBe(true);
+  expect(getItems()).toHaveLength(3);
+  expect(front?.dataset.front).toBe("true");
+  expect(second?.dataset.front).toBe("false");
+  expect(front?.textContent).toContain("Third");
+  expect(getStack().dataset.expanded).toBe("false");
+  expect(third?.style.transform).toBe("translateY(-20px) scale(0.9)");
+  expect(second?.style.transform).toBe("translateY(-10px) scale(0.95)");
+});
+
+test("it should expand the stack and pause every timer on hover", async () => {
+  vi.useFakeTimers();
+
+  mountWithSnackbarHost(defineHeadlessComponent(openThree));
+  await flushPromises();
+
+  getStack().dispatchEvent(new MouseEvent("mouseenter"));
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(getItems()).toHaveLength(3);
+  expect(getItems()[1]?.inert).toBe(false);
+  expect(getStack().dataset.expanded).toBe("true");
+
+  getStack().dispatchEvent(new MouseEvent("mouseleave"));
+  await vi.advanceTimersByTimeAsync(2000);
+
+  expect(document.body.textContent).not.toContain("First");
+  expect(document.body.textContent).not.toContain("Third");
+});
+
+test("it should expand the stack while the focus is inside", async () => {
+  mountWithSnackbarHost(defineHeadlessComponent(openThree));
+  await flushPromises();
+
+  const close = getItems()[0]!.querySelector("button")!;
+
+  close.focus();
+  await nextTick();
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  close.blur();
+  await nextTick();
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should expand the stack on a tap until a tap outside", async () => {
+  mountWithSnackbarHost(defineHeadlessComponent(openThree));
+  await flushPromises();
+
+  const tap = (target: EventTarget, pointerType: string) => {
+    const event = new Event("pointerdown", { bubbles: true });
+
+    Object.assign(event, { pointerType });
+    target.dispatchEvent(event);
+
+    return nextTick();
+  };
+
+  await tap(getStack(), "mouse");
+
+  expect(getStack().dataset.expanded).toBe("false");
+
+  await tap(getStack(), "touch");
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  await tap(document.body, "touch");
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should open another snackbar for an equal one", async () => {
+  const ids: string[] = [];
+
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+
+    ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+    ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  expect(ids[1]).not.toBe(ids[0]);
+  expect(getItems()).toHaveLength(2);
 });

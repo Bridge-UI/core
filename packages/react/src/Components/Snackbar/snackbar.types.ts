@@ -2,6 +2,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { SnackbarStackState } from "@bridge-ui/core/Layer";
 import type {
   SnackbarColor,
   SnackbarPadding,
@@ -177,16 +178,17 @@ export interface SnackbarOwnProps {
   position?: MergeProps<SnackbarPosition, SnackbarPositionOverrides>;
 
   /**
-   * Whether to show the countdown progress bar when `duration` is set.
+   * Whether to show the countdown progress bar when `duration` is set. In a
+   * host stack, it only shows while the stack is expanded.
    *
-   * @default true
+   * @default false
    */
   progressbar?: boolean;
 
   /**
    * The roundedness of the snackbar panel.
    *
-   * @default "lg"
+   * @default "xl"
    */
   rounded?: MergeProps<SnackbarRounded, SnackbarRoundedOverrides>;
 
@@ -199,6 +201,14 @@ export interface SnackbarOwnProps {
    * Pre-assigned stack id (BridgeSnackbarHost).
    */
   stackId?: string;
+
+  /**
+   * State of the host stack the snackbar is in. `expanded` pauses the timer,
+   * `collapsed` hides the progress bar.
+   *
+   * @internal Set by `BridgeSnackbarHost`.
+   */
+  stackState?: SnackbarStackState;
 
   /**
    * Portal target. `false` renders inline without layer stack.

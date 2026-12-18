@@ -27,8 +27,8 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<SnackbarOwnProps>(), {
   duration: 5000,
   closeButton: true,
-  progressbar: true,
   teleportTo: "body",
+  progressbar: undefined,
   position: "bottom-center",
 });
 
@@ -54,12 +54,12 @@ const {
 } = useSnackbar(
   props,
   {
-    rounded: "lg",
+    rounded: "xl",
     duration: 5000,
     color: "primary",
     padding: "medium",
     closeButton: true,
-    progressbar: true,
+    progressbar: false,
     teleportTo: "body",
     transition: "slide",
     position: "bottom-center",

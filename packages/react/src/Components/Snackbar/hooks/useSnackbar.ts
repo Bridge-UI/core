@@ -68,6 +68,7 @@ const snackbarBridgeKeys = [
   "stackId",
   "duration",
   "position",
+  "stackState",
   "teleportTo",
   "transition",
   "closeButton",
@@ -303,7 +304,13 @@ export function useSnackbar(
   }, [isPortaled, merged.position, bridgeSnackbar?.tokens?.position]);
 
   const showProgress = derived(() => {
-    return durationMs > 0 && merged.progressbar !== false && show && rendered;
+    return (
+      show &&
+      rendered &&
+      durationMs > 0 &&
+      merged.progressbar === true &&
+      merged.stackState !== "collapsed"
+    );
   });
 
   function clearDismissTimer() {
@@ -402,6 +409,7 @@ export function useSnackbar(
     clearDismissTimer();
     remainingMsRef.current = ms;
     progressTransitionMsRef.current = ms;
+    setProgressScale(durationMs > 0 ? ms / durationMs : 1);
 
     if (pauseReasonsRef.current.size > 0) {
       setTimerPaused(true);
@@ -432,7 +440,9 @@ export function useSnackbar(
   }
 
   function resumeDismissTimer(reason: SnackbarPauseReason) {
-    pauseReasonsRef.current.delete(reason);
+    if (!pauseReasonsRef.current.delete(reason)) {
+      return;
+    }
 
     if (
       !show ||
@@ -537,6 +547,18 @@ export function useSnackbar(
     };
   }, [show, rendered, durationMs]);
 
+  // Before the timer effect, so a snackbar opened in an expanded stack starts
+  // paused. It runs on reopen too, since a finished leave clears every reason.
+  useEffect(() => {
+    if (merged.stackState === "expanded") {
+      pauseDismissTimer("stack");
+
+      return;
+    }
+
+    resumeDismissTimer("stack");
+  }, [show, rendered, merged.stackState]);
+
   useEffect(() => {
     if (!show || !rendered || durationMs <= 0) {
       clearDismissTimer();
@@ -549,16 +571,13 @@ export function useSnackbar(
     return clearDismissTimer;
   }, [show, rendered, durationMs]);
 
+  // The scale follows the timer, so a bar shown while paused keeps what is left.
   useEffect(() => {
-    if (!showProgress) {
-      setProgressActive(false);
-      setProgressScale(1);
+    setProgressActive(false);
 
+    if (!showProgress) {
       return;
     }
-
-    setProgressActive(false);
-    setProgressScale(1);
 
     return requestAfterNextPaint(() => {
       setProgressActive(true);
@@ -651,8 +670,8 @@ export function useSnackbar(
       },
       cn({
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
-        "bg-white shadow-lg ring-1 ring-black/5": true,
-        "dark:bg-dark-800 dark:border dark:border-dark-700": true,
+        "bg-white border border-dark-200 shadow-lg shadow-black/5": true,
+        "dark:bg-dark-800 dark:border-dark-700": true,
         [get(roundedClass, "base") ?? ""]: true,
         [panelTransitionClass]: transitionEnabled,
         [get(mergedClasses, "root") ?? ""]: true,
@@ -689,7 +708,7 @@ export function useSnackbar(
       customProps?.description,
       {},
       cn({
-        "mt-1 font-normal text-dark-500 dark:text-dark-500": true,
+        "mt-1 font-normal text-dark-500 dark:text-dark-400": true,
         [get(mergedClasses, "description") ?? ""]: true,
       }),
     );

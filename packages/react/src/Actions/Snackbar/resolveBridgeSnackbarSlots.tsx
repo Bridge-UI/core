@@ -15,7 +15,7 @@ export function resolveBridgeSnackbarSlots(
 ): undefined | SnackbarSlots {
   const {
     actions,
-    rounded = "lg",
+    rounded = "xl",
     color = "primary",
     actionsPlacement = "bottom",
   } = props;
