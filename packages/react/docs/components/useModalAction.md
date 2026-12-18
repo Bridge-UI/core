@@ -21,9 +21,23 @@ const modal = useModalAction();
 
 const id = modal.open({
   component: SettingsForm,
-  modal: { size: "lg", title: "Settings" },
+  modal: { size: "lg", ariaLabelledBy: "settings-title" },
 });
 ```
+
+The modal has no title of its own: render it inside the component, and point `ariaLabelledBy` to its id so screen readers announce it.
+
+### Close from the component
+
+```tsx
+function SettingsForm() {
+  const { requestClose } = useModalClose();
+
+  return <Button onClick={requestClose}>Cancel</Button>;
+}
+```
+
+`useModalClose()` closes the modal that renders the component, so it does not need its own id. The request goes through the `beforeClose` of the modal, with reason `"request"`.
 
 ### open
 

@@ -22,7 +22,7 @@ import {
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
 import { Menu } from "@/Components/Menu";
-import { Modal } from "@/Components/Modal";
+import { Modal, useModalClose } from "@/Components/Modal";
 import { Select } from "@/Components/Select";
 
 afterEach(() => {
@@ -581,4 +581,217 @@ test("it should close on Escape while focus is on a closed Select", () => {
   fireEvent.keyDown(select, { key: "Escape" });
 
   expect(onShowChange).toHaveBeenCalledWith(false);
+});
+
+test("it should name and describe the dialog", () => {
+  render(
+    <Modal
+      show
+      ariaLabel="Settings"
+      ariaLabelledBy="settings-title"
+      ariaDescribedBy="settings-description"
+    >
+      Content
+    </Modal>,
+  );
+
+  const dialog = screen.getByRole("dialog");
+
+  expect(dialog.getAttribute("aria-label")).toBe("Settings");
+  expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
+  expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});
+
+function CancelButton() {
+  const { requestClose } = useModalClose();
+
+  return <button onClick={requestClose}>Cancel</button>;
+}
+
+function pressEscape() {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+}
+
+test("it should keep the modal open when beforeClose returns false", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => false);
+
+  render(
+    <Modal
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      Content
+    </Modal>,
+  );
+
+  pressEscape();
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "escape" });
+});
+
+test("it should close after an async beforeClose allows it", async () => {
+  const onShowChange = vi.fn();
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  render(
+    <Modal
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      Content
+    </Modal>,
+  );
+
+  fireEvent.click(document.body.querySelector('[data-modal-part="overlay"]')!);
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "overlay" });
+
+  await act(async () => {
+    answer.resolve(true);
+    await answer.promise;
+  });
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+});
+
+test("it should not call beforeClose when persistent blocks Escape", () => {
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal show persistent transition="none" beforeClose={beforeClose}>
+      Content
+    </Modal>,
+  );
+
+  pressEscape();
+
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("it should request the close from the content through beforeClose", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal
+      show
+      persistent
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      <CancelButton />
+    </Modal>,
+  );
+
+  fireEvent.click(screen.getByText("Cancel"));
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should do nothing when useModalClose is used outside a modal", () => {
+  render(<CancelButton />);
+
+  expect(() => fireEvent.click(screen.getByText("Cancel"))).not.toThrow();
+});
+
+function StackedModals({
+  stackEffect,
+  innerOpen = true,
+}: {
+  innerOpen?: boolean;
+  stackEffect?: "dim" | "blur" | "hide" | "cascade";
+}) {
+  return (
+    <>
+      <Modal show transition="none" stackEffect={stackEffect}>
+        Below
+      </Modal>
+
+      <Modal show={innerOpen} transition="none">
+        Above
+      </Modal>
+    </>
+  );
+}
+
+function getModalParts(label: string) {
+  const panel = screen.getByText(label).closest('[role="dialog"]')!;
+
+  const root = panel.parentElement!.parentElement!;
+
+  return {
+    wrapper: panel.parentElement!,
+    overlay: root.querySelector('[data-modal-part="overlay"]')!,
+  };
+}
+
+test("it should cascade the modal below while another one is open", () => {
+  const { rerender } = render(<StackedModals stackEffect="cascade" />);
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).toContain("scale-x-(--bridge-stack-scale-x)");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe(
+    "-16px",
+  );
+  expect(getModalParts("Above").overlay.className).toContain("bg-transparent");
+
+  rerender(<StackedModals innerOpen={false} stackEffect="cascade" />);
+
+  expect(below.wrapper.className).not.toContain("scale-x-");
+  expect(below.wrapper.className).toContain("transition-[opacity,scale");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe("");
+});
+
+test("it should hide and blur the modal below", () => {
+  const { rerender } = render(<StackedModals stackEffect="hide" />);
+
+  expect(getModalParts("Below").wrapper.className).toContain("opacity-0");
+
+  rerender(<StackedModals stackEffect="blur" />);
+
+  expect(getModalParts("Below").wrapper.className).toContain("blur-xs");
+});
+
+test("it should keep the modal below in place with dim by default", () => {
+  render(<StackedModals />);
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).not.toContain("transition-[opacity");
+  expect(getModalParts("Above").overlay.className).toContain("bg-black/50");
+  expect(getModalParts("Above").overlay.className).not.toContain(
+    "bg-transparent",
+  );
+});
+
+test("it should cascade a modal below a drawer", () => {
+  render(
+    <>
+      <Modal show transition="none" stackEffect="cascade">
+        Below
+      </Modal>
+
+      <Drawer show transition="none">
+        Above
+      </Drawer>
+    </>,
+  );
+
+  const { wrapper } = getModalParts("Below");
+
+  expect(wrapper.style.getPropertyValue("--bridge-stack-y")).toBe("-16px");
 });

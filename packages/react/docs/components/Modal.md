@@ -32,6 +32,38 @@ import { Modal } from "@bridge-ui/react/Components/Modal";
 </Modal>
 ```
 
+### Close guard
+
+```tsx
+<Modal
+  show={open}
+  onShowChange={setOpen}
+  beforeClose={() => !isDirty || dialog.confirm({ title: "Discard changes?" })}
+>
+  <CustomerForm />
+</Modal>
+```
+
+```tsx
+function CustomerForm() {
+  const { requestClose } = useModalClose();
+
+  return <Button onClick={requestClose}>Cancel</Button>;
+}
+```
+
+`dialog` comes from `useDialogAction()`. `beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`show={false}`, `close(id)`) skips the guard.
+
+### Stack effect
+
+```tsx
+<Modal show={open} stackEffect="cascade" onShowChange={setOpen}>
+  <OrderSummary />
+</Modal>
+```
+
+`stackEffect` decides what the modal does while another `Modal` or `Drawer` is open above it: `"dim"` (default) keeps it in place under the new backdrop, `"cascade"` shrinks it and moves it so its edge shows behind the new panel (up), `"hide"` fades it out until the new one closes, and `"blur"` blurs it. With `cascade`, `hide` and `blur`, only the first layer darkens the page. Set `components.Modal.defaultProps.stackEffect` on `BridgeUIProvider` to use one effect in the whole app.
+
 ### Responsive align
 
 ```tsx
@@ -128,7 +160,11 @@ const footer = (
 | Prop                  | Type               | Default         | Description                                                                                                                             |
 | --------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `align`               | `ModalAlign`       | "middle-center" | Panel position on all breakpoints (`{row}-{column}` grid). Use `useBreakpoint` for a different align per viewport.                      |
+| `ariaDescribedBy`     | `string`           | —               | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
+| `ariaLabel`           | `string`           | —               | Accessible name for the dialog (`aria-label`).                                                                                          |
+| `ariaLabelledBy`      | `string`           | —               | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`          | `false`         | When true, focuses the first focusable element inside the dialog on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose` | —               | Runs before the user closes the modal. `false`, or a promise of `false`, keeps it open.                                                 |
 | `blur`                | `ModalBlur`        | "none"          | Backdrop blur on the overlay.                                                                                                           |
 | `children`            | `ReactNode`        | —               | The children to render inside the dialog panel.                                                                                         |
 | `classes`             | `ModalClasses`     | —               | The classes to apply to the modal.                                                                                                      |
@@ -143,6 +179,7 @@ const footer = (
 | `persistent`          | `boolean`          | `false`         | When true, escape and overlay clicks do not close the modal.                                                                            |
 | `scroll`              | `ModalScroll`      | "body"          | Where scroll happens: the page (`body`) or the dialog panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `ModalSize`        | "md"            | Max width of the dialog from the `sm` breakpoint up (`sm:max-w-*`).                                                                     |
+| `stackEffect`         | `ModalStackEffect` | "dim"           | What the modal does while another `Modal` or `Drawer` is open above it: `dim`, `cascade`, `hide` or `blur`.                             |
 | `teleportTo`          | `string \| false`  | "body"          | Where to portal the modal. Pass `false` to render in place.                                                                             |
 | `transition`          | `ModalTransition`  | "fade"          | Enter/leave animation for overlay and panel.                                                                                            |
 

@@ -13,6 +13,7 @@ import { afterEach, expect, test, vi } from "vitest";
 // ** Local Imports
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
+import { useModalClose } from "@/Components/Modal";
 import {
   LAYER_STACK_BASE_Z_INDEX,
   resetLayerStackForTests,
@@ -442,4 +443,63 @@ test("it should keep focus inside the inner nested drawer", () => {
   inner.focus();
 
   expect(document.activeElement).toBe(inner);
+});
+
+test("it should describe the dialog", () => {
+  render(
+    <Drawer show ariaDescribedBy="filters-description">
+      Content
+    </Drawer>,
+  );
+
+  expect(screen.getByRole("dialog").getAttribute("aria-describedby")).toBe(
+    "filters-description",
+  );
+});
+
+test("it should run beforeClose for a close requested from the content", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => false);
+
+  function CancelButton() {
+    const { requestClose } = useModalClose();
+
+    return <button onClick={requestClose}>Cancel</button>;
+  }
+
+  render(
+    <Drawer
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      <CancelButton />
+    </Drawer>,
+  );
+
+  fireEvent.click(screen.getByText("Cancel"));
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should cascade a drawer away from its side", () => {
+  render(
+    <>
+      <Drawer show placement="right" transition="none" stackEffect="cascade">
+        Below
+      </Drawer>
+
+      <Drawer show transition="none">
+        Above
+      </Drawer>
+    </>,
+  );
+
+  const wrapper = screen.getByText("Below").closest('[role="dialog"]')!
+    .parentElement as HTMLElement;
+
+  expect(wrapper.style.getPropertyValue("--bridge-stack-x")).toBe("-16px");
+  expect(wrapper.style.getPropertyValue("--bridge-stack-scale-x")).toBe("1");
 });

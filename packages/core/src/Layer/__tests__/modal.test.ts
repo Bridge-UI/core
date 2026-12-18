@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 // ** Local Imports
 import {
+  getLayerPanelPosition,
   getLayerStackEntry,
   getLayerStackSnapshot,
   hasHigherFocusTrap,
@@ -248,11 +249,13 @@ test("it should list open modals", () => {
     {
       order: 1,
       id: outer.id,
+      kind: "floating",
       zIndex: LAYER_STACK_BASE_Z_INDEX,
     },
     {
       order: 2,
       id: inner.id,
+      kind: "floating",
       zIndex: LAYER_STACK_BASE_Z_INDEX + 1,
     },
   ]);
@@ -573,4 +576,74 @@ test("it should leave an Escape already handled where it was pressed", () => {
   expect(onEscape).toHaveBeenCalledOnce();
 
   handle.release();
+});
+
+test("it should count the open panels above a panel, without floating layers", () => {
+  const first = pushLayerStack({ kind: "panel" });
+  const second = pushLayerStack({ kind: "panel" });
+
+  pushLayerStack();
+  pushLayerStack({ kind: "panel" });
+
+  expect(getLayerPanelPosition(first.id).depth).toBe(2);
+  expect(getLayerPanelPosition(second.id).depth).toBe(1);
+  expect(getLayerStackEntry(first.id)?.kind).toBe("panel");
+});
+
+test("it should stop counting a panel above once it starts to leave", () => {
+  const listener = vi.fn();
+  const below = pushLayerStack({ kind: "panel" });
+  const above = pushLayerStack({ kind: "panel" });
+
+  subscribeLayerStack(listener);
+  above.setClosing(true);
+
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(getLayerPanelPosition(below.id).depth).toBe(0);
+
+  above.setClosing(false);
+
+  expect(getLayerPanelPosition(below.id).depth).toBe(1);
+});
+
+test("it should recount the depth after a panel in the middle closes", () => {
+  const first = pushLayerStack({ kind: "panel" });
+  const middle = pushLayerStack({ kind: "panel" });
+
+  pushLayerStack({ kind: "panel" });
+  middle.release();
+
+  expect(getLayerPanelPosition(first.id).depth).toBe(1);
+});
+
+test("it should tell a panel that it covers a panel with a stack effect", () => {
+  const dimmed = pushLayerStack({ kind: "panel", stackEffect: "dim" });
+  const overDim = pushLayerStack({ kind: "panel", stackEffect: "cascade" });
+  const overCascade = pushLayerStack({ kind: "panel" });
+
+  expect(getLayerPanelPosition(dimmed.id).coversEffect).toBe(false);
+  expect(getLayerPanelPosition(overDim.id).coversEffect).toBe(false);
+  expect(getLayerPanelPosition(overCascade.id).coversEffect).toBe(true);
+
+  overDim.setStackEffect("dim");
+
+  expect(getLayerPanelPosition(overCascade.id).coversEffect).toBe(false);
+});
+
+test("it should ignore the effect when a panel above renders inside the panel", () => {
+  const outerRoot = document.createElement("div");
+  const innerRoot = document.createElement("div");
+
+  outerRoot.append(innerRoot);
+
+  const outer = pushLayerStack({
+    kind: "panel",
+    container: outerRoot,
+    stackEffect: "cascade",
+  });
+
+  const inner = pushLayerStack({ kind: "panel", container: innerRoot });
+
+  expect(getLayerPanelPosition(outer.id).depth).toBe(0);
+  expect(getLayerPanelPosition(inner.id).coversEffect).toBe(false);
 });

@@ -7,14 +7,18 @@ import {
   countModalTransitionLayers,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getStackEffectStyle,
   hasModalTransition,
   MODAL_LEAVE_FALLBACK_MS,
   resolveEffectiveModalTransition,
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_TRANSITION_CLASS,
 } from "@bridge-ui/core/Layer";
 import {
   modalAlignProps as alignProps,
   modalBlurProps as blurProps,
   modalSizeProps as sizeProps,
+  modalStackEffectProps as stackEffectProps,
   type ModalTransition,
 } from "@bridge-ui/core/Tokens";
 import {
@@ -41,15 +45,20 @@ const modalBridgeKeys = [
   "scroll",
   "classes",
   "stackId",
+  "ariaLabel",
   "autoFocus",
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
+  "stackEffect",
   "hideBackdrop",
   "closeOnEscape",
+  "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -64,6 +73,7 @@ type ModalLibDefaults = LibDefaultsShape<
   | "autoFocus"
   | "teleportTo"
   | "transition"
+  | "stackEffect"
   | "closeOnEscape"
   | "closeOnOverlay"
 >;
@@ -170,6 +180,21 @@ export function useModal(
     return getModalOverlayTransitionClass(effectiveTransition.value);
   });
 
+  const stackEffectClass = computed(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      stackEffectProps,
+      bridgeModal.value?.tokens?.stackEffect,
+    );
+
+    return get(classes, merged.value.stackEffect);
+  });
+
+  const hasStackEffect = computed(() => {
+    return (
+      Boolean(merged.value.stackEffect) && merged.value.stackEffect !== "dim"
+    );
+  });
+
   const panelTransitionClass = computed(() => {
     return getModalPanelTransitionClass(effectiveTransition.value);
   });
@@ -180,6 +205,7 @@ export function useModal(
     setPanelRef,
     stackZIndex,
     layerStackId,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -234,6 +260,7 @@ export function useModal(
         class: cn({
           "fixed inset-0 bg-black/50": true,
           [blurClass.value ?? ""]: true,
+          [STACK_EFFECT_COVER_OVERLAY_CLASS]: panelPosition.value.coversEffect,
           [overlayTransitionClass.value]: transitionEnabled.value,
           [get(mergedClasses.value, "overlay") ?? ""]: true,
         }),
@@ -247,11 +274,16 @@ export function useModal(
       {
         onClick: handleWrapperClick,
       },
-      cn({
-        "flex min-h-full w-full transform p-4": true,
-        [alignClass.value ?? ""]: true,
-        [get(mergedClasses.value, "wrapper") ?? ""]: true,
-      }),
+      {
+        style: getStackEffectStyle(panelPosition.value.depth, "center"),
+        class: cn({
+          "flex min-h-full w-full transform p-4": true,
+          [alignClass.value ?? ""]: true,
+          [STACK_EFFECT_TRANSITION_CLASS]: hasStackEffect.value,
+          [stackEffectClass.value ?? ""]: panelPosition.value.depth > 0,
+          [get(mergedClasses.value, "wrapper") ?? ""]: true,
+        }),
+      },
     );
   });
 
@@ -261,6 +293,9 @@ export function useModal(
       {
         role: "dialog",
         "aria-modal": true,
+        "aria-label": merged.value.ariaLabel,
+        "aria-labelledby": merged.value.ariaLabelledBy,
+        "aria-describedby": merged.value.ariaDescribedBy,
       },
       {
         "data-modal-part": "panel",

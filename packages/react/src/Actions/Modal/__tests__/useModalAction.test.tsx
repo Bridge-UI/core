@@ -1,5 +1,5 @@
 // ** External Imports
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { isString } from "es-toolkit/compat";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -10,6 +10,7 @@ import {
   BridgeModalHostMissingError,
   useModalAction,
 } from "@/Actions/Modal";
+import { useModalClose } from "@/Components/Modal";
 import {
   LAYER_STACK_BASE_Z_INDEX,
   resetLayerStackForTests,
@@ -477,4 +478,40 @@ test("it should warn in development", () => {
   );
 
   warn.mockRestore();
+});
+
+test("it should close an opened component through useModalClose", async () => {
+  const onClose = vi.fn();
+
+  function CancelForm() {
+    const { requestClose } = useModalClose();
+
+    return <button onClick={requestClose}>Cancel</button>;
+  }
+
+  render(
+    <BridgeModalHost>
+      <RunOnMount
+        onMount={(modal) => {
+          modal.open({
+            onClose,
+            component: CancelForm,
+            modal: { transition: "none" },
+          });
+        }}
+      />
+    </BridgeModalHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.querySelector("button")).not.toBeNull();
+  });
+
+  fireEvent.click(document.body.querySelector("button")!);
+
+  await waitFor(() => {
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

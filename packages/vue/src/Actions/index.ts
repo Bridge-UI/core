@@ -8,13 +8,16 @@ export {
 } from "@/Actions/Dialog";
 export type {
   BridgeDialogActionProps,
+  BridgeDialogAlertOptions,
   BridgeDialogApi,
+  BridgeDialogConfirmOptions,
   BridgeDialogEntry,
   BridgeDialogHostProps,
   BridgeDialogOpenOptions,
   BridgeDialogShellProps,
   BridgeDialogUpdateOptions,
   DialogAction,
+  DialogActionRole,
   DialogActions,
 } from "@/Actions/Dialog";
 export {

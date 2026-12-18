@@ -2,14 +2,19 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { ModalBeforeClose } from "@bridge-ui/core/Layer";
 import type {
   DrawerBlur,
   DrawerPlacement,
   DrawerScroll,
   DrawerSize,
   DrawerTransition,
+  ModalStackEffect,
 } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
+
+// ** Local Imports
+import type { ModalStackEffectOverrides } from "@/Components/Modal/modal.types";
 
 export interface DrawerBlurOverrides {}
 export interface DrawerSizeOverrides {}
@@ -67,6 +72,14 @@ export interface DrawerCustomProps {
  */
 export interface DrawerOwnProps {
   /**
+   * Id of the element that describes the dialog (`aria-describedby`), such as
+   * its description text.
+   *
+   * @default undefined
+   */
+  ariaDescribedBy?: string;
+
+  /**
    * Accessible name for the dialog panel (`aria-label`).
    *
    * @default undefined
@@ -86,6 +99,14 @@ export interface DrawerOwnProps {
    * @default false
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs when the user asks to close the drawer (Escape, the overlay, or
+   * `requestClose()` from `useModalClose()`), with the `reason`. Returning
+   * `false`, or a promise of `false`, keeps it open. Not called when `show`
+   * changes or the drawer is closed by code.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Backdrop blur on the overlay.
@@ -214,6 +235,17 @@ export interface DrawerOwnProps {
    * @default "md"
    */
   size?: MergeProps<DrawerSize, DrawerSizeOverrides>;
+
+  /**
+   * What the drawer does while another `Modal` or `Drawer` is open above it:
+   * `"dim"` keeps it in place under the new backdrop, `"cascade"` shrinks
+   * and moves it so its edge shows, `"hide"` fades it out and `"blur"`
+   * blurs it. Above one with an effect, only the first layer darkens the
+   * page.
+   *
+   * @default "dim"
+   */
+  stackEffect?: MergeProps<ModalStackEffect, ModalStackEffectOverrides>;
 
   /**
    * Stack id assigned when the drawer opens. Set by BridgeDrawerHost; do not set in app code.

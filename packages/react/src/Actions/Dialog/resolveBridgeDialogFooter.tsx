@@ -2,13 +2,13 @@
 import type { ReactNode } from "react";
 
 // ** Local Imports
+import { BridgeDialogAction } from "@/Actions/Dialog/BridgeDialogAction";
 import type { ResolveBridgeDialogFooterOptions } from "@/Actions/Dialog/bridgeDialog.types";
-import type { SnackbarActionColor } from "@/Actions/Snackbar/bridgeSnackbar.types";
-import { SnackbarActionControl } from "@/Actions/Snackbar/SnackbarActionControl";
 
 export function resolveBridgeDialogFooter({
+  run,
   actions,
-  dismiss,
+  pending,
   acceptColor,
 }: ResolveBridgeDialogFooterOptions): ReactNode | undefined {
   if (!actions?.accept && !actions?.reject) {
@@ -18,28 +18,24 @@ export function resolveBridgeDialogFooter({
   return (
     <div className="flex justify-end gap-2">
       {actions.reject?.label && (
-        <SnackbarActionControl
+        <BridgeDialogAction
           role="reject"
-          layout="inline"
           action={actions.reject}
-          snackbarColor={acceptColor as SnackbarActionColor}
-          onRun={() => {
-            actions.reject?.onClick?.();
-            dismiss();
-          }}
+          acceptColor={acceptColor}
+          onRun={() => run("reject")}
+          loading={pending === "reject"}
+          disabled={pending === "accept"}
         />
       )}
 
       {actions.accept?.label && (
-        <SnackbarActionControl
+        <BridgeDialogAction
           role="accept"
-          layout="inline"
           action={actions.accept}
-          snackbarColor={acceptColor as SnackbarActionColor}
-          onRun={() => {
-            actions.accept?.onClick?.();
-            dismiss();
-          }}
+          acceptColor={acceptColor}
+          onRun={() => run("accept")}
+          loading={pending === "accept"}
+          disabled={pending === "reject"}
         />
       )}
     </div>

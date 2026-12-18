@@ -1,20 +1,24 @@
 // ** External Imports
 import { get, omit } from "es-toolkit/compat";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 // ** Core Imports
 import {
   countModalTransitionLayers,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getStackEffectStyle,
   hasModalTransition,
   MODAL_LEAVE_FALLBACK_MS,
   resolveEffectiveModalTransition,
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_TRANSITION_CLASS,
 } from "@bridge-ui/core/Layer";
 import {
   modalAlignProps as alignProps,
   modalBlurProps as blurProps,
   modalSizeProps as sizeProps,
+  modalStackEffectProps as stackEffectProps,
   type ModalTransition,
 } from "@bridge-ui/core/Tokens";
 import {
@@ -42,15 +46,20 @@ const modalBridgeKeys = [
   "scroll",
   "classes",
   "stackId",
+  "ariaLabel",
   "autoFocus",
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
+  "stackEffect",
   "hideBackdrop",
   "closeOnEscape",
+  "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -65,6 +74,7 @@ type ModalLibDefaults = LibDefaultsShape<
   | "autoFocus"
   | "teleportTo"
   | "transition"
+  | "stackEffect"
   | "closeOnEscape"
   | "closeOnOverlay"
 >;
@@ -177,6 +187,19 @@ export function useModal(
     return get(classes, merged.size);
   }, [merged.size, bridgeModal?.tokens?.size]);
 
+  const stackEffectClass = useMemo(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      stackEffectProps,
+      bridgeModal?.tokens?.stackEffect,
+    );
+
+    return get(classes, merged.stackEffect);
+  }, [merged.stackEffect, bridgeModal?.tokens?.stackEffect]);
+
+  const hasStackEffect = derived(() => {
+    return Boolean(merged.stackEffect) && merged.stackEffect !== "dim";
+  });
+
   const panelTransitionClass =
     getModalPanelTransitionClass(effectiveTransition);
 
@@ -188,6 +211,8 @@ export function useModal(
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -202,6 +227,8 @@ export function useModal(
     partDataKey: "modalPart",
     autoFocus: merged.autoFocus,
     persistent: merged.persistent,
+    beforeClose: merged.beforeClose,
+    stackEffect: merged.stackEffect,
     keepMounted: merged.keepMounted,
     closeOnEscape: merged.closeOnEscape,
     closeOnOverlay: merged.closeOnOverlay,
@@ -242,6 +269,7 @@ export function useModal(
         className: cn({
           "fixed inset-0 bg-black/50": true,
           [blurClass ?? ""]: true,
+          [STACK_EFFECT_COVER_OVERLAY_CLASS]: panelPosition.coversEffect,
           [overlayTransitionClass]: transitionEnabled,
           [get(mergedClasses, "overlay") ?? ""]: true,
         }),
@@ -253,11 +281,19 @@ export function useModal(
     return mergePartBind(
       customProps?.wrapper,
       {},
-      cn({
-        "flex min-h-full w-full transform p-4": true,
-        [alignClass ?? ""]: true,
-        [get(mergedClasses, "wrapper") ?? ""]: true,
-      }),
+      {
+        style: getStackEffectStyle(
+          panelPosition.depth,
+          "center",
+        ) as CSSProperties,
+        className: cn({
+          "flex min-h-full w-full transform p-4": true,
+          [alignClass ?? ""]: true,
+          [STACK_EFFECT_TRANSITION_CLASS]: hasStackEffect,
+          [stackEffectClass ?? ""]: panelPosition.depth > 0,
+          [get(mergedClasses, "wrapper") ?? ""]: true,
+        }),
+      },
     );
   });
 
@@ -268,6 +304,9 @@ export function useModal(
         ref: panelRef,
         role: "dialog",
         "aria-modal": true,
+        "aria-label": merged.ariaLabel,
+        "aria-labelledby": merged.ariaLabelledBy,
+        "aria-describedby": merged.ariaDescribedBy,
       },
       {
         "data-modal-part": "panel",
@@ -291,6 +330,7 @@ export function useModal(
     panelBind,
     overlayBind,
     wrapperBind,
+    closeContext,
     handleOverlayClick,
     handleWrapperClick,
   };

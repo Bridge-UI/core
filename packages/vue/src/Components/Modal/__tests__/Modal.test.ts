@@ -1,6 +1,6 @@
 // ** External Imports
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 
 // ** Core Imports
@@ -13,7 +13,7 @@ import {
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
 import { Menu } from "@/Components/Menu";
-import { Modal } from "@/Components/Modal";
+import { Modal, useModalClose } from "@/Components/Modal";
 import { Select } from "@/Components/Select";
 
 afterEach(async () => {
@@ -668,4 +668,237 @@ test("it should close on Escape while focus is on a closed Select", async () => 
   await flushPromises();
 
   expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
+});
+
+test("it should name and describe the dialog", () => {
+  mountModal({
+    props: {
+      modelValue: true,
+      ariaLabel: "Settings",
+      ariaLabelledBy: "settings-title",
+      ariaDescribedBy: "settings-description",
+    },
+  });
+
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+
+  expect(dialog.getAttribute("aria-label")).toBe("Settings");
+  expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
+  expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});
+
+const CancelButton = defineComponent({
+  setup() {
+    const { requestClose } = useModalClose();
+
+    return () => h("button", { onClick: requestClose }, "Cancel");
+  },
+});
+
+function pressEscape() {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+}
+
+test("it should keep the modal open when beforeClose returns false", async () => {
+  const beforeClose = vi.fn(() => false);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "escape" });
+});
+
+test("it should close after an async beforeClose allows it", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  document.body
+    .querySelector<HTMLElement>('[data-modal-part="overlay"]')!
+    .click();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "overlay" });
+
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not call beforeClose when persistent blocks Escape", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  mountModal({
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("it should request the close from the content through beforeClose", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  const wrapper = mountModal({
+    slots: { default: () => h(CancelButton) },
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  await flushPromises();
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should do nothing when useModalClose is used outside a modal", () => {
+  const wrapper = mount(CancelButton);
+
+  expect(() => wrapper.find("button").element.click()).not.toThrow();
+});
+
+const StackedModals = defineComponent({
+  props: {
+    innerOpen: { type: Boolean, default: true },
+    stackEffect: { type: String, default: undefined },
+  },
+  setup(props) {
+    return () => [
+      h(
+        Modal,
+        {
+          modelValue: true,
+          transition: "none",
+          stackEffect: props.stackEffect,
+        },
+        () => "Below",
+      ),
+      h(
+        Modal,
+        { transition: "none", modelValue: props.innerOpen },
+        () => "Above",
+      ),
+    ];
+  },
+});
+
+function getModalParts(label: string) {
+  const panel = Array.from(
+    document.body.querySelectorAll<HTMLElement>('[role="dialog"]'),
+  ).find((element) => element.textContent?.trim() === label)!;
+
+  const root = panel.parentElement!.parentElement!;
+
+  return {
+    wrapper: panel.parentElement!,
+    overlay: root.querySelector('[data-modal-part="overlay"]')!,
+  };
+}
+
+test("it should cascade the modal below while another one is open", async () => {
+  const wrapper = mount(StackedModals, {
+    attachTo: document.body,
+    props: { stackEffect: "cascade" },
+  });
+
+  await flushPromises();
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).toContain("scale-x-(--bridge-stack-scale-x)");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe(
+    "-16px",
+  );
+  expect(getModalParts("Above").overlay.className).toContain("bg-transparent");
+
+  await wrapper.setProps({ innerOpen: false });
+  await flushPromises();
+
+  expect(below.wrapper.className).not.toContain("scale-x-");
+  expect(below.wrapper.className).toContain("transition-[opacity,scale");
+  expect(below.wrapper.style.getPropertyValue("--bridge-stack-y")).toBe("");
+
+  wrapper.unmount();
+});
+
+test("it should hide and blur the modal below", async () => {
+  const wrapper = mount(StackedModals, {
+    attachTo: document.body,
+    props: { stackEffect: "hide" },
+  });
+
+  await flushPromises();
+
+  expect(getModalParts("Below").wrapper.className).toContain("opacity-0");
+
+  await wrapper.setProps({ stackEffect: "blur" });
+  await flushPromises();
+
+  expect(getModalParts("Below").wrapper.className).toContain("blur-xs");
+
+  wrapper.unmount();
+});
+
+test("it should keep the modal below in place with dim by default", async () => {
+  const wrapper = mount(StackedModals, { attachTo: document.body });
+
+  await flushPromises();
+
+  const below = getModalParts("Below");
+
+  expect(below.wrapper.className).not.toContain("transition-[opacity");
+  expect(getModalParts("Above").overlay.className).toContain("bg-black/50");
+  expect(getModalParts("Above").overlay.className).not.toContain(
+    "bg-transparent",
+  );
+
+  wrapper.unmount();
+});
+
+test("it should cascade a modal below a drawer", async () => {
+  const Mixed = defineComponent({
+    setup() {
+      return () => [
+        h(
+          Modal,
+          { modelValue: true, transition: "none", stackEffect: "cascade" },
+          () => "Below",
+        ),
+        h(Drawer, { modelValue: true, transition: "none" }, () => "Above"),
+      ];
+    },
+  });
+
+  const wrapper = mount(Mixed, { attachTo: document.body });
+
+  await flushPromises();
+
+  const { wrapper: element } = getModalParts("Below");
+
+  expect(element.style.getPropertyValue("--bridge-stack-y")).toBe("-16px");
+
+  wrapper.unmount();
 });
