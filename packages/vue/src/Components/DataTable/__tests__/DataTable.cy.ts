@@ -345,3 +345,62 @@ test("it should toggle a column from the keyboard", () => {
 
   cy.get("thead").should("not.contain.text", "Role");
 });
+
+type Order = { createdAt: Date; id: string; total: number };
+
+const orders: Order[] = [
+  { id: "A-1", total: 50, createdAt: new Date(2026, 1, 10) },
+  { id: "A-2", total: 150, createdAt: new Date(2026, 2, 20) },
+];
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order" },
+  { id: "total", header: "Total", range: "number" },
+  {
+    range: "date",
+    id: "createdAt",
+    header: "Created at",
+    cell: (row) => row.createdAt.toDateString(),
+  },
+];
+
+test("it should apply a number range and remove it by its chip", () => {
+  cy.mount(DataTable, {
+    props: {
+      rows: orders,
+      showSearch: true,
+      columns: orderColumns,
+      showActiveFilters: true,
+    },
+  });
+
+  cy.get('[aria-label="Filter column"]').first().click();
+  cy.get('input[type="number"]').first().type("100");
+  cy.contains("button", "OK").click();
+
+  cy.get("tbody tr").should("have.length", 1);
+  cy.contains("Total: from 100").should("be.visible");
+
+  cy.get('[aria-label="Remove Total filter"]').click();
+
+  cy.get("tbody tr").should("have.length", 2);
+  cy.focused().should("have.attr", "aria-label", "Search");
+});
+
+test("it should pick a date inside the filter menu", () => {
+  cy.mount(DataTable, {
+    props: { rows: orders, columns: orderColumns, showActiveFilters: true },
+  });
+
+  cy.get('[aria-label="Filter column"]').last().click();
+  cy.contains("label", "From")
+    .invoke("attr", "for")
+    .then((id) => {
+      cy.get(`[id="${id}"]`).click();
+    });
+  cy.contains("button", /^15$/).click();
+
+  cy.contains("button", "OK").should("be.visible").click();
+
+  cy.contains("Created at: from").should("be.visible");
+});

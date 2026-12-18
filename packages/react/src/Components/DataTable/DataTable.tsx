@@ -3,12 +3,16 @@ import { isFunction } from "es-toolkit/compat";
 import { Fragment, memo, useId, useRef, useState, type ReactNode } from "react";
 
 // ** Core Imports
-import { getDataTableControlSize } from "@bridge-ui/core/Domain";
+import {
+  getDataTableControlSize,
+  type DataTableColumnRange,
+} from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
+import { Chip } from "@/Components/Chip";
 import type {
   DataTableCustomProps,
   DataTableItemSlotProps,
@@ -158,6 +162,7 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
     columnId: string,
     values: string[],
     query: string,
+    range: DataTableColumnRange,
   ) => void;
   onTogglePage: (selectAll: boolean) => void;
   onToggleSort: (columnId: string) => void;
@@ -202,15 +207,17 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
         {header.filterable ? (
           <DataTableFilterMenu
             columnId={header.id}
+            range={header.range}
             overlay={filterOverlay}
             active={header.filterActive}
             values={header.filterValues}
             options={header.filterOptions}
             searchable={header.searchable}
+            rangeValue={header.rangeValue}
             multiple={header.filterMultiple}
             searchValue={header.searchQuery}
-            onApply={(values, query) => {
-              onCommitColumnFilter(header.id, values, query);
+            onApply={(values, query, range) => {
+              onCommitColumnFilter(header.id, values, query, range);
             }}
           />
         ) : null}
@@ -371,6 +378,7 @@ function DataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    activeFilters,
     selectAllBind,
     selectedCount,
     showFooterBar,
@@ -388,13 +396,18 @@ function DataTable<T extends Record<string, unknown>>(
     getActionContext,
     perPageLabelBind,
     perPageSlotProps,
+    toolbarSearchRef,
+    activeFiltersRef,
     selectedSlotProps,
     resolvedPageCount,
     selectionMultiple,
     visibilityEnabled,
+    activeFiltersBind,
     onSelectAllResults,
     paginationSlotProps,
+    onClearActiveFilters,
     onCommitColumnFilter,
+    onRemoveActiveFilter,
     onHiddenColumnsChange,
   } = useDataTable(props, dataTableLibDefaults);
 
@@ -449,7 +462,10 @@ function DataTable<T extends Record<string, unknown>>(
     <div {...rootBind}>
       {showToolbar ? (
         <div {...toolbarBind}>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div
+            ref={toolbarSearchRef}
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
             {slots?.toolbar}
 
             {showSearch
@@ -486,6 +502,43 @@ function DataTable<T extends Record<string, unknown>>(
               />
             ) : null}
           </div>
+        </div>
+      ) : null}
+
+      {activeFilters.length > 0 ? (
+        <div
+          role="group"
+          ref={activeFiltersRef}
+          aria-label={resolveMessage("Active filters")}
+          {...activeFiltersBind}
+        >
+          {activeFilters.map((chip) => {
+            return (
+              <Chip
+                dismissible
+                key={chip.id}
+                size={controlSize}
+                data-filter-id={chip.id}
+                onDismiss={() => {
+                  onRemoveActiveFilter(chip.id);
+                }}
+                clearLabel={resolveMessage("Remove {{column}} filter", {
+                  column: chip.label,
+                })}
+              >
+                <span className="font-medium">{chip.label}:</span> {chip.value}
+              </Chip>
+            );
+          })}
+
+          <Button
+            size="xs"
+            variant="flat"
+            color="primary"
+            onClick={onClearActiveFilters}
+          >
+            {resolveMessage("Clear filters")}
+          </Button>
         </div>
       ) : null}
 
