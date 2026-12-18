@@ -1,16 +1,17 @@
 // ** External Imports
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 // ** Core Imports
 import {
-  type DataTableVisibilityItem,
-  type FieldOverlayMode,
   getDataTableHiddenColumnIds,
   getDataTableResetHiddenColumnIds,
   getFieldOverlayControlSize,
+  isFieldOverlayDialog,
   resolveFieldOverlay,
   resolveFieldShowFooter,
   toggleDataTableColumnVisibility,
+  type DataTableVisibilityItem,
+  type FieldOverlayMode,
 } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
@@ -45,6 +46,12 @@ export function useDataTableColumnsMenu({
   });
   const controlSize = derived(() => {
     return getFieldOverlayControlSize(overlayResolved);
+  });
+
+  const itemRole = derived(() => {
+    return isFieldOverlayDialog(overlayResolved)
+      ? "checkbox"
+      : "menuitemcheckbox";
   });
 
   function setDraftHiddenIds(next: string[]) {
@@ -93,6 +100,18 @@ export function useDataTableColumnsMenu({
     onChange(next);
   }
 
+  function onItemKeyDown(
+    event: KeyboardEvent<HTMLElement>,
+    item: DataTableVisibilityItem,
+  ) {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    onToggleItem(item);
+  }
+
   function onToggleShow() {
     setShow((open) => {
       if (!open) {
@@ -125,11 +144,13 @@ export function useDataTableColumnsMenu({
     onApply,
     onReset,
     isHidden,
+    itemRole,
     triggerRef,
     controlSize,
     onShowChange,
     onToggleItem,
     onToggleShow,
+    onItemKeyDown,
     showFooter: showFooterResolved,
     overlayCustomProps: {
       menu: {

@@ -4,8 +4,8 @@ import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
-import { Button } from "@/Components/Button";
 import type { ButtonOwnProps } from "@/Components/Button/button.types";
+import DataTableToolbarButton from "@/Components/DataTable/DataTableToolbarButton.vue";
 import { useDataTableActionsMenu } from "@/Components/DataTable/composables/useDataTableActionsMenu";
 import type {
   DataTableActionContext,
@@ -42,26 +42,22 @@ const {
 
 <template>
   <span ref="triggerRef" class="inline-flex">
-    <Button
-      color="dark"
-      type="button"
-      variant="outline"
+    <DataTableToolbarButton
       :size="buttonSize"
-      aria-haspopup="menu"
-      :aria-expanded="show"
+      icon="moreHorizontal"
       end-icon="chevronDown"
       v-on:click="onToggleShow"
       v-on:keydown="onTriggerKeyDown"
+      :label="resolveMessage('Actions')"
+      :button-props="{ 'aria-expanded': show, 'aria-haspopup': 'menu' }"
     >
-      {{ resolveMessage("Actions") }}
-
       <span
         v-if="showCount"
-        class="ms-1 rounded-sm bg-dark-100 px-1 tabular-nums dark:bg-dark-700"
+        class="rounded-sm bg-dark-100 px-1 tabular-nums dark:bg-dark-700"
       >
         {{ selectedCount }}
       </span>
-    </Button>
+    </DataTableToolbarButton>
 
     <Menu
       :model-value="show"

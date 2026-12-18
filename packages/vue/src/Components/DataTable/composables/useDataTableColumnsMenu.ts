@@ -8,6 +8,7 @@ import {
   getDataTableHiddenColumnIds,
   getDataTableResetHiddenColumnIds,
   getFieldOverlayControlSize,
+  isFieldOverlayDialog,
   resolveFieldOverlay,
   resolveFieldShowFooter,
   toggleDataTableColumnVisibility,
@@ -43,6 +44,12 @@ export function useDataTableColumnsMenu(
 
   const controlSize = computed(() => {
     return getFieldOverlayControlSize(overlayResolved.value);
+  });
+
+  const itemRole = computed(() => {
+    return isFieldOverlayDialog(overlayResolved.value)
+      ? "checkbox"
+      : "menuitemcheckbox";
   });
 
   const overlayCustomProps = computed(() => {
@@ -109,6 +116,15 @@ export function useDataTableColumnsMenu(
     onChange(next);
   }
 
+  function onItemKeyDown(event: KeyboardEvent, item: DataTableVisibilityItem) {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    onToggleItem(item);
+  }
+
   function onReset() {
     draftHiddenIds.value = getDataTableResetHiddenColumnIds(props.items);
   }
@@ -123,10 +139,12 @@ export function useDataTableColumnsMenu(
     onApply,
     onReset,
     isHidden,
+    itemRole,
     triggerRef,
     controlSize,
     onToggleItem,
     onToggleShow,
+    onItemKeyDown,
     overlayCustomProps,
     showFooter: showFooterResolved,
   };

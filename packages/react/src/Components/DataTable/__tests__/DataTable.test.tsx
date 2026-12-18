@@ -945,7 +945,7 @@ test("it should hide a column without a hiddenColumns binding", () => {
   );
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Role" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Role" }));
 
   expect(document.querySelector("thead")?.textContent).toContain("Name");
   expect(document.querySelector("thead")?.textContent).not.toContain("Role");
@@ -974,7 +974,7 @@ test("it should toggle a column from the columns menu", () => {
   );
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Role" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Role" }));
 
   expect(screen.queryByRole("button", { name: "OK" })).toBeNull();
   expect(onHiddenColumnsChange).toHaveBeenCalledWith(["role"]);
@@ -1059,9 +1059,9 @@ test("it should open column visibility in a modal when columnsOverlay is modal",
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
 
+  expect(screen.getByText("Toggle columns")).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Role" })).toBeTruthy();
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
-  expect(document.body.querySelector('[role="dialog"] .w-5')).not.toBeNull();
 });
 
 test("it should render toolbarActions beside search", () => {
@@ -1887,4 +1887,57 @@ test("it should clear every selected result when a filter changes", () => {
   fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
   expect(onResultsSelectionChange).toHaveBeenCalledWith(null);
+});
+
+test("it should mark visible columns and dim the ones that cannot hide", () => {
+  render(
+    <DataTable
+      rows={rows}
+      showColumnVisibility
+      columns={[
+        { id: "name", header: "Name", hideable: false },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+
+  const name = screen.getByRole("menuitemcheckbox", { name: "Name" });
+  const role = screen.getByRole("menuitemcheckbox", { name: "Role" });
+
+  fireEvent.click(name);
+  fireEvent.keyDown(role, { key: "Enter" });
+
+  expect(name.getAttribute("aria-checked")).toBe("true");
+  expect(name.getAttribute("aria-disabled")).toBe("true");
+  expect(role.getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByText("Toggle columns")).toBeTruthy();
+  expect(document.querySelector("thead")?.textContent).toBe("Name");
+});
+
+test("it should put the search first and the toolbar buttons last", () => {
+  render(
+    <DataTable
+      showSearch
+      rows={rows}
+      columns={columns}
+      showColumnVisibility
+      actions={[{ items: [{ label: "Export" }] }]}
+      slots={{ toolbarActions: <button type="button">Print</button> }}
+    />,
+  );
+
+  const order = Array.from(
+    document.querySelectorAll('input[aria-label="Search"], button'),
+  )
+    .map((element) => {
+      return element.getAttribute("aria-label") ?? element.textContent;
+    })
+    .slice(0, 4);
+
+  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(
+    screen.getByRole("button", { name: "Columns" }).querySelector(".sr-only"),
+  ).not.toBeNull();
 });

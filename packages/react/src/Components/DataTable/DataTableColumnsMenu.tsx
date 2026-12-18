@@ -9,11 +9,13 @@ import { cn } from "@bridge-ui/core/Utils";
 import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
 import type { ButtonProps } from "@/Components/Button/button.types";
-import { Checkbox } from "@/Components/Checkbox";
 import { DataTableToolbarButton } from "@/Components/DataTable/DataTableToolbarButton";
 import { useDataTableColumnsMenu } from "@/Components/DataTable/hooks/useDataTableColumnsMenu";
 import { FieldOverlay } from "@/Components/FieldOverlay";
-import { ControlGroupReset } from "@/Components/FormControl/ControlGroupReset";
+import { Icon } from "@/Components/Icon";
+import { List } from "@/Components/List";
+import { ListItem } from "@/Components/ListItem";
+import { ListSection } from "@/Components/ListSection";
 
 /**
  * Internal column visibility overlay. Not part of the public API.
@@ -37,11 +39,13 @@ export function DataTableColumnsMenu({
     onApply,
     onReset,
     isHidden,
+    itemRole,
     triggerRef,
     controlSize,
     onShowChange,
     onToggleItem,
     onToggleShow,
+    onItemKeyDown,
     overlayCustomProps,
     showFooter: showFooterResolved,
   } = useDataTableColumnsMenu({
@@ -81,33 +85,49 @@ export function DataTableColumnsMenu({
               "pb-2": showFooterResolved,
             })}
           >
-            {items.map((item) => {
-              const hidden = isHidden(item);
+            <List dense role="none" size={controlSize}>
+              <ListSection
+                title={resolveMessage("Toggle columns")}
+                customProps={{ root: { role: "none" } }}
+              />
 
-              return (
-                <div
-                  key={item.id}
-                  aria-checked={!hidden}
-                  role="menuitemcheckbox"
-                  onClick={() => {
-                    onToggleItem(item);
-                  }}
-                  className="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
-                >
-                  <ControlGroupReset>
-                    <Checkbox
-                      hideErrorMessage
-                      variant="default"
-                      checked={!hidden}
-                      size={controlSize}
-                      endLabel={item.label}
-                      disabled={!item.hideable}
-                      classes={{ root: "pointer-events-none" }}
-                    />
-                  </ControlGroupReset>
-                </div>
-              );
-            })}
+              {items.map((item) => {
+                const hidden = isHidden(item);
+
+                return (
+                  <ListItem
+                    interactive
+                    key={item.id}
+                    primary={item.label}
+                    slots={{ start: <Icon size="sm" icon="check" /> }}
+                    classes={{
+                      start: cn({
+                        invisible: hidden,
+                        "opacity-50": !item.hideable,
+                      }),
+                      interactive: cn({
+                        "cursor-default hover:bg-transparent dark:hover:bg-transparent":
+                          !item.hideable,
+                      }),
+                    }}
+                    customProps={{
+                      root: { role: "none" },
+                      interactive: {
+                        role: itemRole,
+                        "aria-checked": !hidden,
+                        "aria-disabled": !item.hideable || undefined,
+                        onClick: () => {
+                          onToggleItem(item);
+                        },
+                        onKeyDown: (event) => {
+                          onItemKeyDown(event, item);
+                        },
+                      },
+                    }}
+                  />
+                );
+              })}
+            </List>
           </div>
 
           {showFooterResolved ? (

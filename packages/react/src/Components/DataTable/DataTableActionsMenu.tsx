@@ -6,12 +6,12 @@ import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
 import { useResolveMessage } from "@/Adapters/I18n";
-import { Button } from "@/Components/Button";
 import type { ButtonProps } from "@/Components/Button/button.types";
 import type {
   DataTableActionContext,
   DataTableActionGroup,
 } from "@/Components/DataTable/dataTable.types";
+import { DataTableToolbarButton } from "@/Components/DataTable/DataTableToolbarButton";
 import { useDataTableActionsMenu } from "@/Components/DataTable/hooks/useDataTableActionsMenu";
 import { Icon } from "@/Components/Icon";
 import { List } from "@/Components/List";
@@ -48,25 +48,21 @@ export function DataTableActionsMenu({
 
   return (
     <span ref={triggerRef} className="inline-flex">
-      <Button
-        color="dark"
-        type="button"
+      <DataTableToolbarButton
         size={buttonSize}
-        variant="outline"
-        aria-haspopup="menu"
-        aria-expanded={show}
+        icon="moreHorizontal"
         endIcon="chevronDown"
         onClick={onToggleShow}
         onKeyDown={onTriggerKeyDown}
+        label={resolveMessage("Actions")}
+        buttonProps={{ "aria-expanded": show, "aria-haspopup": "menu" }}
       >
-        {resolveMessage("Actions")}
-
         {showCount ? (
-          <span className="ms-1 rounded-sm bg-dark-100 px-1 tabular-nums dark:bg-dark-700">
+          <span className="rounded-sm bg-dark-100 px-1 tabular-nums dark:bg-dark-700">
             {selectedCount}
           </span>
         ) : null}
-      </Button>
+      </DataTableToolbarButton>
 
       <Menu
         show={show}
