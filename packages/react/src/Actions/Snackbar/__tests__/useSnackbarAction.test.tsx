@@ -3,6 +3,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -751,5 +752,72 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
     expect(document.body.textContent).toContain("Two");
     expect(document.body.textContent).toContain("Three");
     expect(document.body.textContent).not.toContain("One");
+  });
+});
+
+test("it should call the callbacks once in strict mode", async () => {
+  const onClose = vi.fn();
+  const onClosed = vi.fn();
+  const { result } = renderHook(useSnackbarAction, {
+    reactStrictMode: true,
+    wrapper: BridgeSnackbarHost,
+  });
+
+  let id = "";
+
+  act(() => {
+    id = result.current.open({
+      onClose,
+      onClosed,
+      title: "Once",
+      duration: false,
+      transition: "none",
+    });
+  });
+  act(() => {
+    result.current.close(id);
+  });
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("Once");
+  });
+
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(onClosed).toHaveBeenCalledOnce();
+});
+
+test("it should close another snackbar from onClose", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let first = "";
+  let second = "";
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          first = snackbar.open({
+            title: "First",
+            duration: false,
+            transition: "none",
+          });
+          second = snackbar.open({
+            title: "Second",
+            duration: false,
+            transition: "none",
+            onClose: () => snackbar.close(first),
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  act(() => {
+    api.close(second);
+  });
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("First");
+    expect(document.body.textContent).not.toContain("Second");
   });
 });

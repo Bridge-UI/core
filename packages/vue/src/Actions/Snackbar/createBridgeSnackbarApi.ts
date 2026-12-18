@@ -1,19 +1,19 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isNil, takeRight } from "es-toolkit/compat";
 import { shallowRef } from "vue";
 
 // ** Core Imports
 import {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
-  trimLayersToMax,
   updateLayerMerged,
+  type LayerEntriesStore,
   type LayerId,
 } from "@bridge-ui/core/Layer";
 
@@ -74,17 +74,20 @@ export function createBridgeSnackbarApi(
 
   const entries = shallowRef<BridgeSnackbarEntry[]>([]);
 
+  const store: LayerEntriesStore<BridgeSnackbarEntry> = {
+    get: () => entries.value,
+    set: (next) => {
+      entries.value = next;
+    },
+  };
+
   function open(openOptions: BridgeSnackbarOpenOptions): LayerId {
     const id = createLayerId();
 
-    let next = entries.value;
-
-    if (max != null && max > 0) {
-      next = trimLayersToMax(next, max);
-    }
+    dismissLayers(store, getLayerIdsOverMax(entries.value, max));
 
     entries.value = [
-      ...next,
+      ...entries.value,
       toEntry(id, resolveOpenOptions(openOptions, timeout)),
     ];
 
@@ -92,15 +95,15 @@ export function createBridgeSnackbarApi(
   }
 
   function close(id: LayerId) {
-    entries.value = closeLayer(entries.value, id);
+    dismissLayers(store, [id]);
   }
 
   function closeTop() {
-    entries.value = closeTopLayer(entries.value);
+    dismissLayers(store, takeRight(getVisibleLayerIds(entries.value)));
   }
 
   function closeAll() {
-    entries.value = closeAllLayers(entries.value);
+    dismissLayers(store, getVisibleLayerIds(entries.value));
   }
 
   function isOpen(id: LayerId) {
