@@ -24,6 +24,7 @@ import {
   head,
   isArray,
   isEmpty,
+  isEqual,
   isFunction,
   isNumber,
   keyBy,
@@ -1267,31 +1268,42 @@ export function useDataTable<T extends Record<string, unknown>>(
     const column = get(columnsById.value, columnId) as
       undefined | DataTableColumn<T>;
 
+    // Apply with nothing changed keeps the page and "every result".
+    let changed = false;
+
     if (column?.filters && column.filters.length > 0) {
-      models.filters.value = setDataTableColumnFilter(
-        models.filters.value,
-        columnId,
-        values,
-      );
+      const filters = models.filters.value;
+      const next = setDataTableColumnFilter(filters, columnId, values);
+
+      if (!isEqual(next, filters ?? {})) {
+        changed = true;
+        models.filters.value = next;
+      }
     }
 
     if (isDataTableColumnSearchable(column)) {
-      models.columnSearch.value = setDataTableColumnSearch(
-        models.columnSearch.value,
-        columnId,
-        query,
-      );
+      const columnSearch = models.columnSearch.value;
+      const next = setDataTableColumnSearch(columnSearch, columnId, query);
+
+      if (!isEqual(next, columnSearch ?? {})) {
+        changed = true;
+        models.columnSearch.value = next;
+      }
     }
 
     if (isDataTableColumnRanged(column)) {
-      columnRangesModel.value = setDataTableColumnRange(
-        columnRangesModel.value,
-        columnId,
-        range,
-      );
+      const columnRanges = columnRangesModel.value;
+      const next = setDataTableColumnRange(columnRanges, columnId, range);
+
+      if (!isEqual(next, columnRanges ?? {})) {
+        changed = true;
+        columnRangesModel.value = next;
+      }
     }
 
-    onFiltersChanged();
+    if (changed) {
+      onFiltersChanged();
+    }
   }
 
   function onRemoveColumnFilter(columnId: string) {
