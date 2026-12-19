@@ -202,6 +202,42 @@ test("it should ignore a touch with more than one finger", () => {
   expect(onSwipe).not.toHaveBeenCalled();
 });
 
+test("it should give the styles back when a second finger joins the gesture", () => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel);
+  const second = new Event("touchstart", { bubbles: true });
+
+  Object.defineProperty(second, "touches", {
+    value: [
+      { clientY: 0, clientX: 80 },
+      { clientY: 0, clientX: 10 },
+    ],
+  });
+  touch(panel, "touchstart", { x: 0 });
+  touch(panel, "touchmove", { x: 80, time: 100 });
+  panel.dispatchEvent(second);
+  touch(panel, "touchend");
+
+  expect(onSwipe).not.toHaveBeenCalled();
+  expect(panel.style.opacity).toBe("");
+  expect(panel.style.transform).toBe("");
+  expect(panel.style.transition).toBe("");
+});
+
+test("it should not close when the touch is cancelled past the threshold", () => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel, { exit: true });
+
+  touch(panel, "touchstart", { x: 0 });
+  touch(panel, "touchmove", { x: 150, time: 100 });
+  touch(panel, "touchcancel");
+
+  expect(onSwipe).not.toHaveBeenCalled();
+  expect(panel.style.opacity).toBe("");
+  expect(panel.style.transform).toBe("");
+  expect(panel.style.transition).toBe("");
+});
+
 test("it should remove the listeners and the styles on destroy", () => {
   const panel = renderPanel();
   const { onSwipe, gesture } = create(panel);

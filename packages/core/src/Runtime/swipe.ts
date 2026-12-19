@@ -190,9 +190,20 @@ export function createSwipeGesture(
     element.style.transition = saved.transition;
   }
 
+  /**
+   * Stops the gesture without closing, putting the element back where it was.
+   */
+  function cancel() {
+    if (state === "active") {
+      restore();
+    }
+
+    state = "idle";
+  }
+
   function onTouchStart(event: TouchEvent) {
     if (event.touches.length !== 1) {
-      state = "idle";
+      cancel();
 
       return;
     }
@@ -313,20 +324,16 @@ export function createSwipeGesture(
   element.addEventListener("touchstart", onTouchStart, { passive: true });
   element.addEventListener("touchmove", onTouchMove, { passive: false });
   element.addEventListener("touchend", onTouchEnd);
-  element.addEventListener("touchcancel", onTouchEnd);
+  element.addEventListener("touchcancel", cancel);
 
   return {
     destroy: () => {
       element.removeEventListener("touchstart", onTouchStart);
       element.removeEventListener("touchmove", onTouchMove);
       element.removeEventListener("touchend", onTouchEnd);
-      element.removeEventListener("touchcancel", onTouchEnd);
+      element.removeEventListener("touchcancel", cancel);
 
-      if (state === "active") {
-        restore();
-      }
-
-      state = "idle";
+      cancel();
     },
   };
 }
