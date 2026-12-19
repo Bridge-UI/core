@@ -9,6 +9,7 @@ import {
   getLayerPanelPosition,
   getLayerStackEntry,
   getLayerStackSnapshot,
+  getModalSwipeDirection,
   hasHigherFocusTrap,
   isFocusInHigherLayer,
   isInsideNestedLayer,
@@ -646,4 +647,10 @@ test("it should ignore the effect when a panel above renders inside the panel", 
 
   expect(getLayerPanelPosition(outer.id).depth).toBe(0);
   expect(getLayerPanelPosition(inner.id).coversEffect).toBe(false);
+});
+
+test("it should close a modal aligned to the bottom with a swipe down", () => {
+  expect(getModalSwipeDirection("top-center")).toBeNull();
+  expect(getModalSwipeDirection("middle-center")).toBeNull();
+  expect(getModalSwipeDirection("bottom-end")).toEqual({ sign: 1, axis: "y" });
 });

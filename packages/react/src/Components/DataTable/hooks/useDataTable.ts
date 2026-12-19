@@ -25,6 +25,7 @@ import {
   head,
   isArray,
   isEmpty,
+  isEqual,
   isFunction,
   keyBy,
   map,
@@ -1415,23 +1416,42 @@ export function useDataTable<T extends Record<string, unknown>>(
       const column = get(columnsById, columnId) as
         undefined | DataTableColumn<T>;
 
+      // Apply with nothing changed keeps the page and "every result".
+      let changed = false;
+
       if (column?.filters && column.filters.length > 0) {
-        applyFilters(setDataTableColumnFilter(readFilters(), columnId, values));
+        const filters = readFilters();
+        const next = setDataTableColumnFilter(filters, columnId, values);
+
+        if (!isEqual(next, filters ?? {})) {
+          changed = true;
+          applyFilters(next);
+        }
       }
 
       if (isDataTableColumnSearchable(column)) {
-        applyColumnSearch(
-          setDataTableColumnSearch(readColumnSearch(), columnId, query),
-        );
+        const columnSearch = readColumnSearch();
+        const next = setDataTableColumnSearch(columnSearch, columnId, query);
+
+        if (!isEqual(next, columnSearch ?? {})) {
+          changed = true;
+          applyColumnSearch(next);
+        }
       }
 
       if (isDataTableColumnRanged(column)) {
-        applyColumnRanges(
-          setDataTableColumnRange(readColumnRanges(), columnId, range),
-        );
+        const columnRanges = readColumnRanges();
+        const next = setDataTableColumnRange(columnRanges, columnId, range);
+
+        if (!isEqual(next, columnRanges ?? {})) {
+          changed = true;
+          applyColumnRanges(next);
+        }
       }
 
-      onFiltersChanged();
+      if (changed) {
+        onFiltersChanged();
+      }
     },
     [
       columnsById,

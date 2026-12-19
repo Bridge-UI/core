@@ -570,3 +570,65 @@ test("it should cascade a drawer away from its side", async () => {
 
   wrapper.unmount();
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+function findDialog() {
+  return document.body.querySelector('[role="dialog"]')!;
+}
+
+test("it should close a drawer swiped toward its edge", async () => {
+  const wrapper = mountDrawer({
+    props: {
+      modelValue: true,
+      placement: "left",
+      transition: "none",
+      swipeToClose: true,
+    },
+  });
+
+  await flushPromises();
+
+  const panel = findDialog();
+
+  swipePanel(panel, [{ x: -40 }, { x: -200 }]);
+  await flushPromises();
+
+  expect(panel.className).toContain("touch-pan-y");
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should ignore a swipe away from the edge of the drawer", async () => {
+  const wrapper = mountDrawer({
+    props: {
+      modelValue: true,
+      placement: "left",
+      transition: "none",
+      swipeToClose: true,
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ x: 40 }, { x: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+});

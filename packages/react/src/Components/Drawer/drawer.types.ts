@@ -255,6 +255,16 @@ export interface DrawerOwnProps {
   stackId?: string;
 
   /**
+   * Closes the drawer when it is dragged with a finger toward the edge it
+   * comes from. The gesture starts only when the content under the finger is
+   * scrolled to its start, goes through `beforeClose` with the reason
+   * `"swipe"`, and `persistent` turns it off.
+   *
+   * @default false
+   */
+  swipeToClose?: boolean;
+
+  /**
    * Where to portal the drawer. Pass `false` to render in place.
    *
    * @default "body"

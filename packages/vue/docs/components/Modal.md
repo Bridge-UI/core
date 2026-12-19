@@ -61,7 +61,7 @@ const { requestClose } = useModalClose();
 </template>
 ```
 
-`beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
+`beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"`, `"swipe"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
 
 ### Stack effect
 
@@ -72,6 +72,16 @@ const { requestClose } = useModalClose();
 ```
 
 `stackEffect` decides what the modal does while another `Modal` or `Drawer` is open above it: `"dim"` (default) keeps it in place under the new backdrop, `"cascade"` shrinks it and moves it so its edge shows behind the new panel (up), `"hide"` fades it out until the new one closes, and `"blur"` blurs it. With `cascade`, `hide` and `blur`, only the first layer darkens the page. Set `components.Modal.defaultProps.stackEffect` on `BridgeUIProvider` to use one effect in the whole app.
+
+### Swipe to close
+
+```vue
+<Modal swipe-to-close v-model="open" align="bottom-center">
+  <OrderSummary />
+</Modal>
+```
+
+`swipeToClose` lets a modal aligned to the bottom (`bottom-*`) close when it is dragged down with a finger, as a bottom sheet. The gesture starts only when the content under the finger is scrolled to its top, so scrolling a long sheet never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. A modal in any other position ignores it, and Escape and the overlay keep working.
 
 ### Responsive align
 
@@ -181,6 +191,7 @@ const breakpoint = useBreakpoint();
 | `scroll`              | `ModalScroll`      | "body"          | Where scroll happens: the page (`body`) or the dialog panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `ModalSize`        | "md"            | Max width of the dialog from the `sm` breakpoint up (`sm:max-w-*`).                                                                     |
 | `stackEffect`         | `ModalStackEffect` | "dim"           | What the modal does while another `Modal` or `Drawer` is open above it: `dim`, `cascade`, `hide` or `blur`.                             |
+| `swipeToClose`        | `boolean`          | `false`         | When true, a modal aligned to the bottom closes when dragged down with a finger.                                                        |
 | `teleportTo`          | `string \| false`  | "body"          | Where to teleport the modal. Pass `false` to render in place.                                                                           |
 | `transition`          | `ModalTransition`  | "fade"          | Enter/leave animation for overlay and panel.                                                                                            |
 

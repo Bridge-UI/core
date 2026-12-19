@@ -38,10 +38,16 @@ const linkProps = computed(() => {
   return rest;
 });
 
+const linkDisabled = computed(() => {
+  return props.loading || props.disabled || props.action.link?.disabled;
+});
+
 const linkBind = computed(() => {
-  return mergeNestedComponentProps(linkProps.value, {
+  const bind = mergeNestedComponentProps(linkProps.value, {
     classes: { root: props.action.className },
   });
+
+  return { ...bind, disabled: linkDisabled.value };
 });
 
 const buttonBind = computed(() => {
@@ -62,6 +68,11 @@ function onRun() {
 
 function onLinkClick(event: PointerEvent) {
   event.preventDefault();
+
+  if (linkDisabled.value) {
+    return;
+  }
+
   props.action.link?.onClick?.(event);
   onRun();
 }

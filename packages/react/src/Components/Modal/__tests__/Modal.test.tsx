@@ -795,3 +795,73 @@ test("it should cascade a modal below a drawer", () => {
 
   expect(wrapper.style.getPropertyValue("--bridge-stack-y")).toBe("-16px");
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  fireEvent.touchStart(panel, { touches: [{ clientX: 0, clientY: 0 }] });
+
+  points.forEach((point) => {
+    fireEvent.touchMove(panel, {
+      touches: [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }],
+    });
+  });
+
+  fireEvent.touchEnd(panel, { touches: [] });
+}
+
+test("it should close a bottom modal swiped down with the swipe reason", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal
+      show
+      swipeToClose
+      transition="none"
+      align="bottom-center"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      Sheet
+    </Modal>,
+  );
+
+  swipePanel(screen.getByRole("dialog"), [{ y: 40 }, { y: 200 }]);
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "swipe" });
+});
+
+test("it should ignore a swipe on a modal that is not at the bottom", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Modal show swipeToClose transition="none" onShowChange={onShowChange}>
+      Dialog
+    </Modal>,
+  );
+
+  swipePanel(screen.getByRole("dialog"), [{ y: 40 }, { y: 200 }]);
+
+  expect(onShowChange).not.toHaveBeenCalled();
+});
+
+test("it should ignore a swipe on a persistent modal", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Modal
+      show
+      persistent
+      swipeToClose
+      transition="none"
+      align="bottom-center"
+      onShowChange={onShowChange}
+    >
+      Sheet
+    </Modal>,
+  );
+
+  swipePanel(screen.getByRole("dialog"), [{ y: 40 }, { y: 200 }]);
+
+  expect(onShowChange).not.toHaveBeenCalled();
+});

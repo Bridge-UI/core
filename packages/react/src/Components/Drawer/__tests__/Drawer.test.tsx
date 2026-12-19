@@ -503,3 +503,58 @@ test("it should cascade a drawer away from its side", () => {
   expect(wrapper.style.getPropertyValue("--bridge-stack-x")).toBe("-16px");
   expect(wrapper.style.getPropertyValue("--bridge-stack-scale-x")).toBe("1");
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  fireEvent.touchStart(panel, { touches: [{ clientX: 0, clientY: 0 }] });
+
+  points.forEach((point) => {
+    fireEvent.touchMove(panel, {
+      touches: [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }],
+    });
+  });
+
+  fireEvent.touchEnd(panel, { touches: [] });
+}
+
+test("it should close a drawer swiped toward its edge", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Drawer
+      show
+      swipeToClose
+      placement="left"
+      transition="none"
+      onShowChange={onShowChange}
+    >
+      Menu
+    </Drawer>,
+  );
+
+  const panel = screen.getByRole("dialog");
+
+  swipePanel(panel, [{ x: -40 }, { x: -200 }]);
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(panel.className).toContain("touch-pan-y");
+});
+
+test("it should ignore a swipe away from the edge of the drawer", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Drawer
+      show
+      swipeToClose
+      placement="left"
+      transition="none"
+      onShowChange={onShowChange}
+    >
+      Menu
+    </Drawer>,
+  );
+
+  swipePanel(screen.getByRole("dialog"), [{ x: 40 }, { x: 200 }]);
+
+  expect(onShowChange).not.toHaveBeenCalled();
+});

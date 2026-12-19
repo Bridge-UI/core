@@ -1842,6 +1842,30 @@ test("it should clear every selected result when a filter changes", async () => 
   expect(wrapper.emitted("update:resultsSelection")?.[0]).toEqual([null]);
 });
 
+test("it should keep every selected result when a filter is applied unchanged", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      page: 2,
+      totalCount: 40,
+      columns: filterColumns,
+      getRowId: (row: User) => row.id,
+      resultsSelection: { excluded: [] },
+    },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  clickOverlayButton("OK");
+  await flushPromises();
+
+  expect(wrapper.emitted("update:page")).toBeUndefined();
+  expect(wrapper.emitted("update:filters")).toBeUndefined();
+  expect(wrapper.emitted("update:resultsSelection")).toBeUndefined();
+});
+
 test("it should mark visible columns and dim the ones that cannot hide", async () => {
   const wrapper = mountDataTable({
     attachTo: document.body,
