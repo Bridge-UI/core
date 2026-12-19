@@ -88,7 +88,14 @@ export function createBridgeSnackbarApi(
     const id = openOptions.id ?? createLayerId();
     const entry = toEntry(id, resolveOpenOptions(openOptions, timeout));
 
-    if (findLayerEntry(entries.value, id)) {
+    const current = findLayerEntry(entries.value, id);
+
+    if (current) {
+      // One that is leaving shows again, so it counts toward `max`.
+      if (!current.show) {
+        dismissLayers(store, getLayerIdsOverMax(entries.value, max));
+      }
+
       entries.value = reopenSnackbar(entries.value, entry);
 
       return id;

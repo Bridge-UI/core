@@ -723,6 +723,34 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
   expect(document.body.textContent).toContain("Three");
 });
 
+test("it should keep the limit when a snackbar that is leaving opens again", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+    const options = { duration: false, transition: "none" } as const;
+
+    snackbar.open({ ...options, id: "one", title: "One" });
+    snackbar.open({ ...options, title: "Two" });
+    snackbar.open({ ...options, title: "Three" });
+    snackbar.open({ ...options, id: "one", title: "One again" });
+  });
+
+  mount(BridgeSnackbarHost, {
+    props: { max: 2 },
+    attachTo: document.body,
+    slots: { default: () => h(Consumer) },
+  });
+
+  await flushPromises();
+  await nextTick();
+
+  await vi.waitUntil(() => !document.body.textContent?.includes("Two"), {
+    timeout: 500,
+  });
+
+  expect(document.body.textContent).toContain("Three");
+  expect(document.body.textContent).toContain("One again");
+});
+
 test("it should apply the variant from the action button props", async () => {
   const Consumer = defineHeadlessComponent(() => {
     const snackbar = useSnackbarAction();
