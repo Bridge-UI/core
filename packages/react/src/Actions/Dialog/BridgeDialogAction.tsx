@@ -25,6 +25,7 @@ export function BridgeDialogAction({
 
   if (action.link) {
     const { onClick: linkOnClick, ...linkProps } = action.link;
+    const linkDisabled = loading || disabled || linkProps.disabled;
 
     return (
       <Link
@@ -34,8 +35,14 @@ export function BridgeDialogAction({
         {...mergeNestedComponentProps(linkProps, {
           classes: { root: action.className },
         })}
+        disabled={linkDisabled}
         onClick={(event: MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault();
+
+          if (linkDisabled) {
+            return;
+          }
+
           linkOnClick?.(event);
           onRun();
         }}

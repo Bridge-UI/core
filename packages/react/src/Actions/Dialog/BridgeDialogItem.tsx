@@ -40,6 +40,10 @@ export function BridgeDialogItem({
   const [pending, setPending] = useState<null | DialogActionRole>(null);
 
   function run(actionRole: DialogActionRole) {
+    if (pending !== null) {
+      return;
+    }
+
     runDialogAction(actions?.[actionRole]?.onClick, {
       close: () => {
         api.close(entryId);
