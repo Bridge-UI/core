@@ -46,6 +46,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 import type { BaseFieldCustomProps } from "@/Components/BaseField/baseField.types";
 import { useBaseField } from "@/Components/BaseField/composables/useBaseField";
 import type {
@@ -105,11 +106,12 @@ export function useFileUpload(
 ) {
   const attrs = useAttrs();
   const slots = useSlots();
+  const resolve = useResolveMessage();
   const instance = getCurrentInstance();
 
   const dragDepth = ref(0);
   const dragging = ref(false);
-  const validationError = ref<string | undefined>();
+  const rejectedCount = ref(0);
   const inputRef = ref<null | HTMLInputElement>(null);
   const previewUrls = ref<(string | undefined)[]>([]);
 
@@ -162,6 +164,18 @@ export function useFileUpload(
 
   const showPicker = computed(() => {
     return canAddMore.value;
+  });
+
+  const validationError = computed(() => {
+    if (rejectedCount.value === 0) {
+      return undefined;
+    }
+
+    return resolve(
+      "{{count}} file could not be added. | {{count}} files could not be added.",
+      rejectedCount.value,
+      { count: rejectedCount.value },
+    );
   });
 
   const resolvedErrorMessage = computed(() => {
@@ -308,20 +322,13 @@ export function useFileUpload(
     }
   });
 
-  function commitFiles(next: FileUploadValue[], rejectedCount: number) {
+  function commitFiles(next: FileUploadValue[], rejected: number) {
     model.value = fileUploadModelFromItems(
       next,
       Boolean(merged.value.multiple),
     );
 
-    if (rejectedCount > 0) {
-      validationError.value =
-        rejectedCount === 1
-          ? "1 file could not be added."
-          : `${rejectedCount} files could not be added.`;
-    } else {
-      validationError.value = undefined;
-    }
+    rejectedCount.value = rejected;
   }
 
   function applyIncoming(incoming: File[]) {
@@ -365,7 +372,7 @@ export function useFileUpload(
       Boolean(merged.value.multiple),
     );
     emit("remove", file, index);
-    validationError.value = undefined;
+    rejectedCount.value = 0;
   }
 
   function retryAt(index: number) {
@@ -632,7 +639,9 @@ export function useFileUpload(
       return merged.value.buttonLabel;
     }
 
-    return merged.value.multiple ? "Choose files" : "Choose file";
+    return merged.value.multiple
+      ? resolve("Choose files")
+      : resolve("Choose file");
   });
 
   const fileItems = computed(() => {
@@ -641,10 +650,10 @@ export function useFileUpload(
         index,
         value,
         isImage: isImageUploadValue(value),
-        metaLabel: formatFileUploadStatusLabel(value),
         remove: () => {
           removeAt(index);
         },
+        metaLabel: formatFileUploadStatusLabel(value, resolve),
         sizeLabel: isNil(value.size) ? "" : formatFileSize(value.size),
         previewUrl: getFileUploadPreviewUrl(value, previewUrls.value[index]),
         retry: hasRetryListener()

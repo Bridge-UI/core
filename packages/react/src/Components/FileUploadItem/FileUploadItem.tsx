@@ -22,7 +22,9 @@ function FileUploadItem(props: FileUploadItemProps) {
     showRetry,
     mediaBind,
     titleBind,
+    retryLabel,
     contentBind,
+    removeLabel,
     actionsBind,
     statusLabel,
     descriptionBind,
@@ -64,7 +66,7 @@ function FileUploadItem(props: FileUploadItemProps) {
             onClick={retry}
             rounded={rounded}
             disabled={disabled}
-            aria-label={`Retry ${name}`}
+            aria-label={retryLabel}
           />
         ) : null}
 
@@ -79,7 +81,7 @@ function FileUploadItem(props: FileUploadItemProps) {
             onClick={remove}
             rounded={rounded}
             disabled={disabled}
-            aria-label={`Remove ${name}`}
+            aria-label={removeLabel}
           />
         ) : (
           end
