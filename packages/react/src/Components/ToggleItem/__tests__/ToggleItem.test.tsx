@@ -21,7 +21,25 @@ test("it should render a radio button with aria attributes", () => {
   const toggle = screen.getByRole("radio", { name: "Alpha" });
 
   expect(toggle.getAttribute("tabindex")).toBe("0");
+  expect(toggle.hasAttribute("aria-pressed")).toBe(false);
   expect(toggle.getAttribute("aria-checked")).toBe("true");
+});
+
+test("it should set only aria-pressed when multiple is set", () => {
+  render(
+    <ToggleGroup multiple defaultValue={["a"]} aria-label="Options">
+      <ToggleItem value="a">Alpha</ToggleItem>
+      <ToggleItem value="b">Beta</ToggleItem>
+    </ToggleGroup>,
+  );
+
+  const beta = screen.getByRole("button", { name: "Beta" });
+  const alpha = screen.getByRole("button", { name: "Alpha" });
+
+  expect(beta.hasAttribute("aria-checked")).toBe(false);
+  expect(alpha.hasAttribute("aria-checked")).toBe(false);
+  expect(alpha.getAttribute("aria-pressed")).toBe("true");
+  expect(beta.getAttribute("aria-pressed")).toBe("false");
 });
 
 test("it should render a leading icon when startIcon is set", () => {
