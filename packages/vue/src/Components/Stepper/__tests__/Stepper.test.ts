@@ -3,9 +3,13 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, test } from "vitest";
 import { h } from "vue";
 
+// ** Core Imports
+import type { I18nAdapter } from "@bridge-ui/core/Adapters";
+
 // ** Local Imports
 import { Step } from "@/Components/Step";
 import { Stepper } from "@/Components/Stepper";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -145,4 +149,30 @@ test("it should apply vertical orientation classes on the list", () => {
   });
 
   expect(wrapper.find("ol").classes().join(" ")).toContain("flex-col");
+});
+
+test("it should label the stepper in English without an adapter", () => {
+  const wrapper = mountStepper({
+    props: { modelValue: 1 },
+    slots: { default: basicSteps },
+  });
+
+  expect(wrapper.find("nav").attributes("aria-label")).toBe("Progress");
+});
+
+test("it should translate the stepper label", () => {
+  const i18n: I18nAdapter = {
+    t: (message) => {
+      return message === "Progress" ? "Progresso" : message;
+    },
+  };
+
+  const wrapper = mount(BridgeUIProvider, {
+    props: { global: { i18n } },
+    slots: {
+      default: () => h(Stepper, { modelValue: 1 }, { default: basicSteps }),
+    },
+  });
+
+  expect(wrapper.find("nav").attributes("aria-label")).toBe("Progresso");
 });

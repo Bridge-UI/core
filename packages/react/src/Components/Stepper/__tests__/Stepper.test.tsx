@@ -3,9 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
+// ** Core Imports
+import type { I18nAdapter } from "@bridge-ui/core/Adapters";
+
 // ** Local Imports
 import { Step } from "@/Components/Step";
 import { Stepper } from "@/Components/Stepper";
+import { BridgeUIProvider } from "@/Provider";
 
 afterEach(() => {
   cleanup();
@@ -123,4 +127,26 @@ test("it should apply vertical orientation classes on the list", () => {
   );
 
   expect(container.querySelector("ol")?.className).toContain("flex-col");
+});
+
+test("it should label the stepper in English without an adapter", () => {
+  render(<BasicStepper />);
+
+  expect(screen.getByRole("navigation", { name: "Progress" })).toBeTruthy();
+});
+
+test("it should translate the stepper label", () => {
+  const i18n: I18nAdapter = {
+    t: (message) => {
+      return message === "Progress" ? "Progresso" : message;
+    },
+  };
+
+  render(
+    <BridgeUIProvider global={{ i18n }}>
+      <BasicStepper />
+    </BridgeUIProvider>,
+  );
+
+  expect(screen.getByRole("navigation", { name: "Progresso" })).toBeTruthy();
 });
