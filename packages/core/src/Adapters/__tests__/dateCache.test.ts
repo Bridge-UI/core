@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
-import { createNativeDateAdapter } from "@/Adapters/date";
+import { createNativeDateAdapter, type DateAdapter } from "@/Adapters/date";
 import { withDateAdapterCache } from "@/Adapters/dateCache";
 
 describe("withDateAdapterCache", () => {
@@ -92,6 +92,90 @@ describe("withDateAdapterCache", () => {
     );
 
     expect(cached.getMonthNames()).toEqual(["January"]);
+    expect(cached.getYear(new Date("2024-01-15T02:00:00.000Z"))).toBe(2025);
+  });
+  test("it should skip the cache for dates that are not native", () => {
+    const adapter = createNativeDateAdapter();
+    const getHours = vi.fn((date: { hour: number }) => date.hour);
+    const cached = withDateAdapterCache({
+      ...adapter,
+      getHours,
+    } as unknown as DateAdapter<{ hour: number }>);
+    const tokyo = { hour: 11, valueOf: () => 0 };
+    const saoPaulo = { hour: 23, valueOf: () => 0 };
+
+    expect(cached.getHours(tokyo, "UTC")).toBe(11);
+    expect(cached.getHours(saoPaulo, "UTC")).toBe(23);
+  });
+
+  test("it should not read the timestamp of dates that are not native", () => {
+    const adapter = createNativeDateAdapter();
+    const cached = withDateAdapterCache({
+      ...adapter,
+      getYear: () => 2024,
+    } as unknown as DateAdapter<object>);
+    const plainDate = {
+      valueOf() {
+        throw new TypeError("no valueOf");
+      },
+    };
+
+    expect(cached.getYear(plainDate, "UTC")).toBe(2024);
+  });
+
+  test("it should skip the cache until the default zone is known", () => {
+    const adapter = createNativeDateAdapter();
+    const cached = withDateAdapterCache(adapter);
+    const date = new Date("2024-01-15T02:00:00.000Z");
+
+    adapter.setTimeZone?.("Asia/Tokyo");
+    expect(cached.getDate(date)).toBe(15);
+    adapter.setTimeZone?.("America/Sao_Paulo");
+    expect(cached.getDate(date)).toBe(14);
+  });
+
+  test("it should return fresh days from a cached month grid", () => {
+    const cached = withDateAdapterCache(createNativeDateAdapter());
+    const view = new Date("2024-01-15T12:00:00.000Z");
+    const first = cached.getCalendarDays(view, 0, "UTC");
+
+    first[0]?.setUTCFullYear(1999);
+
+    const second = cached.getCalendarDays(view, 0, "UTC");
+
+    expect(second).toHaveLength(first.length);
+    expect(second[0]).not.toBe(first[0]);
+    expect(second[0]?.getUTCFullYear()).toBe(2023);
+  });
+
+  test("it should wrap frozen adapters", () => {
+    const cached = withDateAdapterCache(
+      Object.freeze(createNativeDateAdapter()),
+    );
+    const date = new Date("2024-01-15T02:00:00.000Z");
+
+    expect(cached.getYear(date, "UTC")).toBe(2024);
+    expect(cached.getMonthNames()).toHaveLength(12);
+  });
+
+  test("it should read the private fields of class adapters", () => {
+    class PrivateAdapter {
+      #zone = "UTC";
+
+      get zone() {
+        return this.#zone;
+      }
+
+      getYear(date: Date) {
+        return Number(this.#zone === "UTC") + date.getUTCFullYear();
+      }
+    }
+
+    const cached = withDateAdapterCache(
+      new PrivateAdapter() as unknown as DateAdapter<Date> & { zone: string },
+    ) as DateAdapter<Date> & { zone: string };
+
+    expect(cached.zone).toBe("UTC");
     expect(cached.getYear(new Date("2024-01-15T02:00:00.000Z"))).toBe(2025);
   });
 });

@@ -45,11 +45,17 @@ const cachedComparisons = [
 const cachedAdapters = new WeakMap<object, DateAdapter<unknown>>();
 
 /**
- * Returns the timestamp of `date` (`Date`, Day.js, Luxon and Moment all
- * convert to epoch milliseconds), or `null` when it has none.
+ * Returns the timestamp of `date` when it is a valid native `Date`, or `null`
+ * otherwise. Only native dates are cached: they carry no zone of their own,
+ * so the instant and the resolved zone decide every read. Zoned objects
+ * (Luxon, Day.js `.tz()`, Temporal) are passed through.
  */
 function toTimestamp(date: unknown): null | number {
-  const timestamp = Number(date);
+  if (!(date instanceof Date)) {
+    return null;
+  }
+
+  const timestamp = date.getTime();
 
   if (Number.isNaN(timestamp)) {
     return null;
@@ -67,7 +73,8 @@ function toTimestamp(date: unknown): null | number {
  *
  * Returns the same wrapper for the same adapter. The default zone is tracked
  * through the wrapper's `setTimeZone`, so set it on the wrapper, not on the
- * source adapter.
+ * source adapter. Until it is set, reads without a `timeZone` argument are not
+ * cached, since the zone the source adapter uses is unknown.
  */
 export function withDateAdapterCache<TDate>(
   adapter: DateAdapter<TDate>,
@@ -118,6 +125,10 @@ export function withDateAdapterCache<TDate>(
 
       const zone = timeZone ?? defaultTimeZone;
 
+      if (isNil(zone)) {
+        return read(date, timeZone);
+      }
+
       return remember(`${name}|${zone}|${timestamp}`, () => {
         return read(date, timeZone);
       });
@@ -141,13 +152,17 @@ export function withDateAdapterCache<TDate>(
 
       const zone = timeZone ?? defaultTimeZone;
 
+      if (isNil(zone)) {
+        return compare(a, b, timeZone);
+      }
+
       return remember(`${name}|${zone}|${left}|${right}`, () => {
         return compare(a, b, timeZone);
       });
     };
   }
 
-  const calendarDays = new Map<string, TDate[]>();
+  const calendarDays = new Map<string, number[]>();
 
   if (isFunction(adapter.getCalendarDays)) {
     const getCalendarDays = adapter.getCalendarDays.bind(adapter);
@@ -160,22 +175,36 @@ export function withDateAdapterCache<TDate>(
       }
 
       const zone = timeZone ?? defaultTimeZone;
+
+      if (isNil(zone)) {
+        return getCalendarDays(view, startOfWeek, timeZone);
+      }
+
       const key = `${zone}|${startOfWeek}|${timestamp}`;
       const cached = calendarDays.get(key);
 
+      // Fresh dates on every call, so a caller mutating a day it received
+      // doesn't change the grid of the next render.
       if (!isNil(cached)) {
-        return [...cached];
+        return cached.map((day) => {
+          return new Date(day) as TDate;
+        });
       }
 
       const days = getCalendarDays(view, startOfWeek, timeZone);
+      const timestamps = days.map(toTimestamp);
+
+      if (timestamps.some(isNil)) {
+        return days;
+      }
 
       if (calendarDays.size >= CALENDAR_DAYS_CACHE_SIZE) {
         calendarDays.clear();
       }
 
-      calendarDays.set(key, days);
+      calendarDays.set(key, timestamps as number[]);
 
-      return [...days];
+      return days;
     };
   }
 
@@ -193,17 +222,20 @@ export function withDateAdapterCache<TDate>(
     };
   }
 
-  // A proxy keeps every other member of the adapter, own or inherited.
-  const wrapper = new Proxy(adapter, {
-    get(target, property, receiver) {
+  // The proxy target is an empty object inheriting from the adapter, so a
+  // frozen adapter doesn't bind the trap to its read-only members. Members
+  // are read with the adapter as `this`, which keeps `#private` fields
+  // reachable from class getters and methods.
+  const wrapper = new Proxy(Object.create(adapter) as DateAdapter<TDate>, {
+    get(_target, property) {
       if (Object.hasOwn(overrides, property)) {
         return overrides[property as keyof DateAdapter<TDate>];
       }
 
-      const member = Reflect.get(target, property, receiver);
+      const member = Reflect.get(adapter, property, adapter);
 
       if (isFunction(member)) {
-        return member.bind(target);
+        return member.bind(adapter);
       }
 
       return member;
