@@ -1,6 +1,9 @@
 // ** External Imports
 import { clamp, isArray, isNil } from "es-toolkit/compat";
 
+// ** Local Imports
+import { interpolateMessage, type MessageParams } from "@/Adapters/i18n";
+
 /**
  * Reason a file was rejected by FileUpload validation.
  */
@@ -273,8 +276,15 @@ export function getFileUploadBrowserFile(
 /**
  * Meta line for a file card.
  * `description` wins. Otherwise a known `state` replaces the type · size line.
+ * `resolve` translates the status texts. Without it they stay in English.
  */
-export function formatFileUploadStatusLabel(value: FileUploadValue): string {
+export function formatFileUploadStatusLabel(
+  value: FileUploadValue,
+  resolve: (
+    message: string,
+    params?: MessageParams,
+  ) => string = interpolateMessage,
+): string {
   if (isFileUploadRemote(value) && value.description) {
     return value.description;
   }
@@ -286,32 +296,34 @@ export function formatFileUploadStatusLabel(value: FileUploadValue): string {
   }
 
   if (state === "idle") {
-    return "Ready to upload";
+    return resolve("Ready to upload");
   }
 
   if (state === "uploading") {
     const progress = isFileUploadRemote(value) ? value.progress : undefined;
 
     if (isNil(progress) || !Number.isFinite(progress)) {
-      return "Uploading";
+      return resolve("Uploading");
     }
 
-    return `Uploading · ${Math.round(clamp(progress, 0, 100))}%`;
+    return resolve("Uploading · {{progress}}%", {
+      progress: Math.round(clamp(progress, 0, 100)),
+    });
   }
 
   if (state === "processing") {
-    return "Processing document";
+    return resolve("Processing document");
   }
 
   if (state === "error") {
-    return "Upload failed. Try again.";
+    return resolve("Upload failed. Try again.");
   }
 
   if (isNil(value.size)) {
-    return "Uploaded";
+    return resolve("Uploaded");
   }
 
-  return `Uploaded · ${formatFileSize(value.size)}`;
+  return resolve("Uploaded · {{size}}", { size: formatFileSize(value.size) });
 }
 
 /**

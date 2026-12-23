@@ -46,6 +46,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 import type { BaseFieldCustomProps } from "@/Components/BaseField/baseField.types";
 import { useBaseField } from "@/Components/BaseField/hooks/useBaseField";
 import type {
@@ -101,6 +102,8 @@ export function useFileUpload(
   props: FileUploadProps,
   libDefaults: FileUploadLibDefaults,
 ) {
+  const resolve = useResolveMessage();
+
   const dragDepthRef = useRef(0);
   const inputRef = useRef<null | HTMLInputElement>(null);
 
@@ -122,7 +125,7 @@ export function useFileUpload(
   });
 
   const [dragging, setDragging] = useState(false);
-  const [validationError, setValidationError] = useState<string | undefined>();
+  const [rejectedCount, setRejectedCount] = useState(0);
   const [uncontrolledModel, setUncontrolledModel] = useState<FileUploadModel>(
     () => props.defaultValue ?? null,
   );
@@ -168,6 +171,18 @@ export function useFileUpload(
 
   const showPicker = derived(() => {
     return canAddMore;
+  });
+
+  const validationError = derived(() => {
+    if (rejectedCount === 0) {
+      return undefined;
+    }
+
+    return resolve(
+      "{{count}} file could not be added. | {{count}} files could not be added.",
+      rejectedCount,
+      { count: rejectedCount },
+    );
   });
 
   const resolvedErrorMessage = derived(() => {
@@ -326,18 +341,9 @@ export function useFileUpload(
   );
 
   const commitFiles = useCallback(
-    (next: FileUploadValue[], rejectedCount: number) => {
+    (next: FileUploadValue[], rejected: number) => {
       publishModel(next);
-
-      if (rejectedCount > 0) {
-        setValidationError(
-          rejectedCount === 1
-            ? "1 file could not be added."
-            : `${rejectedCount} files could not be added.`,
-        );
-      } else {
-        setValidationError(undefined);
-      }
+      setRejectedCount(rejected);
     },
     [publishModel],
   );
@@ -392,7 +398,7 @@ export function useFileUpload(
 
       publishModel(next);
       props.onRemove?.(file, index);
-      setValidationError(undefined);
+      setRejectedCount(0);
     },
     [files, props, isDisabled, publishModel],
   );
@@ -685,7 +691,7 @@ export function useFileUpload(
       return merged.buttonLabel;
     }
 
-    return merged.multiple ? "Choose files" : "Choose file";
+    return merged.multiple ? resolve("Choose files") : resolve("Choose file");
   });
 
   const fileItems = derived(() => {
@@ -694,10 +700,10 @@ export function useFileUpload(
         index,
         value,
         isImage: isImageUploadValue(value),
-        metaLabel: formatFileUploadStatusLabel(value),
         remove: () => {
           removeAt(index);
         },
+        metaLabel: formatFileUploadStatusLabel(value, resolve),
         sizeLabel: isNil(value.size) ? "" : formatFileSize(value.size),
         previewUrl: getFileUploadPreviewUrl(value, previewUrls[index]),
         retry: props.onRetry

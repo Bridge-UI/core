@@ -30,6 +30,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 import type {
   StepperEmits,
   StepperOwnProps,
@@ -70,6 +71,7 @@ export function useStepper(
 ) {
   const vueId = useId();
   const attrs = useAttrs();
+  const resolve = useResolveMessage();
   const stepperId = `bridge-stepper${vueId}`;
 
   const stepIds = ref<string[]>([]);
@@ -213,7 +215,7 @@ export function useStepper(
       merged.value.customProps?.root,
       split.value.inheritedAttrs,
       {
-        "aria-label": "Progress",
+        "aria-label": resolve("Progress"),
         class: cn({
           [get(mergedClasses.value, "root") ?? ""]: true,
         }),

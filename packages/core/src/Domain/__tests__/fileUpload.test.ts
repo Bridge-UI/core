@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 
 // ** Local Imports
+import { interpolateMessage, type MessageParams } from "@/Adapters/i18n";
 import {
   fileMatchesAccept,
   fileUploadItemsFromModel,
@@ -450,6 +451,65 @@ describe("formatFileUploadStatusLabel", () => {
         description: "Open preview dialog",
       }),
     ).toBe("Open preview dialog");
+  });
+
+  test("it should translate each upload state through the resolver", () => {
+    const messages: Record<string, string> = {
+      Uploaded: "Enviado",
+      Uploading: "Enviando",
+      "Ready to upload": "Pronto para enviar",
+      "Uploaded · {{size}}": "Enviado · {{size}}",
+      "Processing document": "Processando documento",
+      "Uploading · {{progress}}%": "Enviando · {{progress}}%",
+      "Upload failed. Try again.": "Falha no envio. Tente de novo.",
+    };
+
+    function resolve(message: string, params?: MessageParams) {
+      return interpolateMessage(messages[message] ?? message, params);
+    }
+
+    expect(
+      formatFileUploadStatusLabel({ name: "a.pdf", state: "done" }, resolve),
+    ).toBe("Enviado");
+    expect(
+      formatFileUploadStatusLabel({ name: "a.pdf", state: "idle" }, resolve),
+    ).toBe("Pronto para enviar");
+    expect(
+      formatFileUploadStatusLabel({ name: "a.pdf", state: "error" }, resolve),
+    ).toBe("Falha no envio. Tente de novo.");
+    expect(
+      formatFileUploadStatusLabel(
+        { name: "a.pdf", state: "uploading" },
+        resolve,
+      ),
+    ).toBe("Enviando");
+    expect(
+      formatFileUploadStatusLabel(
+        { name: "a.pdf", state: "processing" },
+        resolve,
+      ),
+    ).toBe("Processando documento");
+    expect(
+      formatFileUploadStatusLabel(
+        { progress: 64, name: "a.pdf", state: "uploading" },
+        resolve,
+      ),
+    ).toBe("Enviando · 64%");
+    expect(
+      formatFileUploadStatusLabel(
+        { name: "a.pdf", state: "done", size: 1.8 * 1024 * 1024 },
+        resolve,
+      ),
+    ).toBe("Enviado · 1.8 MB");
+  });
+
+  test("it should keep the English text without a resolver", () => {
+    expect(formatFileUploadStatusLabel({ name: "a.pdf", state: "done" })).toBe(
+      "Uploaded",
+    );
+    expect(
+      formatFileUploadStatusLabel({ name: "a.pdf", state: "uploading" }),
+    ).toBe("Uploading");
   });
 });
 

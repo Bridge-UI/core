@@ -22,6 +22,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 import type {
   StepperContextValue,
   StepperStepMeta,
@@ -61,6 +62,7 @@ export function useStepper(
   libDefaults: StepperLibDefaults,
 ) {
   const reactId = useId();
+  const resolve = useResolveMessage();
   const stepperId = `bridge-stepper${reactId.replace(/:/g, "")}`;
 
   const counterRef = useRef(0);
@@ -238,7 +240,7 @@ export function useStepper(
 
   const rootBind = derived(() => {
     return mergePartBind(customProps?.root, rootInheritedAttrs, {
-      "aria-label": "Progress",
+      "aria-label": resolve("Progress"),
       className: cn({
         [get(mergedClasses, "root") ?? ""]: true,
       }),

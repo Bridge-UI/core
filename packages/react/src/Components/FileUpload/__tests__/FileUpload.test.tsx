@@ -6,6 +6,13 @@ afterEach(() => {
   cleanup();
 });
 
+// ** Core Imports
+import {
+  interpolateMessage,
+  selectPluralMessage,
+  type I18nAdapter,
+} from "@bridge-ui/core/Adapters";
+
 // ** Local Imports
 import { FileUpload } from "@/Components/FileUpload";
 import { FileUploadItem } from "@/Components/FileUploadItem";
@@ -395,4 +402,72 @@ test("it should color the dropzone from the registry color while dragging", () =
 
   expect(zone.className).toContain("border-warning-500");
   expect(zone.className).not.toContain("border-primary-500");
+});
+
+test("it should translate the default button label", () => {
+  const messages: Record<string, string> = {
+    "Choose file": "Escolher arquivo",
+    "Choose files": "Escolher arquivos",
+  };
+
+  const i18n: I18nAdapter = {
+    t: (message) => {
+      return messages[message] ?? message;
+    },
+  };
+
+  render(
+    <BridgeUIProvider global={{ i18n }}>
+      <FileUpload />
+      <FileUpload multiple />
+    </BridgeUIProvider>,
+  );
+
+  expect(screen.getByRole("button", { name: "Escolher arquivo" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Escolher arquivos" }),
+  ).toBeTruthy();
+});
+
+test("it should translate the rejected files message", () => {
+  const i18n: I18nAdapter = {
+    t: (message, count, params) => {
+      const template = selectPluralMessage(
+        "{{count}} arquivo não foi adicionado. | {{count}} arquivos não foram adicionados.",
+        count ?? 1,
+      );
+
+      return message.includes("could not be added")
+        ? interpolateMessage(template, params)
+        : message;
+    },
+  };
+
+  const { container } = render(
+    <BridgeUIProvider global={{ i18n }}>
+      <FileUpload multiple accept="image/*" />
+    </BridgeUIProvider>,
+  );
+  const input = container.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+
+  fireEvent.change(input, {
+    target: { files: [makeFile("a.txt"), makeFile("b.txt")] },
+  });
+
+  expect(screen.getByText("2 arquivos não foram adicionados.")).toBeTruthy();
+});
+
+test("it should count the rejected files in English without an adapter", () => {
+  const { container } = render(<FileUpload multiple accept="image/*" />);
+  const input = container.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+
+  fireEvent.change(input, {
+    target: { files: [makeFile("a.txt"), makeFile("b.txt")] },
+  });
+
+  expect(screen.getByText("2 files could not be added.")).toBeTruthy();
 });

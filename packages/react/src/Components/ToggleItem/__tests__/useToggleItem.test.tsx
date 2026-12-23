@@ -29,6 +29,7 @@ test("it should mark the selected toggle item", () => {
 
   expect(result.current.rootBind.role).toBe("radio");
   expect(result.current.rootBind["aria-checked"]).toBe(true);
+  expect(result.current.rootBind["aria-pressed"]).toBeUndefined();
 });
 
 test("it should use pressed buttons when multiple is set", () => {
@@ -49,6 +50,7 @@ test("it should use pressed buttons when multiple is set", () => {
 
   expect(result.current.rootBind.role).toBe("button");
   expect(result.current.rootBind["aria-pressed"]).toBe(true);
+  expect(result.current.rootBind["aria-checked"]).toBeUndefined();
 });
 
 test("it should throw when used outside ToggleGroup", () => {
