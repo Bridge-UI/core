@@ -238,7 +238,12 @@ export function useCalendarDate(
       startOfWeek.value,
       timeZone.value,
     );
-    const today = adapter.value.now(timeZone.value);
+    // Start of the day, so the `isSameDay` checks below keep a stable key in
+    // the adapter cache instead of a new instant on every render.
+    const today = adapter.value.startOfDay(
+      adapter.value.now(timeZone.value),
+      timeZone.value,
+    );
 
     return grid.map((date) => {
       const disabled =

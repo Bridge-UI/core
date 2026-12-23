@@ -6,6 +6,7 @@ import { computed, createApp, defineComponent, effectScope, h } from "vue";
 import {
   createNativeDateAdapter,
   defaultNativeDateAdapter,
+  withDateAdapterCache,
   type DateAdapter,
 } from "@bridge-ui/core/Adapters";
 import { BRIDGE_UI_DEFAULT_GLOBAL } from "@bridge-ui/core/Config";
@@ -236,10 +237,10 @@ test("it should keep a native date adapter per provider", () => {
     const saoPaulo = readDateAdapter(saoPauloApi);
 
     expect(utc).not.toBe(saoPaulo);
-    expect(utc).not.toBe(defaultNativeDateAdapter);
-    expect(utc).toBe(utcApi.nativeDates);
     expect(utc.getHours(probe)).toBe(15);
     expect(saoPaulo.getHours(probe)).toBe(12);
+    expect(utc).toBe(withDateAdapterCache(utcApi.nativeDates));
+    expect(utc).not.toBe(withDateAdapterCache(defaultNativeDateAdapter));
   });
 
   scope.stop();

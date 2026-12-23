@@ -295,29 +295,7 @@ export function createNativeDateAdapter(): DateAdapter<Date> {
       };
     }
 
-    const parts = new Intl.DateTimeFormat("en-US", {
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      month: "numeric",
-      weekday: "short",
-      hourCycle: "h23",
-      minute: "numeric",
-      second: "numeric",
-      timeZone: resolvedZone,
-    }).formatToParts(date);
-
-    const year = Number(parts.find((part) => part.type === "year")?.value);
-    const month =
-      Number(parts.find((part) => part.type === "month")?.value) - 1;
-    const day = Number(parts.find((part) => part.type === "day")?.value);
-    const hours = Number(parts.find((part) => part.type === "hour")?.value);
-    const minutes = Number(parts.find((part) => part.type === "minute")?.value);
-    const seconds = Number(parts.find((part) => part.type === "second")?.value);
-    const weekdayLabel = parts.find((part) => part.type === "weekday")?.value;
-    const weekday = weekdayLabelToIndex(weekdayLabel);
-
-    return { day, year, hours, month, minutes, seconds, weekday };
+    return getZonedParts(date, resolvedZone);
   };
 
   const fromParts = (
@@ -781,6 +759,83 @@ export const defaultNativeDateAdapter: DateAdapter<Date> =
   createNativeDateAdapter();
 
 /**
+ * `formatToParts` formatters by IANA zone. Building an `Intl.DateTimeFormat`
+ * is far slower than formatting with one, and calendars read the parts of
+ * every visible day on each render.
+ */
+const zonedPartsFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Returns the cached `en-US` parts formatter for `timeZone`.
+ */
+function getZonedPartsFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = zonedPartsFormatters.get(timeZone);
+
+  if (!isNil(cached)) {
+    return cached;
+  }
+
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    month: "numeric",
+    weekday: "short",
+    hourCycle: "h23",
+    minute: "numeric",
+    second: "numeric",
+  });
+
+  zonedPartsFormatters.set(timeZone, formatter);
+
+  return formatter;
+}
+
+/**
+ * Reads the wall-clock parts of `date` in `timeZone`.
+ */
+function getZonedParts(date: Date, timeZone: string): DateParts {
+  const parts: DateParts = {
+    day: 0,
+    year: 0,
+    hours: 0,
+    month: 0,
+    minutes: 0,
+    seconds: 0,
+    weekday: 0,
+  };
+
+  for (const part of getZonedPartsFormatter(timeZone).formatToParts(date)) {
+    switch (part.type) {
+      case "day":
+        parts.day = Number(part.value);
+        break;
+      case "year":
+        parts.year = Number(part.value);
+        break;
+      case "hour":
+        parts.hours = Number(part.value);
+        break;
+      case "month":
+        parts.month = Number(part.value) - 1;
+        break;
+      case "minute":
+        parts.minutes = Number(part.value);
+        break;
+      case "second":
+        parts.seconds = Number(part.value);
+        break;
+      case "weekday":
+        parts.weekday = weekdayLabelToIndex(part.value);
+        break;
+    }
+  }
+
+  return parts;
+}
+
+/**
  * Maps an `en-US` short weekday label from `formatToParts` to `0`–`6`.
  */
 function weekdayLabelToIndex(label: string | undefined): number {
@@ -818,36 +873,15 @@ function zonedDateTime(
   let utc = Date.UTC(year, month, day, hours, minutes, seconds);
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      month: "numeric",
-      hourCycle: "h23",
-      minute: "numeric",
-      second: "numeric",
-    }).formatToParts(new Date(utc));
-
-    const seenYear = Number(parts.find((part) => part.type === "year")?.value);
-    const seenMonth =
-      Number(parts.find((part) => part.type === "month")?.value) - 1;
-    const seenDay = Number(parts.find((part) => part.type === "day")?.value);
-    const seenHour = Number(parts.find((part) => part.type === "hour")?.value);
-    const seenMinute = Number(
-      parts.find((part) => part.type === "minute")?.value,
-    );
-    const seenSecond = Number(
-      parts.find((part) => part.type === "second")?.value,
-    );
+    const parts = getZonedParts(new Date(utc), timeZone);
     const target = Date.UTC(year, month, day, hours, minutes, seconds);
     const seen = Date.UTC(
-      seenYear,
-      seenMonth,
-      seenDay,
-      seenHour,
-      seenMinute,
-      seenSecond,
+      parts.year,
+      parts.month,
+      parts.day,
+      parts.hours,
+      parts.minutes,
+      parts.seconds,
     );
     const delta = target - seen;
 

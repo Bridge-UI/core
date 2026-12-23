@@ -3,7 +3,10 @@ import { toMerged } from "es-toolkit/object";
 import { computed, shallowRef, type ComputedRef } from "vue";
 
 // ** Core Imports
-import { createNativeDateAdapter } from "@bridge-ui/core/Adapters";
+import {
+  createNativeDateAdapter,
+  withDateAdapterCache,
+} from "@bridge-ui/core/Adapters";
 import {
   BRIDGE_UI_DEFAULT_GLOBAL,
   mergeBridgeUIComponents,
@@ -80,7 +83,9 @@ export function createBridgeUIApi(
 
   function setTimeZone(timeZone: string) {
     setGlobal({ timeZone });
-    (global.value.dates ?? nativeDates).setTimeZone?.(timeZone);
+    withDateAdapterCache(global.value.dates ?? nativeDates).setTimeZone?.(
+      timeZone,
+    );
   }
 
   function setDirection(direction: Direction) {

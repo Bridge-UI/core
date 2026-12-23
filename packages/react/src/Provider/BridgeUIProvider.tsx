@@ -3,7 +3,10 @@ import { toMerged } from "es-toolkit/object";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 // ** Core Imports
-import { createNativeDateAdapter } from "@bridge-ui/core/Adapters";
+import {
+  createNativeDateAdapter,
+  withDateAdapterCache,
+} from "@bridge-ui/core/Adapters";
 import {
   BRIDGE_UI_DEFAULT_GLOBAL,
   mergeBridgeUIComponents,
@@ -92,7 +95,7 @@ function useBridgeUIContextValue(
   const setTimeZone = useCallback(
     (timeZone: string) => {
       setGlobal({ timeZone });
-      (global.dates ?? nativeDates).setTimeZone?.(timeZone);
+      withDateAdapterCache(global.dates ?? nativeDates).setTimeZone?.(timeZone);
     },
     [setGlobal, nativeDates, global.dates],
   );
