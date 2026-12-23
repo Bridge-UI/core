@@ -45,3 +45,9 @@ export {
   type PositionStrategy,
 } from "@/Runtime/position";
 export { observeRadioDeselect } from "@/Runtime/radio";
+export {
+  getWheelAxis,
+  isInsideScrollableArea,
+  isScrollableOnAxis,
+  type ScrollAxis,
+} from "@/Runtime/scroll";
