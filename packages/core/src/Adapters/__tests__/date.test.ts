@@ -134,6 +134,46 @@ describe("createNativeDateAdapter", () => {
     expect(date.toISOString()).toBe("2024-01-15T18:00:00.000Z");
     expect(zoned.formatTime(date, "America/Sao_Paulo")).toMatch(/15:00/);
   });
+
+  test("it should reuse one formatter for the zoned parts of many days", () => {
+    const NativeDateTimeFormat = Intl.DateTimeFormat;
+    const zoned = createNativeDateAdapter();
+    let created = 0;
+
+    const CountingDateTimeFormat = function (
+      ...args: ConstructorParameters<typeof Intl.DateTimeFormat>
+    ) {
+      created += 1;
+
+      return new NativeDateTimeFormat(...args);
+    } as unknown as typeof Intl.DateTimeFormat;
+
+    Intl.DateTimeFormat = CountingDateTimeFormat;
+
+    try {
+      for (let day = 1; day <= 30; day += 1) {
+        const date = new Date(Date.UTC(2024, 0, day, 12));
+
+        zoned.getDate(date, "Asia/Tokyo");
+        zoned.getMonth(date, "Asia/Tokyo");
+        zoned.isSameDay(date, date, "Asia/Tokyo");
+      }
+    } finally {
+      Intl.DateTimeFormat = NativeDateTimeFormat;
+    }
+
+    expect(created).toBeLessThanOrEqual(1);
+  });
+
+  test("it should keep the zoned parts of one instant apart by zone", () => {
+    const zoned = createNativeDateAdapter();
+    const date = new Date("2024-01-15T02:00:00.000Z");
+
+    expect(zoned.getDate(date, "Asia/Tokyo")).toBe(15);
+    expect(zoned.getHours(date, "Asia/Tokyo")).toBe(11);
+    expect(zoned.getDate(date, "America/Sao_Paulo")).toBe(14);
+    expect(zoned.getHours(date, "America/Sao_Paulo")).toBe(23);
+  });
 });
 
 describe("defaultNativeDateAdapter", () => {

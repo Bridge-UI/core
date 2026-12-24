@@ -13,6 +13,7 @@ import {
 import { cn, splitComponentProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 import { FILE_UPLOAD_KEY } from "@/Components/FileUpload/fileUploadInjectionKey";
 import type { FileUploadItemOwnProps } from "@/Components/FileUploadItem/fileUploadItem.types";
 
@@ -34,6 +35,7 @@ const fileUploadItemBridgeKeys = [
  */
 export function useFileUploadItem(props: FileUploadItemOwnProps) {
   const attrs = useAttrs();
+  const resolve = useResolveMessage();
   const context = inject(FILE_UPLOAD_KEY);
 
   if (!context) {
@@ -82,7 +84,22 @@ export function useFileUploadItem(props: FileUploadItemOwnProps) {
       return description;
     }
 
-    return formatFileUploadStatusLabel(split.value.componentProps.value);
+    return formatFileUploadStatusLabel(
+      split.value.componentProps.value,
+      resolve,
+    );
+  });
+
+  const retryLabel = computed(() => {
+    return resolve("Retry {{name}}", {
+      name: split.value.componentProps.value.name,
+    });
+  });
+
+  const removeLabel = computed(() => {
+    return resolve("Remove {{name}}", {
+      name: split.value.componentProps.value.name,
+    });
   });
 
   const showDescription = computed(() => {
@@ -196,8 +213,10 @@ export function useFileUploadItem(props: FileUploadItemOwnProps) {
     showRetry,
     titleBind,
     mediaBind,
+    retryLabel,
     contentBind,
     actionsBind,
+    removeLabel,
     statusLabel,
     descriptionBind,
     showDescription,

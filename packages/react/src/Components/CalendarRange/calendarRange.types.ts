@@ -434,7 +434,8 @@ export interface CalendarRangeOwnProps {
 
   /**
    * When `true`, the mouse wheel or trackpad over the calendar steps previous /
-   * next like the header buttons, and does not scroll the page. Pickers
+   * next like the header buttons, and does not scroll the page. Scrollable
+   * areas inside it, like the time columns, keep their own scroll. Pickers
    * (`DatePicker`, `DateRangePicker`, …) turn it on.
    *
    * @default false

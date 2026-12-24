@@ -7,6 +7,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   createNativeDateAdapter,
   defaultNativeDateAdapter,
+  withDateAdapterCache,
 } from "@bridge-ui/core/Adapters";
 
 // ** Local Imports
@@ -95,8 +96,8 @@ test("it should keep a native date adapter per provider", () => {
       }),
   });
 
-  expect(utc.current).not.toBe(saoPaulo.current);
-  expect(utc.current).not.toBe(defaultNativeDateAdapter);
   expect(utc.current.getHours(probe)).toBe(15);
+  expect(utc.current).not.toBe(saoPaulo.current);
   expect(saoPaulo.current.getHours(probe)).toBe(12);
+  expect(utc.current).not.toBe(withDateAdapterCache(defaultNativeDateAdapter));
 });

@@ -10,6 +10,7 @@ export type {
   DateAdapterFormatOptions,
   DateAdapterTimeOptions,
 } from "@/Adapters/date";
+export { withDateAdapterCache } from "@/Adapters/dateCache";
 export {
   interpolateMessage,
   resolveMessage,

@@ -1,6 +1,7 @@
 // ** Core Imports
 import {
   defaultNativeDateAdapter,
+  withDateAdapterCache,
   type DateAdapter,
 } from "@bridge-ui/core/Adapters";
 
@@ -22,15 +23,18 @@ export function setDateAdapterForTests(adapter: undefined | DateAdapter) {
  * Outside a provider, falls back to {@link defaultNativeDateAdapter}.
  *
  * Syncs Bridge `locale` / `timeZone` onto that adapter. Per-component
- * `timeZone` still overrides via the method argument.
+ * `timeZone` still overrides via the method argument. The adapter comes
+ * wrapped by `withDateAdapterCache`, so calendars don't redo the same zone
+ * conversions on every render.
  */
 export function useDateAdapter(): DateAdapter {
   const bridge = useBridgeUI();
-  const adapter =
+  const adapter = withDateAdapterCache(
     bridge?.global.dates ??
-    dateAdapterForTests ??
-    bridge?.nativeDates ??
-    defaultNativeDateAdapter;
+      dateAdapterForTests ??
+      bridge?.nativeDates ??
+      defaultNativeDateAdapter,
+  );
 
   if (bridge) {
     adapter.setLocale?.(bridge.global.locale);

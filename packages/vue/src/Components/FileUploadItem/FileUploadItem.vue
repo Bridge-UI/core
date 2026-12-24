@@ -30,8 +30,10 @@ const {
   showRetry,
   mediaBind,
   titleBind,
+  retryLabel,
   contentBind,
   actionsBind,
+  removeLabel,
   statusLabel,
   descriptionBind,
   showDescription,
@@ -92,7 +94,7 @@ function onRemove() {
         :rounded="rounded"
         v-on:click="onRetry"
         :disabled="disabled"
-        :aria-label="`Retry ${name}`"
+        :aria-label="retryLabel"
       />
 
       <slot name="end" v-bind="props" v-if="hasNamedSlot(slots, 'end')" />
@@ -108,7 +110,7 @@ function onRemove() {
         :rounded="rounded"
         :disabled="disabled"
         v-on:click="onRemove"
-        :aria-label="`Remove ${name}`"
+        :aria-label="removeLabel"
       />
     </div>
   </li>

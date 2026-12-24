@@ -48,6 +48,26 @@ test("it should render a radio button with aria attributes", () => {
 
   expect(toggle.attributes("tabindex")).toBe("0");
   expect(toggle.attributes("aria-checked")).toBe("true");
+  expect(toggle.attributes("aria-pressed")).toBeUndefined();
+});
+
+test("it should set only aria-pressed when multiple is set", () => {
+  const wrapper = mountToggleGroup({
+    props: { multiple: true, modelValue: ["a"] },
+    slots: {
+      default: () => [
+        h(ToggleItem, { value: "a" }, { default: () => "Alpha" }),
+        h(ToggleItem, { value: "b" }, { default: () => "Beta" }),
+      ],
+    },
+  });
+
+  const [alpha, beta] = wrapper.findAll('[role="button"]');
+
+  expect(beta.attributes("aria-pressed")).toBe("false");
+  expect(alpha.attributes("aria-pressed")).toBe("true");
+  expect(beta.attributes("aria-checked")).toBeUndefined();
+  expect(alpha.attributes("aria-checked")).toBeUndefined();
 });
 
 test("it should render a leading icon when startIcon is set", () => {

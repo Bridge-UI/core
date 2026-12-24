@@ -223,7 +223,9 @@ export function useCalendarDate(
 
   const days = derived((): CalendarDateDayCell[] => {
     const grid = adapter.getCalendarDays(viewDate, startOfWeek, timeZone);
-    const today = adapter.now(timeZone);
+    // Start of the day, so the `isSameDay` checks below keep a stable key in
+    // the adapter cache instead of a new instant on every render.
+    const today = adapter.startOfDay(adapter.now(timeZone), timeZone);
 
     return grid.map((date) => {
       const disabled =

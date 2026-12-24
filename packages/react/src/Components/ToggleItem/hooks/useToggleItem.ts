@@ -106,8 +106,8 @@ export function useToggleItem(props: ToggleItemProps) {
       tabIndex: isTabStop ? 0 : -1,
       id: getToggleItemId(group.id, value),
       role: group.multiple ? "button" : "radio",
-      "aria-pressed": selected && group.multiple,
-      "aria-checked": selected && !group.multiple,
+      "aria-pressed": group.multiple ? selected : undefined,
+      "aria-checked": group.multiple ? undefined : selected,
       className: cn({
         "inline-flex cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:pointer-events-none disabled:opacity-50": true,
         [group.tokenClasses.iconGap ?? ""]: true,

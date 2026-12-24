@@ -3,9 +3,17 @@ import { mount } from "@vue/test-utils";
 import { expect, test, vi } from "vitest";
 import { h } from "vue";
 
+// ** Core Imports
+import {
+  interpolateMessage,
+  selectPluralMessage,
+  type I18nAdapter,
+} from "@bridge-ui/core/Adapters";
+
 // ** Local Imports
 import { FileUpload } from "@/Components/FileUpload";
 import { FileUploadItem } from "@/Components/FileUploadItem";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 import { createBridgeUI } from "@/Provider/createBridgeUI";
 
 function makeFile(
@@ -460,4 +468,78 @@ test("it should color the dropzone from the registry color while dragging", asyn
 
   expect(String(zone.attributes("class"))).toContain("border-warning-500");
   expect(String(zone.attributes("class"))).not.toContain("border-primary-500");
+});
+
+test("it should translate the default button label", () => {
+  const messages: Record<string, string> = {
+    "Choose file": "Escolher arquivo",
+    "Choose files": "Escolher arquivos",
+  };
+
+  const i18n: I18nAdapter = {
+    t: (message) => {
+      return messages[message] ?? message;
+    },
+  };
+
+  const wrapper = mount(BridgeUIProvider, {
+    props: { global: { i18n } },
+    slots: {
+      default: () => [h(FileUpload), h(FileUpload, { multiple: true })],
+    },
+  });
+
+  const labels = wrapper.findAll("button").map((button) => {
+    return button.text();
+  });
+
+  expect(labels).toEqual(["Escolher arquivo", "Escolher arquivos"]);
+});
+
+test("it should translate the rejected files message", async () => {
+  const i18n: I18nAdapter = {
+    t: (message, count, params) => {
+      const template = selectPluralMessage(
+        "{{count}} arquivo não foi adicionado. | {{count}} arquivos não foram adicionados.",
+        count ?? 1,
+      );
+
+      return message.includes("could not be added")
+        ? interpolateMessage(template, params)
+        : message;
+    },
+  };
+
+  const wrapper = mount(BridgeUIProvider, {
+    props: { global: { i18n } },
+    slots: {
+      default: () => h(FileUpload, { multiple: true, accept: "image/*" }),
+    },
+  });
+  const input = wrapper.find('input[type="file"]');
+
+  Object.defineProperty(input.element, "files", {
+    configurable: true,
+    value: [makeFile("a.txt"), makeFile("b.txt")],
+  });
+
+  await input.trigger("change");
+
+  expect(wrapper.text()).toContain("2 arquivos não foram adicionados.");
+});
+
+test("it should count the rejected files in English without an adapter", async () => {
+  const wrapper = mount(FileUpload, {
+    props: { multiple: true, accept: "image/*" },
+  });
+  const input = wrapper.find('input[type="file"]');
+
+  Object.defineProperty(input.element, "files", {
+    configurable: true,
+    value: [makeFile("a.txt"), makeFile("b.txt")],
+  });
+
+  await input.trigger("change");
+
+  expect(wrapper.text()).toContain("2 files could not be added.");
 });

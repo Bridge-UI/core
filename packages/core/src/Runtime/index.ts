@@ -46,6 +46,12 @@ export {
 } from "@/Runtime/position";
 export { observeRadioDeselect } from "@/Runtime/radio";
 export {
+  getWheelAxis,
+  isInsideScrollableArea,
+  isScrollableOnAxis,
+  type ScrollAxis,
+} from "@/Runtime/scroll";
+export {
   SWIPE_FLICK_MIN_DISTANCE,
   SWIPE_FLICK_SPEED,
   createSwipeGesture,

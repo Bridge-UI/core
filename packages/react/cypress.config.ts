@@ -12,6 +12,18 @@ export default defineConfig({
     viewportWidth: 1280,
     viewportHeight: 720,
     specPattern: "src/**/*.cy.tsx",
+    setupNodeEvents(on) {
+      on("before:browser:launch", (browser, launchOptions) => {
+        // Headless Chrome reports `hover: none`, which turns off the `hover:` classes.
+        if (browser.family === "chromium") {
+          launchOptions.args.push(
+            "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+          );
+        }
+
+        return launchOptions;
+      });
+    },
     retries: {
       runMode: 2,
       openMode: 0,
