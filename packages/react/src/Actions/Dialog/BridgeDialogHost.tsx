@@ -55,8 +55,11 @@ export function BridgeDialogHost({ modal, children }: BridgeDialogHostProps) {
           return api.close(entryId);
         };
 
+        const modalProps = mergeLayerShellProps(modal, entry.modal);
+
         const dismissFromModal = () => {
-          return invokeLayerDismiss(api.entries, entryId);
+          modalProps.onClose?.();
+          invokeLayerDismiss(api.entries, entryId);
         };
 
         return (
@@ -64,8 +67,8 @@ export function BridgeDialogHost({ modal, children }: BridgeDialogHostProps) {
             key={entryId}
             show={entry.show}
             stackId={entryId}
+            {...modalProps}
             onClose={dismissFromModal}
-            {...mergeLayerShellProps(modal, entry.modal)}
             onShowChange={(show) => {
               api.syncShow(entryId, show);
               completeLayerHide(api.entries, entryId, show, api.removeEntry);

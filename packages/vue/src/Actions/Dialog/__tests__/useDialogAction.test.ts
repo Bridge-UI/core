@@ -12,6 +12,7 @@ import {
   BridgeDialogHostMissingError,
   useDialogAction,
 } from "@/Actions/Dialog";
+import { Button } from "@/Components/Button";
 import { defineHeadlessComponent } from "@/Utils";
 
 afterEach(() => {
@@ -135,4 +136,27 @@ test("it should merge into open options", async () => {
   const panel = document.body.querySelector('[data-modal-part="panel"]');
 
   expect(panel?.className).toContain("sm:max-w-sm");
+});
+
+test("it should apply the variant from the action button props", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const dialog = useDialogAction();
+
+    dialog.open({
+      title: "Confirm",
+      modal: { transition: "none" },
+      actions: { accept: { label: "Undo", button: { variant: "solid" } } },
+    });
+  });
+
+  const wrapper = mountWithDialogHost(Consumer);
+
+  await flushPromises();
+  await nextTick();
+
+  const action = wrapper.findAllComponents(Button).find((button) => {
+    return button.text() === "Undo";
+  });
+
+  expect(action?.props("variant")).toBe("solid");
 });
