@@ -1889,6 +1889,34 @@ test("it should clear every selected result when a filter changes", () => {
   expect(onResultsSelectionChange).toHaveBeenCalledWith(null);
 });
 
+test("it should keep every selected result when a filter is applied unchanged", () => {
+  const onPageChange = vi.fn();
+  const onFiltersChange = vi.fn();
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={2}
+      rows={rows}
+      totalCount={40}
+      columns={filterColumns}
+      getRowId={(row) => row.id}
+      onPageChange={onPageChange}
+      onSelectionChange={vi.fn()}
+      onFiltersChange={onFiltersChange}
+      resultsSelection={{ excluded: [] }}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onPageChange).not.toHaveBeenCalled();
+  expect(onFiltersChange).not.toHaveBeenCalled();
+  expect(onResultsSelectionChange).not.toHaveBeenCalled();
+});
+
 test("it should mark visible columns and dim the ones that cannot hide", () => {
   render(
     <DataTable

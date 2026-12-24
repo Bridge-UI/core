@@ -757,6 +757,29 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
   });
 });
 
+test("it should keep the limit when a snackbar that is leaving opens again", async () => {
+  render(
+    <BridgeSnackbarHost max={2}>
+      <RunOnMount
+        onMount={(snackbar) => {
+          const options = { duration: false, transition: "none" } as const;
+
+          snackbar.open({ ...options, id: "one", title: "One" });
+          snackbar.open({ ...options, title: "Two" });
+          snackbar.open({ ...options, title: "Three" });
+          snackbar.open({ ...options, id: "one", title: "One again" });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Three");
+    expect(document.body.textContent).toContain("One again");
+    expect(document.body.textContent).not.toContain("Two");
+  });
+});
+
 test("it should render each snackbar at its own position", async () => {
   render(
     <BridgeSnackbarHost position="bottom-end">

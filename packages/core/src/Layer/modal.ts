@@ -9,6 +9,7 @@ import { createLayerId } from "@/Layer/registry";
 import type { LayerId } from "@/Layer/types";
 import { prefersReducedMotion } from "@/Runtime/color";
 import { hasDocument, hasWindow } from "@/Runtime/env";
+import type { SwipeDirection } from "@/Runtime/swipe";
 import {
   transitionProps,
   type ModalTransition,
@@ -838,4 +839,18 @@ export function resolveEffectiveModalTransition(
   transition: keyof ModalTransition,
 ): keyof ModalTransition {
   return prefersReducedMotion() ? "none" : transition;
+}
+
+/**
+ * Where a swipe closes a modal: down when it is aligned to the bottom,
+ * `null` in any other position.
+ */
+export function getModalSwipeDirection(
+  align: string | undefined,
+): null | SwipeDirection {
+  if (!align?.startsWith("bottom-")) {
+    return null;
+  }
+
+  return { sign: 1, axis: "y" };
 }

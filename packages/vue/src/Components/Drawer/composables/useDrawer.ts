@@ -8,6 +8,7 @@ import {
   DRAWER_LEAVE_FALLBACK_MS,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   getStackEffectStyle,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
@@ -60,6 +61,7 @@ const drawerBridgeKeys = [
   "keepMounted",
   "stackEffect",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
@@ -231,6 +233,14 @@ export function useDrawer(
     );
   });
 
+  const swipeDirection = computed(() => {
+    if (merged.value.swipeToClose !== true) {
+      return null;
+    }
+
+    return getDrawerSwipeDirection(merged.value.placement);
+  });
+
   const {
     mounted,
     setRootRef,
@@ -245,6 +255,7 @@ export function useDrawer(
     handleShellTransitionEnd,
   } = useModalBase({
     config: merged,
+    swipeDirection,
     transitionEnabled,
     show: options.show,
     stackId: options.stackId,
@@ -337,6 +348,7 @@ export function useDrawer(
         "data-state": transitionState.value,
         class: cn({
           "relative rounded-none": true,
+          "touch-pan-y": swipeDirection.value?.axis === "x",
           [placementPanelClass.value ?? ""]: true,
           [sizeClass.value ?? ""]: true,
           "overflow-y-auto bridge-scroll-fade-y bridge-hide-scrollbar":

@@ -26,6 +26,7 @@ const snackbarLibDefaults = {
   closeButton: true,
   progressbar: false,
   teleportTo: "body",
+  swipeToClose: true,
   transition: "slide",
   position: "bottom-center",
 } as const;

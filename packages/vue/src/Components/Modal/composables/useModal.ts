@@ -7,6 +7,7 @@ import {
   countModalTransitionLayers,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   getStackEffectStyle,
   hasModalTransition,
   MODAL_LEAVE_FALLBACK_MS,
@@ -55,6 +56,7 @@ const modalBridgeKeys = [
   "keepMounted",
   "stackEffect",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
@@ -199,6 +201,14 @@ export function useModal(
     return getModalPanelTransitionClass(effectiveTransition.value);
   });
 
+  const swipeDirection = computed(() => {
+    if (merged.value.swipeToClose !== true) {
+      return null;
+    }
+
+    return getModalSwipeDirection(merged.value.align);
+  });
+
   const {
     mounted,
     setRootRef,
@@ -213,6 +223,7 @@ export function useModal(
     handleShellTransitionEnd,
   } = useModalBase({
     config: merged,
+    swipeDirection,
     transitionEnabled,
     show: options.show,
     stackId: options.stackId,

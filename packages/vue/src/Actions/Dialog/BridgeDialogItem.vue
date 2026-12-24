@@ -76,6 +76,10 @@ const dismissFromModal = () => {
 };
 
 function run(role: DialogActionRole) {
+  if (pending.value !== null) {
+    return;
+  }
+
   runDialogAction(props.entry.props.actions?.[role]?.onClick, {
     close: () => {
       props.api.close(props.entry.id);

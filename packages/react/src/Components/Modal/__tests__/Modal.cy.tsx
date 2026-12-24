@@ -1,3 +1,6 @@
+// ** External Imports
+import { useState } from "react";
+
 // ** Local Imports
 import { Card } from "@/Components/Card";
 import { Modal } from "@/Components/Modal";
@@ -151,4 +154,62 @@ test("it should blur the modals below", () => {
 
   wrapperOf("Second").should("have.css", "filter").and("contain", "blur");
   wrapperOf("Third").should("have.css", "filter", "none");
+});
+
+/**
+ * Drags the element sideways or down with a finger, from its middle, by
+ * `distance` px in two moves.
+ */
+function swipe(selector: string, axis: "x" | "y", distance: number) {
+  cy.get(selector).then(($element) => {
+    const rect = $element[0].getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + Math.min(rect.height / 2, 40);
+    const at = (step: number) => {
+      return {
+        touches: [
+          {
+            clientX: axis === "x" ? x + step : x,
+            clientY: axis === "y" ? y + step : y,
+          },
+        ],
+      };
+    };
+
+    cy.wrap($element)
+      .trigger("touchstart", at(0))
+      .trigger("touchmove", at(distance / 2))
+      .trigger("touchmove", at(distance))
+      .trigger("touchend", { touches: [] });
+  });
+}
+
+function Sheet() {
+  const [show, setShow] = useState(true);
+
+  return (
+    <Modal
+      show={show}
+      swipeToClose
+      scroll="paper"
+      align="bottom-center"
+      onShowChange={setShow}
+    >
+      <div style={{ height: 2000 }}>Long content</div>
+    </Modal>
+  );
+}
+
+test("it should close a sheet swiped down only when its content is at the top", () => {
+  cy.mount(<Sheet />);
+
+  cy.get('[role="dialog"]').scrollTo(0, 200);
+  swipe('[role="dialog"]', "y", 300);
+
+  cy.get('[role="dialog"]').should("have.attr", "data-state", "open");
+
+  cy.get('[role="dialog"]').scrollTo(0, 0);
+  swipe('[role="dialog"]', "y", 300);
+
+  cy.get('[role="dialog"]').should("not.exist");
 });
