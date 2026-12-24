@@ -65,9 +65,9 @@ const {
         <slot v-if="hasNamedSlot(slots, 'default')" />
 
         <Icon
-          v-bind="iconBind"
           :icon="merged.icon"
           :size="merged.size"
+          v-bind="iconBind"
           v-else-if="merged.icon"
         />
       </template>
