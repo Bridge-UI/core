@@ -1,16 +1,22 @@
 // ** External Imports
 import {
+  clamp,
   compact,
   difference,
   drop,
   findLast,
+  findLastIndex,
   fromPairs,
   get,
   intersection,
+  isDate,
+  isEmpty,
   isNil,
   isNumber,
   isString,
+  map,
   omit,
+  omitBy,
   take,
   union,
   without,
@@ -56,6 +62,12 @@ export const DATATABLE_PAGINATION_LIST_CLASS = "gap-2";
 
 /** Default page size options for the built-in per-page Select. */
 export const DATATABLE_PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
+
+/** Minimum width of a resizable column, in px, when it sets no `minWidth`. */
+export const DATATABLE_MIN_COLUMN_WIDTH_PX = 64;
+
+/** Width change, in px, of one arrow key on a resize handle. */
+export const DATATABLE_RESIZE_STEP_PX = 16;
 
 /** Fallback page size when `perPage` is missing or invalid. */
 export const DEFAULT_DATATABLE_PER_PAGE = 10;
@@ -108,6 +120,38 @@ export type DataTableFilters = Record<string, string[]>;
  * Controlled per-column text search: column id → query.
  */
 export type DataTableColumnSearch = Record<string, string>;
+
+/**
+ * Controlled column widths: column id → width in px. Wins over the `width`
+ * of the column.
+ */
+export type DataTableColumnWidths = Record<string, number>;
+
+/**
+ * Kind of range a column filters by: numbers or dates.
+ */
+export type DataTableColumnRangeType = "date" | "number";
+
+/**
+ * Range for one column. Both ends are optional and inclusive; a date `to`
+ * includes the whole day.
+ */
+export type DataTableColumnRange = {
+  /**
+   * Lower end.
+   */
+  from?: Date | number;
+
+  /**
+   * Upper end.
+   */
+  to?: Date | number;
+};
+
+/**
+ * Controlled column ranges: column id → range.
+ */
+export type DataTableColumnRanges = Record<string, DataTableColumnRange>;
 
 /**
  * Per-column cell slot props (`#item.{id}` / `slots.item[id]`).
@@ -270,6 +314,35 @@ export type DataTableColumnBase<T> = {
   id: string;
 
   /**
+   * Largest width, in px, the column can be resized to.
+   *
+   * @default undefined
+   */
+  maxWidth?: number;
+
+  /**
+   * Smallest width, in px, the column can be resized to.
+   *
+   * @default 64
+   */
+  minWidth?: number;
+
+  /**
+   * Adds "From" and "To" fields to the filter menu, for numbers or dates. The
+   * range is stored in `columnRanges[id]`.
+   *
+   * @default undefined
+   */
+  range?: DataTableColumnRangeType;
+
+  /**
+   * When false, the column keeps its width while the table is `resizable`.
+   *
+   * @default true
+   */
+  resizable?: boolean;
+
+  /**
    * When true, the header filter menu includes a text search for this column,
    * and the toolbar search includes this column. The per-column query is
    * stored in `columnSearch[id]`, not used to filter menu options.
@@ -397,17 +470,19 @@ export function getDataTableFooterLayout(input: {
 
 /**
  * Total used in the selection summary (`selected of total`).
- * Prefers `totalCount` (server), otherwise the filtered row count.
+ * Prefers `totalCount` (server), otherwise every row in `rows`: the selection
+ * keeps rows that a search or a filter hides, so the filtered count could be
+ * smaller than the selected one.
  */
 export function getDataTableSelectionTotal(input: {
-  filteredCount: number;
+  rowCount: number;
   totalCount?: number;
 }): number {
   if (!isNil(input.totalCount)) {
     return input.totalCount;
   }
 
-  return input.filteredCount;
+  return input.rowCount;
 }
 
 /**
@@ -1024,6 +1099,7 @@ export function getDataTableStickyInsets(
     isSelection?: boolean;
     sticky?: DataTableStickyEdge;
     width?: number | string;
+    widthPx?: number;
   }>,
   zIndex: number,
 ): Record<string, DataTableStickyInset> {
@@ -1044,7 +1120,8 @@ export function getDataTableStickyInsets(
       ...column,
       sticky,
       isChrome,
-      widthPx: getDataTableColumnWidthPx(column.width, isChrome),
+      widthPx:
+        column.widthPx ?? getDataTableColumnWidthPx(column.width, isChrome),
     };
   });
 
@@ -1098,6 +1175,144 @@ export function getDataTableStickyInsets(
       return [column.id, inset];
     }),
   );
+}
+
+/**
+ * Whether a column shows a resize handle: the table is `resizable` and the
+ * column does not opt out.
+ */
+export function isDataTableColumnResizable(
+  resizable: boolean | undefined,
+  column: undefined | Pick<DataTableColumnBase<unknown>, "resizable">,
+): boolean {
+  return resizable === true && !!column && column.resizable !== false;
+}
+
+/**
+ * A width inside the limits of a column, rounded to whole px.
+ */
+export function clampDataTableColumnWidth(
+  width: number,
+  column: Pick<DataTableColumnBase<unknown>, "maxWidth" | "minWidth">,
+): number {
+  return clamp(
+    Math.round(width),
+    column.minWidth ?? DATATABLE_MIN_COLUMN_WIDTH_PX,
+    column.maxWidth ?? Number.POSITIVE_INFINITY,
+  );
+}
+
+/**
+ * Sets the width of one column in `columnWidths`, or removes it (`null`) so
+ * the column goes back to its own `width`.
+ */
+export function setDataTableColumnWidth(
+  columnWidths: undefined | DataTableColumnWidths,
+  columnId: string,
+  width: null | number,
+): DataTableColumnWidths {
+  if (isNil(width)) {
+    return omit(columnWidths ?? {}, columnId);
+  }
+
+  return { ...(columnWidths ?? {}), [columnId]: width };
+}
+
+/**
+ * Columns with the widths of `columnWidths` in place of their `width`, or
+ * the same list when no width is set.
+ */
+export function applyDataTableColumnWidths<
+  C extends { id: string; width?: number | string },
+>(
+  columns: readonly C[],
+  columnWidths: undefined | DataTableColumnWidths,
+): readonly C[] {
+  if (isEmpty(columnWidths)) {
+    return columns;
+  }
+
+  return columns.map((column) => {
+    const width = get(columnWidths, column.id);
+
+    return isNil(width) ? column : { ...column, width };
+  });
+}
+
+/**
+ * Group a column moves inside: `0` pinned to the start, `1` not pinned, `2`
+ * pinned to the end.
+ */
+export function getDataTableColumnGroup(column: {
+  sticky?: DataTableStickyEdge;
+}): number {
+  if (column.sticky === "start") {
+    return 0;
+  }
+
+  return column.sticky === "end" ? 2 : 1;
+}
+
+/**
+ * Columns in the order of `columnOrder`, kept inside their group (pinned to
+ * the start, not pinned, pinned to the end). Ids missing from the list go to
+ * the end of their group, in the order of `columns`, so a new column never
+ * disappears.
+ */
+export function resolveDataTableColumnOrder<
+  C extends { id: string; sticky?: DataTableStickyEdge },
+>(columns: readonly C[], columnOrder: undefined | readonly string[]): C[] {
+  const order = columnOrder ?? [];
+
+  const ranked = columns.map((column, index) => {
+    const position = order.indexOf(column.id);
+
+    return {
+      column,
+      group: getDataTableColumnGroup(column),
+      rank: position === -1 ? order.length + index : position,
+    };
+  });
+
+  return ranked
+    .sort((a, b) => {
+      return a.group - b.group || a.rank - b.rank;
+    })
+    .map((item) => {
+      return item.column;
+    });
+}
+
+/**
+ * Next `columnOrder` after moving a column to `toIndex` of the resolved
+ * order. The index is kept inside the group of the column.
+ */
+export function moveDataTableColumn(
+  columns: readonly { id: string; sticky?: DataTableStickyEdge }[],
+  columnOrder: undefined | readonly string[],
+  columnId: string,
+  toIndex: number,
+): string[] {
+  const ordered = resolveDataTableColumnOrder(columns, columnOrder);
+  const from = ordered.findIndex((column) => column.id === columnId);
+
+  if (from === -1) {
+    return map(ordered, "id");
+  }
+
+  const group = getDataTableColumnGroup(ordered[from]);
+  const first = ordered.findIndex((column) => {
+    return getDataTableColumnGroup(column) === group;
+  });
+  const last = findLastIndex(ordered, (column) => {
+    return getDataTableColumnGroup(column) === group;
+  });
+  const ids = map(ordered, "id");
+  const [moved] = ids.splice(from, 1);
+
+  ids.splice(clamp(toIndex, first, last), 0, moved);
+
+  return ids;
 }
 
 /** Pixel slack so subpixel scroll does not flicker the edge shadow. */
@@ -1299,16 +1514,27 @@ export function toggleDataTablePageSelection(
 }
 
 /**
- * Whether a column shows a filter trigger (discrete options and/or search).
+ * Whether a column shows a filter trigger (options, search and / or range).
  */
 export function isDataTableColumnFilterable(
   column:
-    undefined | Pick<DataTableColumnBase<unknown>, "filters" | "searchable">,
+    | undefined
+    | Pick<DataTableColumnBase<unknown>, "range" | "filters" | "searchable">,
 ): boolean {
   return (
-    Boolean(column?.filters && column.filters.length > 0) ||
-    column?.searchable === true
+    column?.searchable === true ||
+    isDataTableColumnRanged(column) ||
+    Boolean(column?.filters && column.filters.length > 0)
   );
+}
+
+/**
+ * Whether a column shows the "From" and "To" fields in the filter menu.
+ */
+export function isDataTableColumnRanged(
+  column: undefined | Pick<DataTableColumnBase<unknown>, "range">,
+): boolean {
+  return column?.range === "date" || column?.range === "number";
 }
 
 /**
@@ -1524,4 +1750,400 @@ export function setDataTableColumnSearch(
   }
 
   return { ...(columnSearch ?? {}), [columnId]: query };
+}
+
+/**
+ * Range for `columnId`: an empty object when none is set.
+ */
+export function getDataTableColumnRange(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+): DataTableColumnRange {
+  return get(columnRanges, columnId) ?? {};
+}
+
+/**
+ * Whether a range has at least one end.
+ */
+export function isDataTableRangeSet(range: DataTableColumnRange): boolean {
+  return !isNil(range.from) || !isNil(range.to);
+}
+
+/**
+ * Whether `columnId` has a range with at least one end.
+ */
+export function isDataTableColumnRangeSet(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+): boolean {
+  return isDataTableRangeSet(getDataTableColumnRange(columnRanges, columnId));
+}
+
+/**
+ * Sets or clears the range for one column in `columnRanges`. Only the ends
+ * that are set are kept.
+ */
+export function setDataTableColumnRange(
+  columnRanges: undefined | DataTableColumnRanges,
+  columnId: string,
+  range: DataTableColumnRange,
+): DataTableColumnRanges {
+  if (!isDataTableRangeSet(range)) {
+    return omit(columnRanges ?? {}, columnId);
+  }
+
+  return {
+    ...(columnRanges ?? {}),
+    [columnId]: omitBy(range, isNil),
+  };
+}
+
+/**
+ * Cell value as a number for a range: numbers, numeric strings and dates
+ * (as their time). `undefined` when it is not a number.
+ */
+function toDataTableRangeNumber(value: unknown): number | undefined {
+  if (isDate(value)) {
+    return value.getTime();
+  }
+
+  if (isNumber(value) || (isString(value) && value.trim().length > 0)) {
+    const parsed = Number(value);
+
+    return Number.isNaN(parsed) ? undefined : parsed;
+  }
+
+  return undefined;
+}
+
+/**
+ * Cell value as a time for a date range: dates, timestamps and date strings.
+ * `undefined` when it is not a valid date.
+ */
+function toDataTableRangeTime(value: unknown): number | undefined {
+  if (!isDate(value) && !isNumber(value) && !isString(value)) {
+    return undefined;
+  }
+
+  const time = new Date(value).getTime();
+
+  return Number.isNaN(time) ? undefined : time;
+}
+
+/**
+ * First instant after the day of `date`, so a date `to` includes the whole
+ * day.
+ */
+function getDataTableDayEnd(date: Date | number): number {
+  const end = new Date(date);
+
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + 1);
+
+  return end.getTime();
+}
+
+/**
+ * Whether a cell value is inside a range. Both ends are inclusive; a date
+ * `to` includes the whole day. Values that are not a number or a date only
+ * match an empty range.
+ */
+export function isDataTableValueInRange(
+  value: unknown,
+  range: DataTableColumnRange,
+  type: DataTableColumnRangeType,
+): boolean {
+  if (!isDataTableRangeSet(range)) {
+    return true;
+  }
+
+  const date = type === "date";
+  const current = date
+    ? toDataTableRangeTime(value)
+    : toDataTableRangeNumber(value);
+
+  if (isNil(current)) {
+    return false;
+  }
+
+  if (!isNil(range.from) && current < Number(range.from)) {
+    return false;
+  }
+
+  if (isNil(range.to)) {
+    return true;
+  }
+
+  return date
+    ? current < getDataTableDayEnd(range.to)
+    : current <= Number(range.to);
+}
+
+/**
+ * Whether `row` is inside the range of every column that has one. Unlike the
+ * column search, a range keeps filtering while its column is hidden, as the
+ * option filters do.
+ */
+export function rowMatchesDataTableColumnRanges<T>(
+  row: T,
+  columns: Array<Pick<DataTableColumnBase<T>, "id" | "range" | "accessor">>,
+  columnRanges: undefined | DataTableColumnRanges,
+): boolean {
+  if (!columnRanges) {
+    return true;
+  }
+
+  return columns.every((column) => {
+    if (!column.range) {
+      return true;
+    }
+
+    return isDataTableValueInRange(
+      getDataTableColumnAccessor(row, column),
+      getDataTableColumnRange(columnRanges, column.id),
+      column.range,
+    );
+  });
+}
+
+/**
+ * Every result selected through "Select all results" on server data: `null`
+ * for only the ids in `selection`, or every row that matches the current
+ * filters and search except the `excluded` ids.
+ */
+export type DataTableResultsSelection = null | { excluded: string[] };
+
+/**
+ * What the offer above the header shows: nothing, the offer to select every
+ * result, or the note that every result is selected.
+ */
+export type DataTableSelectAllOffer = "none" | "offer" | "selected";
+
+/**
+ * Whether the table may select every result on server data: when
+ * `resultsSelection` or its handler is bound.
+ */
+export function isDataTableResultsSelectionEnabled(
+  resultsSelection: undefined | DataTableResultsSelection,
+  hasResultsSelectionHandler: boolean,
+): boolean {
+  return resultsSelection !== undefined || hasResultsSelectionHandler;
+}
+
+/**
+ * Whether a row is selected while every result is.
+ */
+export function isDataTableRowInResults(
+  resultsSelection: DataTableResultsSelection,
+  rowId: string,
+): boolean {
+  return (
+    resultsSelection !== null && !resultsSelection.excluded.includes(rowId)
+  );
+}
+
+/**
+ * Next `resultsSelection` after checking or unchecking one row while every
+ * result is selected. `null` once every result is unchecked.
+ */
+export function toggleDataTableResultsRow(
+  resultsSelection: DataTableResultsSelection,
+  rowId: string,
+  selected: boolean,
+  totalCount: number,
+): DataTableResultsSelection {
+  return toggleDataTableResultsPage(
+    resultsSelection,
+    [rowId],
+    selected,
+    totalCount,
+  );
+}
+
+/**
+ * Next `resultsSelection` after the header checkbox, while every result is
+ * selected: it checks or unchecks the rows of the page. `null` once every
+ * result is unchecked.
+ */
+export function toggleDataTableResultsPage(
+  resultsSelection: DataTableResultsSelection,
+  pageIds: string[],
+  selected: boolean,
+  totalCount: number,
+): DataTableResultsSelection {
+  if (resultsSelection === null) {
+    return null;
+  }
+
+  const excluded = selected
+    ? difference(resultsSelection.excluded, pageIds)
+    : union(resultsSelection.excluded, pageIds);
+
+  if (excluded.length >= totalCount) {
+    return null;
+  }
+
+  return { excluded };
+}
+
+/**
+ * How many rows are selected: the ids in `selection`, or every result but
+ * the excluded ones.
+ */
+export function getDataTableSelectedCount(input: {
+  resultsSelection: DataTableResultsSelection;
+  selection: string[];
+  totalCount: number;
+}): number {
+  if (input.resultsSelection !== null) {
+    return Math.max(
+      0,
+      input.totalCount - input.resultsSelection.excluded.length,
+    );
+  }
+
+  return input.selection.length;
+}
+
+/**
+ * Header checkbox state while every result is selected: the page rows that
+ * are not excluded count as selected.
+ */
+export function getDataTableResultsSelectAllState(
+  pageIds: string[],
+  resultsSelection: DataTableResultsSelection,
+): { checked: boolean; indeterminate: boolean } {
+  if (resultsSelection === null) {
+    return { checked: false, indeterminate: false };
+  }
+
+  return getDataTableSelectAllState(
+    pageIds,
+    difference(pageIds, resultsSelection.excluded),
+  );
+}
+
+/**
+ * Whether to offer selecting every result, after the header checkbox selected
+ * the whole page. On client data every filtered row is known (`resultIds`).
+ * On server data the offer needs `resultsSelection` to be enabled.
+ */
+export function getDataTableSelectAllOffer(input: {
+  multiple: boolean;
+  pageIds: string[];
+  resultIds?: string[];
+  resultsEnabled: boolean;
+  resultsSelection: DataTableResultsSelection;
+  selection: string[];
+  serverPaged: boolean;
+  totalCount: number;
+}): DataTableSelectAllOffer {
+  if (!input.multiple || input.pageIds.length === 0) {
+    return "none";
+  }
+
+  if (input.serverPaged) {
+    if (!input.resultsEnabled) {
+      return "none";
+    }
+
+    if (input.resultsSelection !== null) {
+      return "selected";
+    }
+
+    const pageSelected = getDataTableSelectAllState(
+      input.pageIds,
+      input.selection,
+    ).checked;
+
+    return pageSelected && input.totalCount > input.pageIds.length
+      ? "offer"
+      : "none";
+  }
+
+  const resultIds = input.resultIds ?? [];
+
+  if (resultIds.length <= input.pageIds.length) {
+    return "none";
+  }
+
+  if (difference(resultIds, input.selection).length === 0) {
+    return "selected";
+  }
+
+  return getDataTableSelectAllState(input.pageIds, input.selection).checked
+    ? "offer"
+    : "none";
+}
+
+/**
+ * Fields of an action in the actions menu, shared by React and Vue.
+ */
+export type DataTableActionItemBase<C> = {
+  /**
+   * `"error"` for destructive actions.
+   */
+  color?: "error";
+
+  /**
+   * Always disabled.
+   */
+  disabled?: boolean;
+
+  /**
+   * Menu label.
+   */
+  label: string;
+
+  /**
+   * Disabled while nothing is selected.
+   */
+  needsSelection?: boolean;
+
+  /**
+   * Runs the action with the state of the table.
+   */
+  onSelect?: (context: C) => void;
+};
+
+/**
+ * What an action receives: the state the app sends to its endpoint, and a
+ * way to clear the selection afterwards.
+ */
+export type DataTableActionContext = {
+  clearSelection: () => void;
+  columnRanges: DataTableColumnRanges;
+  columnSearch: DataTableColumnSearch;
+  filters: DataTableFilters;
+  resultsSelection: DataTableResultsSelection;
+  search: string;
+  selection: string[];
+  sorting: DataTableSorting;
+};
+
+/**
+ * Whether an action is disabled: always, or while nothing is selected.
+ */
+export function isDataTableActionDisabled(
+  item: Pick<DataTableActionItemBase<unknown>, "disabled" | "needsSelection">,
+  selectedCount: number,
+): boolean {
+  return (
+    item.disabled === true ||
+    (item.needsSelection === true && selectedCount === 0)
+  );
+}
+
+/**
+ * Whether any action depends on the selection, so the actions button shows
+ * the selected count.
+ */
+export function hasDataTableSelectionActions(
+  groups: {
+    items: Pick<DataTableActionItemBase<unknown>, "needsSelection">[];
+  }[],
+): boolean {
+  return groups.some((group) => {
+    return group.items.some((item) => item.needsSelection === true);
+  });
 }

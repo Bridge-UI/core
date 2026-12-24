@@ -31,9 +31,11 @@ import {
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
+  createSwipeGesture,
   isModalBackdropClick,
   requestAfterNextPaint,
   type FocusTrap,
+  type SwipeDirection,
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
@@ -136,6 +138,11 @@ export type UseModalBaseOptions = {
    * Pre-assigned stack id. When omitted, the stack generates a UUID.
    */
   stackId?: string;
+
+  /**
+   * Where a swipe closes the panel, or `null` to turn the gesture off.
+   */
+  swipeDirection?: MaybeRefOrGetter<null | SwipeDirection>;
 
   /**
    * Whether the resolved transition animates.
@@ -515,6 +522,38 @@ export function useModalBase(options: UseModalBaseOptions) {
       panelPosition.value = BOTTOM_PANEL_POSITION;
     },
     { immediate: true },
+  );
+
+  watch(
+    () => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      return [
+        show.value,
+        active.value,
+        canClose.value,
+        panelRef.value,
+        direction?.axis,
+        direction?.sign,
+      ] as const;
+    },
+    ([isShown, isActive, closable, panel], _previous, onCleanup) => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      if (!isShown || !isActive || !closable || !direction || !panel) {
+        return;
+      }
+
+      const gesture = createSwipeGesture(panel, {
+        ...direction,
+        onSwipe: () => {
+          requestClose("swipe");
+        },
+      });
+
+      onCleanup(gesture.destroy);
+    },
+    { flush: "post", immediate: true },
   );
 
   // Updates the open layer: pushing it again would give it a new id and

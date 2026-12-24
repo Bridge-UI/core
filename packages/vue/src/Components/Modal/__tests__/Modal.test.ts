@@ -902,3 +902,78 @@ test("it should cascade a modal below a drawer", async () => {
 
   wrapper.unmount();
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+function findDialog() {
+  return document.body.querySelector('[role="dialog"]')!;
+}
+
+test("it should close a bottom modal swiped down with the swipe reason", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  const wrapper = mountModal({
+    props: {
+      beforeClose,
+      modelValue: true,
+      transition: "none",
+      swipeToClose: true,
+      align: "bottom-center",
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "swipe" });
+});
+
+test("it should ignore a swipe on a modal that is not at the bottom", async () => {
+  const wrapper = mountModal({
+    props: { modelValue: true, transition: "none", swipeToClose: true },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+});
+
+test("it should ignore a swipe on a persistent modal", async () => {
+  const wrapper = mountModal({
+    props: {
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+      swipeToClose: true,
+      align: "bottom-center",
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+});

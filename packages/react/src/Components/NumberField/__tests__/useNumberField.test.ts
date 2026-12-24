@@ -71,3 +71,11 @@ test("it should round decimal steps", () => {
 
   expect(onChange).toHaveBeenCalledWith(0.3);
 });
+
+test("it should keep a null value empty", () => {
+  const { result } = renderHook(() =>
+    useNumberField({ value: null, defaultValue: 3 }),
+  );
+
+  expect(result.current.stepperFieldProps.value).toBe("");
+});

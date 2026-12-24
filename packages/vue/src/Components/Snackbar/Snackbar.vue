@@ -30,6 +30,7 @@ const props = withDefaults(defineProps<SnackbarOwnProps>(), {
   closeButton: true,
   teleportTo: "body",
   progressbar: undefined,
+  swipeToClose: undefined,
   position: "bottom-center",
 });
 
@@ -62,6 +63,7 @@ const {
     closeButton: true,
     progressbar: false,
     teleportTo: "body",
+    swipeToClose: true,
     transition: "slide",
     position: "bottom-center",
   },

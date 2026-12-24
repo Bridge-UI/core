@@ -229,6 +229,14 @@ export interface SnackbarOwnProps {
   stackState?: SnackbarStackState;
 
   /**
+   * Closes the snackbar when it is dragged sideways with a finger. A mouse or
+   * a pen never drags it. Turn it off for a snackbar that has to be answered.
+   *
+   * @default true
+   */
+  swipeToClose?: boolean;
+
+  /**
    * Portal target. `false` renders inline without layer stack.
    *
    * @default "body"

@@ -211,6 +211,12 @@ function mountDialogHost(onSetup: (dialog: DialogApi) => void) {
   });
 }
 
+function findLink(label: string) {
+  return Array.from(document.body.querySelectorAll("a")).find(
+    (link) => link.textContent?.trim() === label,
+  );
+}
+
 function pressEscape() {
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
 }
@@ -310,6 +316,37 @@ test("it should keep the dialog open while an async action runs", async () => {
   action.resolve();
 
   expect(await answer).toBe(true);
+});
+
+test("it should run a link action once and disable the other link while it runs", async () => {
+  const action = Promise.withResolvers<void>();
+  const onClick = vi.fn(() => action.promise);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      actions: {
+        reject: { link: {}, label: "Cancel" },
+        accept: { onClick, link: {}, label: "Delete" },
+      },
+    });
+  });
+  await flushPromises();
+
+  findLink("Delete")!.click();
+  findLink("Delete")!.click();
+  findLink("Cancel")!.click();
+  await nextTick();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(findLink("Delete")?.getAttribute("aria-disabled")).toBe("true");
+  expect(findLink("Cancel")?.getAttribute("aria-disabled")).toBe("true");
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+
+  action.resolve();
+  await flushPromises();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
 });
 
 test("it should keep the dialog open when the action returns false", async () => {

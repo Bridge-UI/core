@@ -26,9 +26,11 @@ import {
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
+  createSwipeGesture,
   isModalBackdropClick,
   requestAfterNextPaint,
   type FocusTrap,
+  type SwipeDirection,
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
@@ -122,6 +124,11 @@ export type UseModalBaseOptions = {
   stackId?: string;
 
   /**
+   * Where a swipe closes the panel, or `null` to turn the gesture off.
+   */
+  swipeDirection?: null | SwipeDirection;
+
+  /**
    * Whether the resolved transition animates.
    */
   transitionEnabled: boolean;
@@ -164,6 +171,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     transitionEnabled,
     disableEnforceFocus,
     disableRestoreFocus,
+    swipeDirection = null,
   } = options;
 
   const [active, setActive] = useState(show);
@@ -518,6 +526,23 @@ export function useModalBase(options: UseModalBaseOptions) {
     disableEnforceFocus,
     disableRestoreFocus,
   ]);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+
+    if (!show || !active || persistent || !swipeDirection || !panel) {
+      return;
+    }
+
+    const gesture = createSwipeGesture(panel, {
+      ...swipeDirection,
+      onSwipe: () => {
+        latestRequestCloseRef.current("swipe");
+      },
+    });
+
+    return gesture.destroy;
+  }, [show, active, persistent, swipeDirection?.axis, swipeDirection?.sign]);
 
   useEffect(() => {
     return () => {

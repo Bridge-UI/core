@@ -52,7 +52,7 @@ function CustomerForm() {
 }
 ```
 
-`dialog` comes from `useDialogAction()`. `beforeClose` runs when the user asks to close the drawer (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`show={false}`, `close(id)`) skips the guard.
+`dialog` comes from `useDialogAction()`. `beforeClose` runs when the user asks to close the drawer (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"`, `"swipe"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`show={false}`, `close(id)`) skips the guard.
 
 ### Stack effect
 
@@ -63,6 +63,16 @@ function CustomerForm() {
 ```
 
 `stackEffect` decides what the drawer does while another `Modal` or `Drawer` is open above it: `"dim"` (default) keeps it in place under the new backdrop, `"cascade"` shrinks it and moves it so its edge shows behind the new panel (away from its side of the screen), `"hide"` fades it out until the new one closes, and `"blur"` blurs it. With `cascade`, `hide` and `blur`, only the first layer darkens the page. Set `components.Drawer.defaultProps.stackEffect` on `BridgeUIProvider` to use one effect in the whole app.
+
+### Swipe to close
+
+```tsx
+<Drawer swipeToClose show={open} placement="right" onShowChange={setOpen}>
+  <Filters />
+</Drawer>
+```
+
+`swipeToClose` lets a drawer close when it is dragged with a finger toward the edge it comes from: left for `placement="left"`, down for `"bottom"`, and so on. The gesture starts only when the content under the finger is scrolled to its start, so scrolling a long drawer never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. Escape and the overlay keep working.
 
 ### Placements
 
@@ -182,6 +192,7 @@ const footer = (
 | `scroll`              | `DrawerScroll`      | "paper" | Where scroll happens: the page (`body`) or the drawer panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `DrawerSize`        | "md"    | Panel size along the placement axis (width for `left`/`right`, height for `top`/`bottom`).                                              |
 | `stackEffect`         | `ModalStackEffect`  | "dim"   | What the drawer does while another `Modal` or `Drawer` is open above it: `dim`, `cascade`, `hide` or `blur`.                            |
+| `swipeToClose`        | `boolean`           | `false` | When true, the drawer closes when dragged toward its edge with a finger.                                                                |
 | `teleportTo`          | `string \| false`   | "body"  | Where to portal the drawer. Pass `false` to render in place.                                                                            |
 | `transition`          | `DrawerTransition`  | "slide" | Enter/leave animation for overlay and panel.                                                                                            |
 
