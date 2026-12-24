@@ -1,6 +1,6 @@
 // ** External Imports
 import { get, omit } from "es-toolkit/compat";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 // ** Core Imports
 import {
@@ -8,14 +8,20 @@ import {
   DRAWER_LEAVE_FALLBACK_MS,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
+  getStackEffectStyle,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
+  STACK_EFFECT_COVER_OVERLAY_CLASS,
+  STACK_EFFECT_TRANSITION_CLASS,
+  type StackEffectSide,
 } from "@bridge-ui/core/Layer";
 import {
   drawerBlurProps as blurProps,
   drawerPlacementPanelProps as placementPanelProps,
   drawerPlacementProps as placementProps,
   drawerSizeProps as sizeProps,
+  modalStackEffectProps as stackEffectProps,
   type DrawerTransition,
 } from "@bridge-ui/core/Tokens";
 import {
@@ -51,12 +57,16 @@ const drawerBridgeKeys = [
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
+  "stackEffect",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -71,6 +81,7 @@ type DrawerLibDefaults = LibDefaultsShape<
   | "placement"
   | "teleportTo"
   | "transition"
+  | "stackEffect"
   | "closeOnEscape"
   | "closeOnOverlay"
 >;
@@ -194,6 +205,29 @@ export function useDrawer(
     return get(sizeItem, axis);
   }, [merged.size, merged.placement, bridgeDrawer?.tokens?.size]);
 
+  const stackEffectClass = useMemo(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      stackEffectProps,
+      bridgeDrawer?.tokens?.stackEffect,
+    );
+
+    return get(classes, merged.stackEffect);
+  }, [merged.stackEffect, bridgeDrawer?.tokens?.stackEffect]);
+
+  const hasStackEffect = derived(() => {
+    return Boolean(merged.stackEffect) && merged.stackEffect !== "dim";
+  });
+
+  const stackEffectSide = derived((): StackEffectSide => {
+    const placement = merged.placement as string;
+
+    if (["top", "left", "right", "bottom"].includes(placement)) {
+      return placement as StackEffectSide;
+    }
+
+    return "center";
+  });
+
   const panelTransitionClass = derived(() => {
     return getDrawerPanelTransitionClass(effectiveTransition, merged.placement);
   });
@@ -202,11 +236,21 @@ export function useDrawer(
     return getDrawerOverlayTransitionClass(effectiveTransition);
   });
 
+  const swipeDirection = derived(() => {
+    if (merged.swipeToClose !== true) {
+      return null;
+    }
+
+    return getDrawerSwipeDirection(merged.placement);
+  });
+
   const {
     mounted,
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -217,10 +261,13 @@ export function useDrawer(
     onClose,
     stackId,
     onShowChange,
+    swipeDirection,
     transitionEnabled,
     partDataKey: "drawerPart",
     autoFocus: merged.autoFocus,
     persistent: merged.persistent,
+    beforeClose: merged.beforeClose,
+    stackEffect: merged.stackEffect,
     keepMounted: merged.keepMounted,
     closeOnEscape: merged.closeOnEscape,
     closeOnOverlay: merged.closeOnOverlay,
@@ -261,6 +308,7 @@ export function useDrawer(
         className: cn({
           "fixed inset-0 bg-black/50": true,
           [blurClass ?? ""]: true,
+          [STACK_EFFECT_COVER_OVERLAY_CLASS]: panelPosition.coversEffect,
           [overlayTransitionClass]: transitionEnabled,
           [get(mergedClasses, "overlay") ?? ""]: true,
         }),
@@ -272,11 +320,19 @@ export function useDrawer(
     return mergePartBind(
       customProps?.wrapper,
       {},
-      cn({
-        "flex min-h-full w-full transform p-0": true,
-        [placementClass ?? ""]: true,
-        [get(mergedClasses, "wrapper") ?? ""]: true,
-      }),
+      {
+        style: getStackEffectStyle(
+          panelPosition.depth,
+          stackEffectSide,
+        ) as CSSProperties,
+        className: cn({
+          "flex min-h-full w-full transform p-0": true,
+          [placementClass ?? ""]: true,
+          [STACK_EFFECT_TRANSITION_CLASS]: hasStackEffect,
+          [stackEffectClass ?? ""]: panelPosition.depth > 0,
+          [get(mergedClasses, "wrapper") ?? ""]: true,
+        }),
+      },
     );
   });
 
@@ -289,12 +345,14 @@ export function useDrawer(
         "aria-modal": true,
         "aria-label": merged.ariaLabel,
         "aria-labelledby": merged.ariaLabelledBy,
+        "aria-describedby": merged.ariaDescribedBy,
       },
       {
         "data-drawer-part": "panel",
         "data-state": transitionState,
         className: cn({
           "relative rounded-none": true,
+          "touch-pan-y": swipeDirection?.axis === "x",
           [sizeClass ?? ""]: true,
           [placementPanelClass ?? ""]: true,
           "overflow-y-auto bridge-scroll-fade-y bridge-hide-scrollbar":
@@ -313,6 +371,7 @@ export function useDrawer(
     panelBind,
     overlayBind,
     wrapperBind,
+    closeContext,
     handleOverlayClick,
     handleWrapperClick,
   };

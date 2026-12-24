@@ -1,7 +1,9 @@
 // ** Exports
 export type {
   BridgeDialogActionProps,
+  BridgeDialogAlertOptions,
   BridgeDialogApi,
+  BridgeDialogConfirmOptions,
   BridgeDialogContentProps,
   BridgeDialogEntry,
   BridgeDialogHostProps,
@@ -10,6 +12,7 @@ export type {
   BridgeDialogShellProps,
   BridgeDialogUpdateOptions,
   DialogAction,
+  DialogActionRole,
   DialogActions,
 } from "@/Actions/Dialog/bridgeDialog.types";
 /** @internal */

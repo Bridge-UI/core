@@ -25,7 +25,10 @@ import {
   type LayerStackHandle,
   type SnackbarPauseReason,
 } from "@bridge-ui/core/Layer";
-import { requestAfterNextPaint } from "@bridge-ui/core/Runtime";
+import {
+  createSwipeGesture,
+  requestAfterNextPaint,
+} from "@bridge-ui/core/Runtime";
 import {
   snackbarColorProps,
   snackbarPaddingProps,
@@ -77,6 +80,7 @@ const snackbarBridgeKeys = [
   "customProps",
   "description",
   "progressbar",
+  "swipeToClose",
 ] as const satisfies readonly (keyof SnackbarOwnProps)[];
 
 type SnackbarLibDefaults = LibDefaultsShape<
@@ -90,6 +94,7 @@ type SnackbarLibDefaults = LibDefaultsShape<
   | "transition"
   | "closeButton"
   | "progressbar"
+  | "swipeToClose"
 >;
 
 type SnackbarMerged = MergeLibDefaults<SnackbarOwnProps, SnackbarLibDefaults>;
@@ -282,6 +287,10 @@ export function useSnackbar(
 
   const isPortaled = derived(() => {
     return merged.teleportTo !== false;
+  });
+
+  const swipeEnabled = derived(() => {
+    return merged.swipeToClose !== false;
   });
 
   if (show && stackOrderRef.current === null && isPortaled) {
@@ -586,6 +595,25 @@ export function useSnackbar(
     });
   }, [durationMs, showProgress, merged.timerKey]);
 
+  useEffect(() => {
+    const panel = panelRef.current;
+
+    if (!show || !rendered || !swipeEnabled || !panel) {
+      return;
+    }
+
+    const gesture = createSwipeGesture(panel, {
+      axis: "x",
+      exit: true,
+      fade: true,
+      onSwipe: () => {
+        requestClose();
+      },
+    });
+
+    return gesture.destroy;
+  }, [show, rendered, swipeEnabled]);
+
   // A button removed by an update takes the focus with it without a blur event.
   useEffect(() => {
     if (
@@ -685,6 +713,7 @@ export function useSnackbar(
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
         "bg-white border border-dark-200 shadow-lg shadow-black/5": true,
         "dark:bg-dark-800 dark:border-dark-700": true,
+        "touch-pan-y": swipeEnabled,
         [get(roundedClass, "base") ?? ""]: true,
         [panelTransitionClass]: transitionEnabled,
         [get(mergedClasses, "root") ?? ""]: true,

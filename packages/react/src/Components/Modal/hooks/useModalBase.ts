@@ -1,4 +1,5 @@
 // ** External Imports
+import { isEqual } from "es-toolkit/compat";
 import {
   useEffect,
   useLayoutEffect,
@@ -11,18 +12,25 @@ import {
 // ** Core Imports
 import {
   acquireLayerStackOrder,
+  createModalCloseGuard,
   getLayerFocusTrapGuards,
+  getLayerPanelPosition,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
+  type LayerPanelPosition,
   type LayerStackHandle,
+  type ModalBeforeClose,
+  type ModalCloseReason,
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
+  createSwipeGesture,
   isModalBackdropClick,
   requestAfterNextPaint,
   type FocusTrap,
+  type SwipeDirection,
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
@@ -36,6 +44,12 @@ export type UseModalBaseOptions = {
    * Moves focus into the panel when it opens.
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs before the panel closes at the user's request. Returning `false`,
+   * or a promise of `false`, keeps it open.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Whether Escape closes the panel (top-most layer only).
@@ -99,9 +113,20 @@ export type UseModalBaseOptions = {
   show: boolean;
 
   /**
+   * What the panel does while another one is open above it, read by the
+   * panels above it.
+   */
+  stackEffect?: string;
+
+  /**
    * Pre-assigned stack id. When omitted, the stack generates a UUID.
    */
   stackId?: string;
+
+  /**
+   * Where a swipe closes the panel, or `null` to turn the gesture off.
+   */
+  swipeDirection?: null | SwipeDirection;
 
   /**
    * Whether the resolved transition animates.
@@ -115,6 +140,14 @@ export type UseModalBaseOptions = {
 };
 
 /**
+ * Position of a panel with no panel above or below it.
+ */
+const BOTTOM_PANEL_POSITION: LayerPanelPosition = {
+  depth: 0,
+  coversEffect: false,
+};
+
+/**
  * Open / close lifecycle shared by Modal and Drawer: mount, enter / leave
  * transitions, layer stack, scroll lock, focus trap and close requests.
  */
@@ -125,6 +158,8 @@ export function useModalBase(options: UseModalBaseOptions) {
     stackId,
     autoFocus,
     persistent,
+    stackEffect,
+    beforeClose,
     keepMounted,
     partDataKey,
     onShowChange,
@@ -136,19 +171,26 @@ export function useModalBase(options: UseModalBaseOptions) {
     transitionEnabled,
     disableEnforceFocus,
     disableRestoreFocus,
+    swipeDirection = null,
   } = options;
 
   const [active, setActive] = useState(show);
   const [mounted, setMounted] = useState(show);
+  const [closeGuard] = useState(createModalCloseGuard);
   const [stackZIndex, setStackZIndex] = useState(LAYER_STACK_BASE_Z_INDEX);
 
   const [transitionState, setTransitionState] = useState<"open" | "closed">(
     "closed",
   );
 
+  const [panelPosition, setPanelPosition] = useState<LayerPanelPosition>(
+    BOTTOM_PANEL_POSITION,
+  );
+
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const showRef = useRef(show);
   const lastShowRef = useRef(false);
   const layerStackIdRef = useRef("");
   const pendingLeaveRef = useRef(false);
@@ -174,6 +216,7 @@ export function useModalBase(options: UseModalBaseOptions) {
   }
 
   lastShowRef.current = show;
+  showRef.current = show;
 
   if (!show && !mounted && stackOrderRef.current !== null) {
     stackOrderRef.current = null;
@@ -232,6 +275,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function startLeave() {
     cancelEnterPaint();
+    stackHandleRef.current?.setClosing(true);
     stackHandleRef.current?.releaseScrollLock();
     pendingLeaveRef.current = true;
 
@@ -262,6 +306,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function scheduleOpen() {
     // Reopened while leaving: the leave released the scroll lock.
+    stackHandleRef.current?.setClosing(false);
     stackHandleRef.current?.restoreScrollLock();
     pendingLeaveRef.current = false;
     clearLeaveFallback();
@@ -306,11 +351,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
   }
 
-  function requestClose() {
-    if (persistent) {
-      return;
-    }
-
+  function closeNow() {
     if (!transitionEnabled) {
       setShow(false);
 
@@ -324,12 +365,29 @@ export function useModalBase(options: UseModalBaseOptions) {
     startLeave();
   }
 
+  /**
+   * Runs `beforeClose` and closes when it allows it. `persistent` blocks
+   * Escape and the overlay, not a request from the content.
+   */
+  function requestClose(reason: ModalCloseReason) {
+    if (persistent && reason !== "request") {
+      return;
+    }
+
+    closeGuard.request(reason, beforeClose, () => {
+      // An async answer may arrive after the panel closed by other means.
+      if (showRef.current) {
+        latestCloseRef.current();
+      }
+    });
+  }
+
   function handleOverlayClick() {
     if (closeOnOverlay === false || persistent) {
       return;
     }
 
-    requestClose();
+    requestClose("overlay");
   }
 
   function handleWrapperClick(event: MouseEvent<HTMLDivElement>) {
@@ -339,6 +397,24 @@ export function useModalBase(options: UseModalBaseOptions) {
 
     handleOverlayClick();
   }
+
+  /**
+   * Latest close and close request: an async `beforeClose` answer and the
+   * stable context of `useModalClose()` call them after later renders.
+   */
+  const latestCloseRef = useRef(closeNow);
+  const latestRequestCloseRef = useRef(requestClose);
+
+  latestCloseRef.current = closeNow;
+  latestRequestCloseRef.current = requestClose;
+
+  const [closeContext] = useState(() => {
+    return {
+      requestClose: () => {
+        latestRequestCloseRef.current("request");
+      },
+    };
+  });
 
   useLayoutEffect(() => {
     if (show) {
@@ -377,7 +453,7 @@ export function useModalBase(options: UseModalBaseOptions) {
           return;
         }
 
-        requestClose();
+        requestClose("escape");
       },
     };
   });
@@ -392,7 +468,9 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
 
     const handle = pushLayerStack({
+      stackEffect,
       id: stackId,
+      kind: "panel",
       trapsFocus: true,
       order: stackOrderRef.current,
       container: rootRef.current ?? undefined,
@@ -418,6 +496,10 @@ export function useModalBase(options: UseModalBaseOptions) {
   useLayoutEffect(() => {
     stackHandleRef.current?.setLockScroll(disableScrollLock !== true);
   }, [disableScrollLock]);
+
+  useLayoutEffect(() => {
+    stackHandleRef.current?.setStackEffect(stackEffect);
+  }, [stackEffect]);
 
   useLayoutEffect(() => {
     if (!active || transitionState !== "open" || !panelRef.current) {
@@ -446,6 +528,23 @@ export function useModalBase(options: UseModalBaseOptions) {
   ]);
 
   useEffect(() => {
+    const panel = panelRef.current;
+
+    if (!show || !active || persistent || !swipeDirection || !panel) {
+      return;
+    }
+
+    const gesture = createSwipeGesture(panel, {
+      ...swipeDirection,
+      onSwipe: () => {
+        latestRequestCloseRef.current("swipe");
+      },
+    });
+
+    return gesture.destroy;
+  }, [show, active, persistent, swipeDirection?.axis, swipeDirection?.sign]);
+
+  useEffect(() => {
     return () => {
       if (leaveFallbackTimeoutRef.current !== null) {
         clearTimeout(leaveFallbackTimeoutRef.current);
@@ -458,24 +557,32 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   useEffect(() => {
     if (!active) {
+      setPanelPosition(BOTTOM_PANEL_POSITION);
+
       return;
     }
 
-    function syncZIndex() {
+    function syncStackState() {
       const snapshot = getLayerStackEntry(layerStackIdRef.current);
 
       if (!snapshot) {
         return;
       }
 
+      const position = getLayerPanelPosition(snapshot.id);
+
       setStackZIndex((previous) => {
         return previous === snapshot.zIndex ? previous : snapshot.zIndex;
       });
+
+      setPanelPosition((previous) => {
+        return isEqual(previous, position) ? previous : position;
+      });
     }
 
-    syncZIndex();
+    syncStackState();
 
-    return subscribeLayerStack(syncZIndex);
+    return subscribeLayerStack(syncStackState);
   }, [active]);
 
   return {
@@ -483,6 +590,8 @@ export function useModalBase(options: UseModalBaseOptions) {
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,

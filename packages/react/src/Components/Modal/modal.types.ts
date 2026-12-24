@@ -2,11 +2,13 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { ModalBeforeClose } from "@bridge-ui/core/Layer";
 import type {
   ModalAlign,
   ModalBlur,
   ModalScroll,
   ModalSize,
+  ModalStackEffect,
   ModalTransition,
 } from "@bridge-ui/core/Tokens";
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
@@ -16,6 +18,7 @@ export interface ModalSizeOverrides {}
 export interface ModalAlignOverrides {}
 export interface ModalScrollOverrides {}
 export interface ModalTransitionOverrides {}
+export interface ModalStackEffectOverrides {}
 
 export interface ModalClasses {
   /**
@@ -76,11 +79,41 @@ export interface ModalOwnProps {
   align?: MergeProps<ModalAlign, ModalAlignOverrides>;
 
   /**
+   * Id of the element that describes the dialog (`aria-describedby`), such as
+   * its description text.
+   *
+   * @default undefined
+   */
+  ariaDescribedBy?: string;
+
+  /**
+   * Accessible name for the dialog panel (`aria-label`).
+   *
+   * @default undefined
+   */
+  ariaLabel?: string;
+
+  /**
+   * Id of the element that labels the dialog (`aria-labelledby`). Prefer over `ariaLabel` when a visible title exists.
+   *
+   * @default undefined
+   */
+  ariaLabelledBy?: string;
+
+  /**
    * When true, focuses the first focusable element inside the dialog on open.
    *
    * @default false
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs when the user asks to close the modal (Escape, the overlay, or
+   * `requestClose()` from `useModalClose()`), with the `reason`. Returning
+   * `false`, or a promise of `false`, keeps it open. Not called when `show`
+   * changes or the modal is closed by code.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Backdrop blur on the overlay.
@@ -204,11 +237,32 @@ export interface ModalOwnProps {
   size?: MergeProps<ModalSize, ModalSizeOverrides>;
 
   /**
+   * What the modal does while another `Modal` or `Drawer` is open above it:
+   * `"dim"` keeps it in place under the new backdrop, `"cascade"` shrinks
+   * and moves it so its edge shows, `"hide"` fades it out and `"blur"`
+   * blurs it. Above one with an effect, only the first layer darkens the
+   * page.
+   *
+   * @default "dim"
+   */
+  stackEffect?: MergeProps<ModalStackEffect, ModalStackEffectOverrides>;
+
+  /**
    * Stack id assigned when the modal opens. Set by BridgeModalHost; do not set in app code.
    *
    * @internal
    */
   stackId?: string;
+
+  /**
+   * Closes the modal when it is dragged down with a finger. Only a modal
+   * aligned to the bottom (`bottom-*`) uses it. The gesture starts only when
+   * the content under the finger is scrolled to its top, goes through
+   * `beforeClose` with the reason `"swipe"`, and `persistent` turns it off.
+   *
+   * @default false
+   */
+  swipeToClose?: boolean;
 
   /**
    * Where to portal the modal. Pass `false` to render in place.

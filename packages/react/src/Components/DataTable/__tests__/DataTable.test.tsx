@@ -945,7 +945,7 @@ test("it should hide a column without a hiddenColumns binding", () => {
   );
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Role" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Role" }));
 
   expect(document.querySelector("thead")?.textContent).toContain("Name");
   expect(document.querySelector("thead")?.textContent).not.toContain("Role");
@@ -974,7 +974,7 @@ test("it should toggle a column from the columns menu", () => {
   );
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Role" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Role" }));
 
   expect(screen.queryByRole("button", { name: "OK" })).toBeNull();
   expect(onHiddenColumnsChange).toHaveBeenCalledWith(["role"]);
@@ -1059,9 +1059,9 @@ test("it should open column visibility in a modal when columnsOverlay is modal",
 
   fireEvent.click(screen.getAllByRole("button", { name: "Columns" })[0]!);
 
+  expect(screen.getByText("Toggle columns")).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: "Role" })).toBeTruthy();
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
-  expect(document.body.querySelector('[role="dialog"] .w-5')).not.toBeNull();
 });
 
 test("it should render toolbarActions beside search", () => {
@@ -1560,4 +1560,751 @@ test("it should keep its selection controls out of a surrounding group", () => {
 
   expect(selectAll?.readOnly).toBe(false);
   expect(selectAll?.hasAttribute("aria-invalid")).toBe(false);
+});
+
+const manyRows: User[] = Array.from({ length: 5 }, (_, index) => {
+  return { role: "Engineer", id: String(index + 1), name: `User ${index + 1}` };
+});
+
+test("it should filter rows without a filters binding", () => {
+  render(<DataTable rows={rows} columns={filterColumns} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Engineer" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(screen.queryByText("Alan Turing")).toBeNull();
+  expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+});
+
+test("it should search a column without a columnSearch binding", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={[
+        {
+          id: "name",
+          header: "Name",
+          searchable: true,
+          cell: (row) => row.name,
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
+    target: { value: "Ada" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(screen.queryByText("Alan Turing")).toBeNull();
+  expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+});
+
+test("it should expand a row without an expanded binding", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      slots={{ expanded: (row) => `Detail ${row.name}` }}
+    />,
+  );
+
+  const button = screen.getAllByRole("button", { name: "Expand row" })[0]!;
+
+  fireEvent.click(button);
+
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+});
+
+test("it should keep the selection with only onSelectionChange", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+    />,
+  );
+
+  const checkbox = screen.getAllByRole("checkbox", { name: "Select row" })[0]!;
+
+  fireEvent.click(checkbox);
+
+  expect(onSelectionChange).toHaveBeenCalledWith(["1"]);
+  expect((checkbox as HTMLInputElement).checked).toBe(true);
+});
+
+test("it should count the selection summary against every row while searching", () => {
+  render(
+    <DataTable
+      showSearch
+      rows={rows}
+      columns={columns}
+      selection={["1", "2"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+    />,
+  );
+
+  fireEvent.change(screen.getByRole("textbox", { name: "Search" }), {
+    target: { value: "Ada" },
+  });
+
+  expect(screen.getByText("2 of 2 row(s) selected.")).toBeTruthy();
+});
+
+test("it should run an action with the state of the table", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[{ title: "Exports", items: [{ onSelect, label: "Export" }] }]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(screen.getByText("Exports")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export" }));
+
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(onSelect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      search: "",
+      filters: {},
+      sorting: null,
+      columnSearch: {},
+      selection: ["1"],
+      resultsSelection: null,
+    }),
+  );
+});
+
+test("it should clear the selection from the action context", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+      actions={[
+        {
+          items: [
+            {
+              label: "Block",
+              needsSelection: true,
+              onSelect: (context) => context.clearSelection(),
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Block" }));
+
+  expect(onSelectionChange).toHaveBeenCalledWith([]);
+});
+
+test("it should disable selection actions until a row is selected", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={rows}
+      selection={[]}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[
+        {
+          items: [
+            { label: "Export", onSelect: vi.fn() },
+            { onSelect, label: "Block", color: "error", needsSelection: true },
+          ],
+        },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+
+  const item = screen.getByRole("menuitem", { name: "Block" });
+
+  fireEvent.click(item);
+
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(item.getAttribute("tabindex")).toBe("0");
+  expect(item.className).toContain("text-error-600");
+  expect(item.getAttribute("aria-disabled")).toBe("true");
+  expect(
+    screen
+      .getByRole("menuitem", { name: "Export" })
+      .getAttribute("aria-disabled"),
+  ).toBeNull();
+});
+
+test("it should show the selected count on the actions button", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={columns}
+      selection={["1", "2"]}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      actions={[{ items: [{ label: "Block", needsSelection: true }] }]}
+    />,
+  );
+
+  expect(screen.getByRole("button", { name: "Actions 2" })).toBeTruthy();
+});
+
+test("it should offer every filtered row once the page is selected", () => {
+  const onSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      perPage={2}
+      rows={manyRows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+    />,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "Select all 5 results" }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+
+  expect(screen.getByRole("status").textContent).toBe(
+    "All 2 rows on this page are selected.",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Select all 5 results" }));
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith(["1", "2", "3", "4", "5"]);
+  expect(screen.getByRole("status").textContent).toBe(
+    "All 5 results are selected.",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+});
+
+test("it should select every server result through resultsSelection", () => {
+  const onSelectionChange = vi.fn();
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      columns={columns}
+      onPageChange={vi.fn()}
+      getRowId={(row) => row.id}
+      onSelectionChange={onSelectionChange}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Select all 40 results" }),
+  );
+
+  expect(onSelectionChange).toHaveBeenLastCalledWith([]);
+  expect(screen.getByText("40 of 40 row(s) selected.")).toBeTruthy();
+  expect(onResultsSelectionChange).toHaveBeenLastCalledWith({ excluded: [] });
+
+  fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]!);
+
+  expect(onResultsSelectionChange).toHaveBeenLastCalledWith({
+    excluded: ["1"],
+  });
+  expect(screen.getByRole("status").textContent).toBe(
+    "39 of 40 results selected.",
+  );
+});
+
+test("it should not offer every server result without resultsSelection", () => {
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      columns={columns}
+      onPageChange={vi.fn()}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+
+  expect(screen.queryByRole("button", { name: /Select all 40/ })).toBeNull();
+});
+
+test("it should clear every selected result when a filter changes", () => {
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={1}
+      rows={rows}
+      totalCount={40}
+      onPageChange={vi.fn()}
+      columns={filterColumns}
+      getRowId={(row) => row.id}
+      onSelectionChange={vi.fn()}
+      resultsSelection={{ excluded: [] }}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Engineer" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onResultsSelectionChange).toHaveBeenCalledWith(null);
+});
+
+test("it should keep every selected result when a filter is applied unchanged", () => {
+  const onPageChange = vi.fn();
+  const onFiltersChange = vi.fn();
+  const onResultsSelectionChange = vi.fn();
+
+  render(
+    <DataTable
+      page={2}
+      rows={rows}
+      totalCount={40}
+      columns={filterColumns}
+      getRowId={(row) => row.id}
+      onPageChange={onPageChange}
+      onSelectionChange={vi.fn()}
+      onFiltersChange={onFiltersChange}
+      resultsSelection={{ excluded: [] }}
+      onResultsSelectionChange={onResultsSelectionChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onPageChange).not.toHaveBeenCalled();
+  expect(onFiltersChange).not.toHaveBeenCalled();
+  expect(onResultsSelectionChange).not.toHaveBeenCalled();
+});
+
+test("it should mark visible columns and dim the ones that cannot hide", () => {
+  render(
+    <DataTable
+      rows={rows}
+      showColumnVisibility
+      columns={[
+        { id: "name", header: "Name", hideable: false },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+
+  const name = screen.getByRole("menuitemcheckbox", { name: "Name" });
+  const role = screen.getByRole("menuitemcheckbox", { name: "Role" });
+
+  fireEvent.click(name);
+  fireEvent.keyDown(role, { key: "Enter" });
+
+  expect(name.getAttribute("aria-checked")).toBe("true");
+  expect(name.getAttribute("aria-disabled")).toBe("true");
+  expect(role.getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByText("Toggle columns")).toBeTruthy();
+  expect(document.querySelector("thead")?.textContent).toBe("Name");
+});
+
+test("it should put the search first and the toolbar buttons last", () => {
+  render(
+    <DataTable
+      showSearch
+      rows={rows}
+      columns={columns}
+      showColumnVisibility
+      actions={[{ items: [{ label: "Export" }] }]}
+      slots={{ toolbarActions: <button type="button">Print</button> }}
+    />,
+  );
+
+  const order = Array.from(
+    document.querySelectorAll('input[aria-label="Search"], button'),
+  )
+    .map((element) => {
+      return element.getAttribute("aria-label") ?? element.textContent;
+    })
+    .slice(0, 4);
+
+  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(
+    screen.getByRole("button", { name: "Columns" }).querySelector(".sr-only"),
+  ).not.toBeNull();
+});
+
+type Order = { createdAt: Date; id: string; role: string; total: number };
+
+const orders: Order[] = [
+  { id: "1", total: 50, role: "eng", createdAt: new Date(2026, 1, 10) },
+  { id: "2", total: 150, role: "ops", createdAt: new Date(2026, 2, 31, 18) },
+];
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order" },
+  {
+    id: "role",
+    header: "Role",
+    filters: [
+      { value: "eng", label: "Engineer" },
+      { label: "Ops", value: "ops" },
+    ],
+  },
+  { id: "total", header: "Total", range: "number" },
+  { range: "date", id: "createdAt", header: "Created at" },
+];
+
+test("it should call onColumnRangesChange when a number range is applied", () => {
+  const onColumnRangesChange = vi.fn();
+
+  render(
+    <DataTable
+      rows={orders}
+      columnRanges={{}}
+      columns={orderColumns.slice(0, 3)}
+      onColumnRangesChange={onColumnRangesChange}
+    />,
+  );
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Filter column" })[1]);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "From" }), {
+    target: { value: "100" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onColumnRangesChange).toHaveBeenCalledWith({ total: { from: 100 } });
+});
+
+test("it should show From and To date fields for a date range", () => {
+  render(<DataTable rows={orders} columns={orderColumns.slice(3)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+
+  expect(screen.getByText("To")).toBeTruthy();
+  expect(screen.getByText("From")).toBeTruthy();
+});
+
+test("it should hide rows outside a client range", () => {
+  const { rerender } = render(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ total: { from: 100 } }}
+    />,
+  );
+
+  expect(screen.getByText("2")).toBeTruthy();
+  expect(screen.queryByText("1")).toBeNull();
+
+  rerender(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ createdAt: { to: new Date(2026, 2, 31) } }}
+    />,
+  );
+
+  expect(screen.getByText("1")).toBeTruthy();
+  expect(screen.getByText("2")).toBeTruthy();
+});
+
+test("it should show one chip per filtered column", () => {
+  render(
+    <DataTable
+      rows={orders}
+      showActiveFilters
+      columns={orderColumns}
+      filters={{ role: ["eng", "ops"] }}
+      columnRanges={{ total: { to: 200, from: 100 } }}
+    />,
+  );
+
+  const group = screen.getByRole("group", { name: "Active filters" });
+
+  expect(group.textContent).toContain("Total: 100 – 200");
+  expect(group.textContent).toContain("Role: Engineer, Ops");
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
+});
+
+test("it should not show the active filters row without a filter", () => {
+  render(<DataTable rows={orders} showActiveFilters columns={orderColumns} />);
+
+  expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+});
+
+test("it should remove a chip and move the focus to the next one", () => {
+  function Table() {
+    const [filters, setFilters] = useState<DataTableFilters>({
+      role: ["eng"],
+    });
+
+    return (
+      <DataTable
+        rows={orders}
+        showActiveFilters
+        filters={filters}
+        columns={orderColumns}
+        onFiltersChange={setFilters}
+        columnRanges={{ total: { from: 100 } }}
+      />
+    );
+  }
+
+  render(<Table />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Remove Role filter" }));
+
+  const next = screen.getByRole("button", { name: "Remove Total filter" });
+
+  expect(document.activeElement).toBe(next);
+  expect(screen.queryByText(/Role:/)).toBeNull();
+});
+
+test("it should clear every filter and focus the search field", () => {
+  const onColumnRangesChange = vi.fn();
+
+  function Table() {
+    const [filters, setFilters] = useState<DataTableFilters>({
+      role: ["eng"],
+    });
+
+    return (
+      <DataTable
+        showSearch
+        rows={orders}
+        showActiveFilters
+        filters={filters}
+        columns={orderColumns}
+        onFiltersChange={setFilters}
+        onColumnRangesChange={onColumnRangesChange}
+      />
+    );
+  }
+
+  render(<Table />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+  const search = screen.getByRole("textbox", { name: "Search" });
+
+  expect(document.activeElement).toBe(search);
+  expect(onColumnRangesChange).not.toHaveBeenCalled();
+  expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+});
+
+test("it should pass the column ranges to the action context", () => {
+  const onSelect = vi.fn();
+
+  render(
+    <DataTable
+      rows={orders}
+      columns={orderColumns}
+      columnRanges={{ total: { from: 100 } }}
+      actions={[{ items: [{ onSelect, label: "Export" }] }]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Actions/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export" }));
+
+  expect(onSelect.mock.calls[0][0].columnRanges).toEqual({
+    total: { from: 100 },
+  });
+});
+
+const sizedColumns: DataTableColumn<User>[] = [
+  { id: "name", width: 200, header: "Name" },
+  { id: "role", header: "Role", resizable: false },
+];
+
+test("it should render a resize handle on each resizable header", () => {
+  render(<DataTable resizable rows={rows} columns={sizedColumns} />);
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  expect(handle.getAttribute("aria-valuemin")).toBe("64");
+  expect(handle.getAttribute("aria-valuenow")).toBe("200");
+  expect(handle.getAttribute("aria-orientation")).toBe("vertical");
+  expect(screen.queryByRole("separator", { name: "Resize Role" })).toBeNull();
+});
+
+test("it should resize a column from the keyboard and reset it with Enter", () => {
+  const onColumnWidthsChange = vi.fn();
+
+  render(
+    <DataTable
+      resizable
+      rows={rows}
+      columns={sizedColumns}
+      columnWidths={{ role: 120 }}
+      onColumnWidthsChange={onColumnWidthsChange}
+    />,
+  );
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.keyDown(handle, { key: "ArrowRight" });
+  fireEvent.keyDown(handle, { key: "Enter" });
+
+  expect(onColumnWidthsChange).toHaveBeenNthCalledWith(2, { role: 120 });
+  expect(onColumnWidthsChange).toHaveBeenNthCalledWith(1, {
+    name: 216,
+    role: 120,
+  });
+});
+
+test("it should report the width once a drag ends", () => {
+  const onColumnWidthsChange = vi.fn();
+
+  render(
+    <DataTable
+      resizable
+      rows={rows}
+      columns={sizedColumns}
+      onColumnWidthsChange={onColumnWidthsChange}
+    />,
+  );
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.pointerDown(handle, { button: 0, clientX: 100 });
+  fireEvent.pointerMove(window, { clientX: 150 });
+
+  expect(onColumnWidthsChange).not.toHaveBeenCalled();
+  expect(handle.closest("th")?.style.width).toBe("250px");
+
+  fireEvent.pointerUp(window);
+
+  expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 250 });
+});
+
+test("it should keep a resized width without a columnWidths binding", () => {
+  render(<DataTable resizable rows={rows} columns={sizedColumns} />);
+
+  const handle = screen.getByRole("separator", { name: "Resize Name" });
+
+  fireEvent.keyDown(handle, { key: "ArrowLeft" });
+
+  expect(handle.closest("th")?.style.width).toBe("184px");
+});
+
+test("it should order the columns by columnOrder", () => {
+  render(
+    <DataTable rows={rows} columns={columns} columnOrder={["role", "name"]} />,
+  );
+
+  const headers = screen.getAllByRole("columnheader").map((header) => {
+    return header.textContent;
+  });
+
+  expect(headers).toEqual(["Role", "Name"]);
+});
+
+test("it should move a column from the keyboard in the Columns panel", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      columns={columns}
+      onColumnOrderChange={onColumnOrderChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+
+  const handle = screen.getByRole("button", { name: "Move Role" });
+
+  fireEvent.keyDown(handle, { key: "ArrowUp" });
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["role", "name"]);
+  expect(screen.getByRole("status").textContent).toBe(
+    "Role moved to position 1 of 2.",
+  );
+});
+
+test("it should keep a column inside its pinned group", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      onColumnOrderChange={onColumnOrderChange}
+      columns={[
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Move Role" }), {
+    key: "ArrowUp",
+  });
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["name", "role"]);
+});
+
+test("it should keep the order as a draft until OK when the panel has a footer", () => {
+  const onColumnOrderChange = vi.fn();
+
+  render(
+    <DataTable
+      reorderable
+      rows={rows}
+      columns={columns}
+      columnsShowFooter
+      onColumnOrderChange={onColumnOrderChange}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Move Name" }), {
+    key: "ArrowDown",
+  });
+
+  expect(onColumnOrderChange).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(onColumnOrderChange).toHaveBeenCalledWith(["role", "name"]);
 });

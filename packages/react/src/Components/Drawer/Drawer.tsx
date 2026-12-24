@@ -10,6 +10,7 @@ import {
 // ** Local Imports
 import type { DrawerProps } from "@/Components/Drawer/drawer.types";
 import { useDrawer } from "@/Components/Drawer/hooks/useDrawer";
+import { ModalCloseContext } from "@/Components/Modal/ModalCloseContext";
 
 const drawerLibDefaults = {
   size: "md",
@@ -17,6 +18,7 @@ const drawerLibDefaults = {
   scroll: "paper",
   autoFocus: false,
   placement: "left",
+  stackEffect: "dim",
   teleportTo: "body",
   transition: "slide",
   closeOnEscape: true,
@@ -30,6 +32,7 @@ function DrawerShell({
   panelBind,
   overlayBind,
   wrapperBind,
+  closeContext,
   handleOverlayClick,
   handleWrapperClick,
 }: ReturnType<typeof useDrawer> & { children: DrawerProps["children"] }) {
@@ -40,7 +43,11 @@ function DrawerShell({
       ) : null}
 
       <div {...wrapperBind} onClick={handleWrapperClick}>
-        <div {...panelBind}>{children}</div>
+        <div {...panelBind}>
+          <ModalCloseContext.Provider value={closeContext}>
+            {children}
+          </ModalCloseContext.Provider>
+        </div>
       </div>
     </div>
   );

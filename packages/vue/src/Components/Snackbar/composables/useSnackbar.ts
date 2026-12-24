@@ -28,7 +28,11 @@ import {
   type LayerStackHandle,
   type SnackbarPauseReason,
 } from "@bridge-ui/core/Layer";
-import { hasDocument, requestAfterNextPaint } from "@bridge-ui/core/Runtime";
+import {
+  createSwipeGesture,
+  hasDocument,
+  requestAfterNextPaint,
+} from "@bridge-ui/core/Runtime";
 import {
   snackbarColorProps,
   snackbarPaddingProps,
@@ -80,6 +84,7 @@ const snackbarBridgeKeys = [
   "customProps",
   "description",
   "progressbar",
+  "swipeToClose",
 ] as const satisfies readonly (keyof SnackbarOwnProps)[];
 
 type SnackbarLibDefaults = LibDefaultsShape<
@@ -93,6 +98,7 @@ type SnackbarLibDefaults = LibDefaultsShape<
   | "transition"
   | "closeButton"
   | "progressbar"
+  | "swipeToClose"
 >;
 
 type SnackbarMerged = MergeLibDefaults<SnackbarOwnProps, SnackbarLibDefaults>;
@@ -289,6 +295,10 @@ export function useSnackbar(
 
   const isPortaled = computed(() => {
     return merged.value.teleportTo !== false;
+  });
+
+  const swipeEnabled = computed(() => {
+    return merged.value.swipeToClose !== false;
   });
 
   const positionClass = computed(() => {
@@ -646,6 +656,27 @@ export function useSnackbar(
     { immediate: true },
   );
 
+  watch(
+    [show, rendered, swipeEnabled, panelRef],
+    ([isShown, isRendered, enabled, panel], _previous, onCleanup) => {
+      if (!isShown || !isRendered || !enabled || !panel) {
+        return;
+      }
+
+      const gesture = createSwipeGesture(panel, {
+        axis: "x",
+        exit: true,
+        fade: true,
+        onSwipe: () => {
+          requestClose();
+        },
+      });
+
+      onCleanup(gesture.destroy);
+    },
+    { flush: "post", immediate: true },
+  );
+
   // A button removed by an update takes the focus with it without a focusout.
   onUpdated(() => {
     if (
@@ -705,6 +736,7 @@ export function useSnackbar(
         "relative w-full max-w-sm overflow-hidden pointer-events-auto": true,
         "bg-white border border-dark-200 shadow-lg shadow-black/5": true,
         "dark:bg-dark-800 dark:border-dark-700": true,
+        "touch-pan-y": swipeEnabled.value,
         [get(roundedClass.value, "base") ?? ""]: true,
         [panelTransitionClass.value]: transitionEnabled.value,
         [get(mergedClasses.value, "root") ?? ""]: true,

@@ -1,9 +1,12 @@
 // ** External Imports
+import { isEqual } from "es-toolkit/compat";
 import {
   computed,
   nextTick,
   onBeforeUnmount,
+  provide,
   ref,
+  shallowRef,
   toValue,
   watch,
   type ComponentPublicInstance,
@@ -14,21 +17,29 @@ import {
 // ** Core Imports
 import {
   acquireLayerStackOrder,
+  createModalCloseGuard,
   getLayerFocusTrapGuards,
+  getLayerPanelPosition,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
+  type LayerPanelPosition,
   type LayerStackHandle,
+  type ModalBeforeClose,
+  type ModalCloseReason,
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
+  createSwipeGesture,
   isModalBackdropClick,
   requestAfterNextPaint,
   type FocusTrap,
+  type SwipeDirection,
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
+import { MODAL_CLOSE_INJECTION_KEY } from "@/Components/Modal/modalCloseInjectionKey";
 import { resolveVnodeRefElement } from "@/Utils";
 
 /**
@@ -39,6 +50,12 @@ export type ModalBaseConfig = {
    * Moves focus into the panel when it opens.
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs before the panel closes at the user's request. Returning `false`,
+   * or a promise of `false`, keeps it open.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Whether Escape closes the panel (top-most layer only).
@@ -74,6 +91,12 @@ export type ModalBaseConfig = {
    * When true, Escape and overlay clicks do not close.
    */
   persistent?: boolean;
+
+  /**
+   * What the panel does while another one is open above it, read by the
+   * panels above it.
+   */
+  stackEffect?: string;
 };
 
 /**
@@ -117,6 +140,11 @@ export type UseModalBaseOptions = {
   stackId?: string;
 
   /**
+   * Where a swipe closes the panel, or `null` to turn the gesture off.
+   */
+  swipeDirection?: MaybeRefOrGetter<null | SwipeDirection>;
+
+  /**
    * Whether the resolved transition animates.
    */
   transitionEnabled: MaybeRefOrGetter<boolean>;
@@ -125,6 +153,14 @@ export type UseModalBaseOptions = {
    * How many parts fire `transitionend` on leave.
    */
   transitionLayers: MaybeRefOrGetter<number>;
+};
+
+/**
+ * Position of a panel with no panel above or below it.
+ */
+const BOTTOM_PANEL_POSITION: LayerPanelPosition = {
+  depth: 0,
+  coversEffect: false,
 };
 
 /**
@@ -137,6 +173,7 @@ export function useModalBase(options: UseModalBaseOptions) {
   const layerStackId = ref("");
   const stackZIndex = ref(LAYER_STACK_BASE_Z_INDEX);
   const transitionState = ref<"open" | "closed">("closed");
+  const panelPosition = shallowRef<LayerPanelPosition>(BOTTOM_PANEL_POSITION);
 
   const rootRef = ref<null | HTMLElement>(null);
   const panelRef = ref<null | HTMLElement>(null);
@@ -149,6 +186,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   let enterPaintCancel: null | (() => void) = null;
   let unsubscribeLayerStack: null | (() => void) = null;
   let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
+
+  const closeGuard = createModalCloseGuard();
 
   const show = computed(() => {
     return toValue(options.show ?? false);
@@ -256,6 +295,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function startLeave() {
     cancelEnterPaint();
+    stackHandle?.setClosing(true);
     stackHandle?.releaseScrollLock();
     pendingLeave = true;
 
@@ -286,6 +326,7 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   function scheduleOpen() {
     // Reopened while leaving: the leave released the scroll lock.
+    stackHandle?.setClosing(false);
     stackHandle?.restoreScrollLock();
     pendingLeave = false;
     clearLeaveFallback();
@@ -328,11 +369,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
   }
 
-  function requestClose() {
-    if (!canClose.value) {
-      return;
-    }
-
+  function closeNow() {
     if (!transitionEnabled.value) {
       setShow(false);
 
@@ -346,12 +383,29 @@ export function useModalBase(options: UseModalBaseOptions) {
     startLeave();
   }
 
+  /**
+   * Runs `beforeClose` and closes when it allows it. `persistent` blocks
+   * Escape and the overlay, not a request from the content.
+   */
+  function requestClose(reason: ModalCloseReason) {
+    if (!canClose.value && reason !== "request") {
+      return;
+    }
+
+    closeGuard.request(reason, config.value.beforeClose, () => {
+      // An async answer may arrive after the panel closed by other means.
+      if (show.value) {
+        closeNow();
+      }
+    });
+  }
+
   function handleOverlayClick() {
     if (config.value.closeOnOverlay === false || !canClose.value) {
       return;
     }
 
-    requestClose();
+    requestClose("overlay");
   }
 
   function handleWrapperClick(event: MouseEvent) {
@@ -371,8 +425,14 @@ export function useModalBase(options: UseModalBaseOptions) {
       return;
     }
 
-    requestClose();
+    requestClose("escape");
   }
+
+  provide(MODAL_CLOSE_INJECTION_KEY, {
+    requestClose: () => {
+      requestClose("request");
+    },
+  });
 
   watch(
     show,
@@ -412,11 +472,19 @@ export function useModalBase(options: UseModalBaseOptions) {
     },
   );
 
-  function syncZIndex() {
+  function syncStackState() {
     const snapshot = getLayerStackEntry(layerStackId.value);
 
-    if (snapshot) {
-      stackZIndex.value = snapshot.zIndex;
+    if (!snapshot) {
+      return;
+    }
+
+    const position = getLayerPanelPosition(snapshot.id);
+
+    stackZIndex.value = snapshot.zIndex;
+
+    if (!isEqual(panelPosition.value, position)) {
+      panelPosition.value = position;
     }
   }
 
@@ -427,18 +495,20 @@ export function useModalBase(options: UseModalBaseOptions) {
         // Each open takes a new order, so a kept-mounted panel reopened above
         // a newer layer does not keep the order of its first open.
         stackHandle = pushLayerStack({
+          kind: "panel",
           trapsFocus: true,
           id: options.stackId,
           onEscape: handleEscape,
           order: acquireLayerStackOrder(),
           container: rootRef.value ?? undefined,
+          stackEffect: config.value.stackEffect,
           lockScroll: config.value.disableScrollLock !== true,
         });
 
         layerStackId.value = stackHandle.id;
         stackZIndex.value = stackHandle.zIndex;
-        syncZIndex();
-        unsubscribeLayerStack = subscribeLayerStack(syncZIndex);
+        syncStackState();
+        unsubscribeLayerStack = subscribeLayerStack(syncStackState);
 
         return;
       }
@@ -449,8 +519,41 @@ export function useModalBase(options: UseModalBaseOptions) {
       stackHandle = null;
       layerStackId.value = "";
       stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
+      panelPosition.value = BOTTOM_PANEL_POSITION;
     },
     { immediate: true },
+  );
+
+  watch(
+    () => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      return [
+        show.value,
+        active.value,
+        canClose.value,
+        panelRef.value,
+        direction?.axis,
+        direction?.sign,
+      ] as const;
+    },
+    ([isShown, isActive, closable, panel], _previous, onCleanup) => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      if (!isShown || !isActive || !closable || !direction || !panel) {
+        return;
+      }
+
+      const gesture = createSwipeGesture(panel, {
+        ...direction,
+        onSwipe: () => {
+          requestClose("swipe");
+        },
+      });
+
+      onCleanup(gesture.destroy);
+    },
+    { flush: "post", immediate: true },
   );
 
   // Updates the open layer: pushing it again would give it a new id and
@@ -459,6 +562,13 @@ export function useModalBase(options: UseModalBaseOptions) {
     () => config.value.disableScrollLock,
     (disableScrollLock) => {
       stackHandle?.setLockScroll(disableScrollLock !== true);
+    },
+  );
+
+  watch(
+    () => config.value.stackEffect,
+    (stackEffect) => {
+      stackHandle?.setStackEffect(stackEffect);
     },
   );
 
@@ -478,6 +588,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     setPanelRef,
     stackZIndex,
     layerStackId,
+    panelPosition,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,

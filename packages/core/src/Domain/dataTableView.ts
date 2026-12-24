@@ -4,22 +4,30 @@ import { isNil, isString } from "es-toolkit/compat";
 // ** Local Imports
 import {
   DATATABLE_EXPAND_COLUMN_ID,
+  DATATABLE_MIN_COLUMN_WIDTH_PX,
   DATATABLE_SELECTION_COLUMN_ID,
   getDataTableAriaSort,
   getDataTableColumnAccessor,
   getDataTableColumnCssWidth,
   getDataTableColumnFilterValues,
+  getDataTableColumnRange,
   getDataTableColumnSearch,
   getDataTableDefaultCellContent,
   getDataTableSortIcon,
   getDataTableStickyInsets,
   isDataTableColumnFilterable,
   isDataTableColumnFiltered,
+  isDataTableColumnRangeSet,
+  isDataTableColumnResizable,
   isDataTableColumnSearchable,
   isDataTableColumnSearched,
+  isDataTableRangeSet,
   type DataTableAriaSort,
   type DataTableColumnBase,
   type DataTableColumnClasses,
+  type DataTableColumnRange,
+  type DataTableColumnRanges,
+  type DataTableColumnRangeType,
   type DataTableColumnSearch,
   type DataTableFilterOption,
   type DataTableFilters,
@@ -91,10 +99,17 @@ export type DataTableHeaderView<
   filterValues: string[];
   header: TNode | undefined;
   hideable: boolean;
+  label: string;
+  maxWidth?: number;
+  minWidth: number;
+  range?: DataTableColumnRangeType;
+  rangeValue: DataTableColumnRange;
+  resizable: boolean;
   searchable: boolean;
   searchQuery: string;
   sortable: boolean;
   sortIcon: DataTableSortIcon;
+  widthPx?: number;
 };
 
 /**
@@ -117,6 +132,28 @@ export type DataTableVisibilityItem = {
   hideable: boolean;
   id: string;
   label: string;
+  sticky?: DataTableStickyEdge;
+};
+
+/**
+ * One chip in the active filters row.
+ */
+export type DataTableActiveFilter = {
+  /**
+   * Column id.
+   */
+  id: string;
+
+  /**
+   * Column label: a string header, or the column id.
+   */
+  label: string;
+
+  /**
+   * What the column is filtered by: option labels, the quoted search and the
+   * range, joined by commas.
+   */
+  value: string;
 };
 
 /**
@@ -145,16 +182,22 @@ export function resolveDataTableHeaderViews<
   filters,
   sorting,
   columnIds,
+  resizable,
   columnsById,
+  columnRanges,
   columnSearch,
   stickyHeader,
+  measuredWidths,
 }: {
   columnIds: readonly string[];
+  columnRanges?: DataTableColumnRanges;
   columnsById: Readonly<
     Record<string, undefined | DataTableViewColumn<T, TNode, TAlign>>
   >;
   columnSearch?: DataTableColumnSearch;
   filters?: DataTableFilters;
+  measuredWidths?: Readonly<Record<string, number>>;
+  resizable?: boolean;
   sorting?: DataTableSorting;
   stickyHeader: boolean;
 }): DataTableHeaderView<TNode, TAlign>[] {
@@ -166,6 +209,7 @@ export function resolveDataTableHeaderViews<
       column,
       width: column?.width,
       sticky: column?.sticky,
+      widthPx: measuredWidths?.[id],
       isExpand: id === DATATABLE_EXPAND_COLUMN_ID,
       isSelection: id === DATATABLE_SELECTION_COLUMN_ID,
     };
@@ -183,12 +227,15 @@ export function resolveDataTableHeaderViews<
       id: meta.id,
       width: meta.width,
       sticky: inset?.sticky,
+      widthPx: meta.widthPx,
       isExpand: meta.isExpand,
+      range: meta.column?.range,
       align: meta.column?.align,
       stickyStyle: inset?.style,
       header: meta.column?.header,
       classes: meta.column?.classes,
       isSelection: meta.isSelection,
+      maxWidth: meta.column?.maxWidth,
       stickyEdge: inset?.edge === true,
       ellipsis: meta.column?.ellipsis === true,
       sortable: meta.column?.sortable === true,
@@ -198,11 +245,16 @@ export function resolveDataTableHeaderViews<
       filterable: isDataTableColumnFilterable(meta.column),
       searchable: isDataTableColumnSearchable(meta.column),
       filterMultiple: meta.column?.filterMultiple !== false,
+      rangeValue: getDataTableColumnRange(columnRanges, meta.id),
       searchQuery: getDataTableColumnSearch(columnSearch, meta.id),
+      resizable: isDataTableColumnResizable(resizable, meta.column),
       filterValues: getDataTableColumnFilterValues(filters, meta.id),
+      minWidth: meta.column?.minWidth ?? DATATABLE_MIN_COLUMN_WIDTH_PX,
+      label: meta.column ? getDataTableColumnLabel(meta.column) : meta.id,
       filterActive:
         isDataTableColumnFiltered(filters, meta.id) ||
-        isDataTableColumnSearched(columnSearch, meta.id),
+        isDataTableColumnSearched(columnSearch, meta.id) ||
+        isDataTableColumnRangeSet(columnRanges, meta.id),
     };
   });
 }
@@ -219,6 +271,7 @@ export function getDataTableBodyInsets(
         id: header.id,
         width: header.width,
         sticky: header.sticky,
+        widthPx: header.widthPx,
         isExpand: header.isExpand,
         isSelection: header.isSelection,
       };
@@ -333,16 +386,139 @@ export function resolveDataTableSummaryCells<
  * other headers fall back to the column id.
  */
 export function resolveDataTableVisibilityItems(
-  columns: readonly Pick<DataTableViewColumn, "id" | "header" | "hideable">[],
+  columns: readonly Pick<
+    DataTableViewColumn,
+    "id" | "header" | "sticky" | "hideable"
+  >[],
   hiddenColumns: readonly string[],
 ): DataTableVisibilityItem[] {
   return columns.map((column) => {
     return {
       id: column.id,
+      sticky: column.sticky,
       hideable: column.hideable !== false,
+      label: getDataTableColumnLabel(column),
       hidden: hiddenColumns.includes(column.id),
-      label: isString(column.header) ? column.header : column.id,
     };
+  });
+}
+
+/**
+ * Text that names a column: a string header, or the column id.
+ */
+export function getDataTableColumnLabel(
+  column: Pick<DataTableViewColumn, "id" | "header">,
+): string {
+  return isString(column.header) ? column.header : column.id;
+}
+
+/**
+ * Label of the option with `value` in a filter option tree, or `value` when
+ * no option has it.
+ */
+function getDataTableFilterOptionLabel(
+  options: readonly DataTableFilterOption[],
+  value: string,
+): string {
+  for (const option of options) {
+    if (option.children && option.children.length > 0) {
+      const label = getDataTableFilterOptionLabel(option.children, value);
+
+      if (label !== value) {
+        return label;
+      }
+    } else if (option.value === value) {
+      return option.label;
+    }
+  }
+
+  return value;
+}
+
+/**
+ * Text of a range: "100 – 200", or one end through `resolveMessage`
+ * ("from {{value}}", "to {{value}}").
+ */
+function getDataTableRangeText(
+  range: DataTableColumnRange,
+  format: (value: Date | number) => string,
+  resolveMessage: (message: string, params: Record<string, string>) => string,
+): string {
+  if (!isNil(range.from) && !isNil(range.to)) {
+    return `${format(range.from)} – ${format(range.to)}`;
+  }
+
+  if (!isNil(range.from)) {
+    return resolveMessage("from {{value}}", { value: format(range.from) });
+  }
+
+  return resolveMessage("to {{value}}", { value: format(range.to as number) });
+}
+
+/**
+ * Chips of the active filters row, one per filtered column, in column order.
+ * A column search only counts while its column is visible, since a hidden
+ * column stops searching. `formatDate` formats the ends of a date range.
+ */
+export function resolveDataTableActiveFilters<T>({
+  columns,
+  filters,
+  formatDate,
+  columnRanges,
+  columnSearch,
+  hiddenColumns,
+  resolveMessage,
+}: {
+  columnRanges?: DataTableColumnRanges;
+  columns: readonly Pick<
+    DataTableViewColumn<T>,
+    "id" | "range" | "header" | "filters"
+  >[];
+  columnSearch?: DataTableColumnSearch;
+  filters?: DataTableFilters;
+  formatDate: (date: Date) => string;
+  hiddenColumns?: readonly string[];
+  resolveMessage: (message: string, params: Record<string, string>) => string;
+}): DataTableActiveFilter[] {
+  return columns.flatMap((column) => {
+    const parts = getDataTableColumnFilterValues(filters, column.id).map(
+      (value) => {
+        return getDataTableFilterOptionLabel(column.filters ?? [], value);
+      },
+    );
+
+    if (
+      !hiddenColumns?.includes(column.id) &&
+      isDataTableColumnSearched(columnSearch, column.id)
+    ) {
+      parts.push(
+        `“${getDataTableColumnSearch(columnSearch, column.id).trim()}”`,
+      );
+    }
+
+    const range = getDataTableColumnRange(columnRanges, column.id);
+
+    if (column.range && isDataTableRangeSet(range)) {
+      const format = (value: Date | number) => {
+        return column.range === "date"
+          ? formatDate(new Date(value))
+          : String(value);
+      };
+
+      parts.push(getDataTableRangeText(range, format, resolveMessage));
+    }
+
+    if (parts.length === 0) {
+      return [];
+    }
+
+    return [
+      {
+        id: column.id,
+        value: parts.join(", "),
+        label: getDataTableColumnLabel(column),
+      },
+    ];
   });
 }
 

@@ -690,3 +690,58 @@ test("it should resume when an update removes the focused button", async () => {
 
   expect(wrapper.emitted("close")).toHaveLength(1);
 });
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+test("it should close when swiped sideways", async () => {
+  const wrapper = mountSnackbar({
+    props: { title: "Saved", duration: false, modelValue: true },
+  });
+
+  await flushPromises();
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: -40 }, { x: -120 }]);
+
+  expect(panel.className).toContain("touch-pan-y");
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not close on a swipe when swipeToClose is false", async () => {
+  const wrapper = mountSnackbar({
+    props: {
+      title: "Saved",
+      duration: false,
+      modelValue: true,
+      swipeToClose: false,
+    },
+  });
+
+  await flushPromises();
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: 40 }, { x: 120 }]);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(panel.className).not.toContain("touch-pan-y");
+});

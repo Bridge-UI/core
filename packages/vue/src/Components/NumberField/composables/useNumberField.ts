@@ -10,7 +10,7 @@ import type { NumberFieldOwnProps } from "@/Components/NumberField/numberField.t
 import type { StepperFieldOwnProps } from "@/Components/StepperField/stepperField.types";
 
 export type UseNumberFieldOptions = {
-  onChange?: (value: number) => void;
+  onChange?: (value: null | number) => void;
 };
 
 /**
@@ -40,7 +40,7 @@ export function useNumberField(
     },
     set: (raw: null | number | string | undefined) => {
       if (raw === "" || isNil(raw)) {
-        model.value = undefined;
+        setValue(null);
 
         return;
       }
@@ -48,13 +48,12 @@ export function useNumberField(
       const parsed = Number(raw);
 
       if (!Number.isNaN(parsed)) {
-        model.value = parsed;
-        options.onChange?.(parsed);
+        setValue(parsed);
       }
     },
   });
 
-  const setValue = (next: number) => {
+  const setValue = (next: null | number) => {
     model.value = next;
     options.onChange?.(next);
   };

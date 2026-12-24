@@ -153,6 +153,7 @@ import type {
   ModalAlign,
   ModalBlur,
   ModalSize,
+  ModalStackEffect,
   ModalTransition,
   ModalTransitionLayer,
 } from "@/Tokens/Modal";
@@ -1124,6 +1125,7 @@ export interface DrawerConfigBase {
     blur: keyof DrawerBlur;
     placement: keyof DrawerPlacement;
     size: keyof DrawerSize;
+    stackEffect: keyof ModalStackEffect;
     teleportTo: false | string;
     transition: keyof DrawerTransition;
   }>;
@@ -1131,6 +1133,7 @@ export interface DrawerConfigBase {
     blur: Record<string, string>;
     placement: Record<string, string>;
     size: Record<string, DrawerSizeItem>;
+    stackEffect: Record<string, string>;
     transition: Partial<Record<string, Partial<DrawerTransitionLayer>>>;
   }>;
 }
@@ -1301,6 +1304,7 @@ export interface ModalConfigBase {
     align: keyof ModalAlign;
     blur: keyof ModalBlur;
     size: keyof ModalSize;
+    stackEffect: keyof ModalStackEffect;
     teleportTo: false | string;
     transition: keyof ModalTransition;
   }>;
@@ -1308,6 +1312,7 @@ export interface ModalConfigBase {
     align: Record<string, string>;
     blur: Record<string, string>;
     size: Record<string, string>;
+    stackEffect: Record<string, string>;
     transition: Partial<Record<string, Partial<ModalTransitionLayer>>>;
   }>;
 }

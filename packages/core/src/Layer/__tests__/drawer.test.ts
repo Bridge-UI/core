@@ -6,6 +6,7 @@ import {
   countDrawerTransitionLayers,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@/Layer/drawer";
@@ -63,5 +64,19 @@ describe("getDrawerOverlayTransitionClass", () => {
 describe("resolveEffectiveDrawerTransition", () => {
   test("it should return none when transition is none", () => {
     expect(resolveEffectiveDrawerTransition("none")).toBe("none");
+  });
+});
+
+describe("getDrawerSwipeDirection", () => {
+  test("it should close toward the edge of each placement", () => {
+    expect(getDrawerSwipeDirection("top")).toEqual({ sign: -1, axis: "y" });
+    expect(getDrawerSwipeDirection("left")).toEqual({ sign: -1, axis: "x" });
+    expect(getDrawerSwipeDirection("right")).toEqual({ sign: 1, axis: "x" });
+    expect(getDrawerSwipeDirection("bottom")).toEqual({ sign: 1, axis: "y" });
+  });
+
+  test("it should return null for an unknown placement", () => {
+    expect(getDrawerSwipeDirection("corner")).toBeNull();
+    expect(getDrawerSwipeDirection(undefined)).toBeNull();
   });
 });

@@ -32,6 +32,57 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 </Drawer>
 ```
 
+### Close guard
+
+```vue
+<script setup>
+const dialog = useDialogAction();
+
+function beforeClose() {
+  return !isDirty.value || dialog.confirm({ title: "Discard changes?" });
+}
+</script>
+
+<template>
+  <Drawer v-model="open" :before-close="beforeClose">
+    <CustomerForm />
+  </Drawer>
+</template>
+```
+
+```vue
+<!-- CustomerForm.vue -->
+<script setup>
+const { requestClose } = useModalClose();
+</script>
+
+<template>
+  <Button v-on:click="requestClose">Cancel</Button>
+</template>
+```
+
+`beforeClose` runs when the user asks to close the drawer (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"`, `"swipe"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
+
+### Stack effect
+
+```vue
+<Drawer v-model="open" stack-effect="cascade">
+  <OrderDetails />
+</Drawer>
+```
+
+`stackEffect` decides what the drawer does while another `Modal` or `Drawer` is open above it: `"dim"` (default) keeps it in place under the new backdrop, `"cascade"` shrinks it and moves it so its edge shows behind the new panel (away from its side of the screen), `"hide"` fades it out until the new one closes, and `"blur"` blurs it. With `cascade`, `hide` and `blur`, only the first layer darkens the page. Set `components.Drawer.defaultProps.stackEffect` on `BridgeUIProvider` to use one effect in the whole app.
+
+### Swipe to close
+
+```vue
+<Drawer swipe-to-close v-model="open" placement="right">
+  <Filters />
+</Drawer>
+```
+
+`swipeToClose` lets a drawer close when it is dragged with a finger toward the edge it comes from: left for `placement="left"`, down for `"bottom"`, and so on. The gesture starts only when the content under the finger is scrolled to its start, so scrolling a long drawer never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. Escape and the overlay keep working.
+
 ### Placement
 
 ```vue
@@ -101,9 +152,11 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 
 | Prop                  | Type                | Default | Description                                                                                                                             |
 | --------------------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaDescribedBy`     | `string`            | —       | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
 | `ariaLabel`           | `string`            | —       | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`            | —       | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`           | `false` | When true, focuses the first focusable element inside the drawer on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose`  | —       | Runs before the user closes the drawer. `false`, or a promise of `false`, keeps it open.                                                |
 | `blur`                | `DrawerBlur`        | "none"  | Backdrop blur on the overlay.                                                                                                           |
 | `classes`             | `DrawerClasses`     | —       | The classes to apply to the drawer.                                                                                                     |
 | `closeOnEscape`       | `boolean`           | `true`  | Whether the drawer closes on escape key press.                                                                                          |
@@ -118,6 +171,8 @@ import { Drawer } from "@bridge-ui/vue/Components/Drawer";
 | `placement`           | `DrawerPlacement`   | "left"  | Edge the panel docks to.                                                                                                                |
 | `scroll`              | `DrawerScroll`      | "paper" | Where scroll happens: the page (`body`) or the drawer panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `DrawerSize`        | "md"    | Panel size along the placement axis (width for `left`/`right`, height for `top`/`bottom`).                                              |
+| `stackEffect`         | `ModalStackEffect`  | "dim"   | What the drawer does while another `Modal` or `Drawer` is open above it: `dim`, `cascade`, `hide` or `blur`.                            |
+| `swipeToClose`        | `boolean`           | `false` | When true, the drawer closes when dragged toward its edge with a finger.                                                                |
 | `teleportTo`          | `string \| false`   | "body"  | Where to teleport the drawer. Pass `false` to render in place.                                                                          |
 | `transition`          | `DrawerTransition`  | "slide" | Enter/leave animation for overlay and panel.                                                                                            |
 
