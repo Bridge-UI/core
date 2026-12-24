@@ -67,8 +67,8 @@ const hasContent = computed(() => {
     >
       <Icon
         icon="clear"
-        v-bind="clearIconProps"
         :size="resolvedClearIconSize"
+        v-bind="clearIconProps"
       />
     </span>
   </span>

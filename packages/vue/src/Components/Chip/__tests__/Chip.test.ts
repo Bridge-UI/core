@@ -78,3 +78,15 @@ test("it should not render the dismiss control when dismissible is false", () =>
 
   expect(document.body.querySelector('[role="button"]')).toBeNull();
 });
+
+test("it should apply the clear icon size from customProps", () => {
+  const wrapper = mountChip({
+    props: {
+      label: "Alpha",
+      dismissible: true,
+      customProps: { clearIcon: { size: "2xl" } },
+    },
+  });
+
+  expect(wrapper.get("svg").classes()).toContain("w-7");
+});
