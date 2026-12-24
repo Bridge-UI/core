@@ -38,9 +38,9 @@ function NotchedFormField({ api, children }: NotchedFormFieldProps) {
             api.merged.startIcon && (
               <div {...api.startBind}>
                 <Icon
-                  {...api.startIconBind}
                   size={api.merged.size}
                   icon={api.merged.startIcon}
+                  {...api.startIconBind}
                 />
               </div>
             )
@@ -55,18 +55,18 @@ function NotchedFormField({ api, children }: NotchedFormFieldProps) {
           ) : api.invalidated && api.merged.showErrorIcon !== false ? (
             <div {...api.endBind}>
               <Icon
-                {...api.endIconBind}
                 icon={api.errorIcon}
                 size={api.merged.size}
+                {...api.endIconBind}
               />
             </div>
           ) : (
             api.merged.endIcon && (
               <div {...api.endBind}>
                 <Icon
-                  {...api.endIconBind}
                   size={api.merged.size}
                   icon={api.merged.endIcon}
+                  {...api.endIconBind}
                 />
               </div>
             )
