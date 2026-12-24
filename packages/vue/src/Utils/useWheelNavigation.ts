@@ -4,6 +4,7 @@ import { toValue, watchEffect, type MaybeRefOrGetter, type Ref } from "vue";
 
 // ** Core Imports
 import { createCalendarWheelNavigator } from "@bridge-ui/core/Domain";
+import { getWheelAxis, isInsideScrollableArea } from "@bridge-ui/core/Runtime";
 
 export type UseWheelNavigationOptions = {
   enabled: MaybeRefOrGetter<boolean>;
@@ -13,7 +14,8 @@ export type UseWheelNavigationOptions = {
 /**
  * Steps previous / next while the wheel is used over `target`. While enabled,
  * the wheel no longer scrolls the page under the pointer. Pinch-zoom
- * (`ctrlKey`) is left to the browser.
+ * (`ctrlKey`) and the wheel over a scrollable area inside `target` (the time
+ * columns of a date time picker) are left to the browser.
  */
 export function useWheelNavigation(
   target: Readonly<Ref<null | HTMLElement>>,
@@ -31,6 +33,10 @@ export function useWheelNavigation(
 
       const handleWheel = (event: WheelEvent) => {
         if (event.ctrlKey) {
+          return;
+        }
+
+        if (isInsideScrollableArea(event.target, node, getWheelAxis(event))) {
           return;
         }
 
