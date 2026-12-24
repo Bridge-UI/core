@@ -27,10 +27,10 @@ const resolveMessage = useResolveMessage();
     :size="size"
     hide-error-message
     start-icon="search"
-    v-bind="fieldProps"
     :model-value="modelValue"
     :aria-label="resolveMessage('Search')"
     :placeholder="resolveMessage('Search')"
+    v-bind="fieldProps"
     v-on:update:model-value="emit('update:modelValue', $event ?? '')"
     :classes="{
       ...fieldProps?.classes,

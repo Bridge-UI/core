@@ -508,22 +508,25 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
               <span v-bind="perPageLabelBind">
                 {{ resolveMessage("Rows per page") }}
               </span>
+              <!-- `customProps.perPage` replaces what comes before it. -->
+              <!-- eslint-disable vue/attributes-order -->
               <Select
+                hide-error-message
+                :clearable="false"
+                :size="controlSize"
+                :aria-label="resolveMessage('Rows per page')"
                 v-bind="merged.customProps?.perPage"
                 overlay="menu"
-                :clearable="false"
-                hide-error-message
-                :size="controlSize"
                 :options="perPageSelectOptions"
                 :custom-props="perPageSelectCustom"
                 :model-value="perPageSlotProps.perPage"
                 v-on:update:model-value="onPerPageSelect"
-                :aria-label="resolveMessage('Rows per page')"
                 :classes="{
                   ...merged.customProps?.perPage?.classes,
                   root: cn('w-20', merged.customProps?.perPage?.classes?.root),
                 }"
               />
+              <!-- eslint-enable vue/attributes-order -->
             </div>
           </slot>
 
@@ -540,10 +543,10 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
 
             <slot name="pagination" v-bind="paginationSlotProps">
               <Pagination
-                v-bind="merged.customProps?.cursorPagination"
                 mode="simple"
                 v-if="cursorPaged"
                 :size="controlSize"
+                v-bind="merged.customProps?.cursorPagination"
                 v-on:next="paginationSlotProps.onNext"
                 :has-next="paginationSlotProps.hasNext"
                 v-on:previous="paginationSlotProps.onPrevious"
