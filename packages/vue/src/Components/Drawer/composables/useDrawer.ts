@@ -248,9 +248,7 @@ export function useDrawer(
   const overlayBind = computed(() => {
     return mergePartBind(
       customProps.value?.overlay,
-      {
-        onClick: handleOverlayClick,
-      },
+      {},
       {
         "data-drawer-part": "overlay",
         "data-state": transitionState.value,
@@ -267,9 +265,7 @@ export function useDrawer(
   const wrapperBind = computed(() => {
     return mergePartBind(
       customProps.value?.wrapper,
-      {
-        onClick: handleWrapperClick,
-      },
+      {},
       cn({
         "flex min-h-full w-full transform": true,
         [placementClass.value ?? ""]: true,

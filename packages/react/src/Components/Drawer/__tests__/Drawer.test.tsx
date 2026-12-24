@@ -443,3 +443,30 @@ test("it should keep focus inside the inner nested drawer", () => {
 
   expect(document.activeElement).toBe(inner);
 });
+
+test.each([
+  ["overlay", ".bg-black\\/50"],
+  ["wrapper", ".flex.min-h-full.w-full"],
+] as const)(
+  "it should run the %s onClick from customProps and close",
+  (part, selector) => {
+    const onClick = vi.fn();
+    const onShowChange = vi.fn();
+
+    render(
+      <Drawer
+        show
+        transition="none"
+        onShowChange={onShowChange}
+        customProps={{ [part]: { onClick } }}
+      >
+        Closable
+      </Drawer>,
+    );
+
+    fireEvent.click(document.body.querySelector(selector)!);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onShowChange).toHaveBeenCalledWith(false);
+  },
+);
