@@ -54,3 +54,15 @@ test("it should not render the dismiss control when dismissible is false", () =>
 
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
 });
+
+test("it should apply the clear icon size from customProps", () => {
+  const { container } = render(
+    <Chip
+      dismissible
+      label="Alpha"
+      customProps={{ clearIcon: { size: "2xl" } }}
+    />,
+  );
+
+  expect(container.querySelector("svg")?.classList).toContain("w-7");
+});

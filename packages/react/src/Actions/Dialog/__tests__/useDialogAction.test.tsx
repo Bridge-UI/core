@@ -1,5 +1,5 @@
 // ** External Imports
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -140,4 +140,61 @@ test("it should merge into open options", async () => {
 
     expect(panel?.className).toContain("sm:max-w-sm");
   });
+});
+
+test("it should run the modal onClose and the entry onClose on dismiss", async () => {
+  const onClose = vi.fn();
+  const onModalClose = vi.fn();
+
+  render(
+    <BridgeDialogHost>
+      <RunOnMount
+        onMount={(dialog) => {
+          dialog.open({
+            onClose,
+            title: "Dismiss me",
+            modal: { transition: "none", onClose: onModalClose },
+          });
+        }}
+      />
+    </BridgeDialogHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Dismiss me");
+  });
+
+  fireEvent.click(document.body.querySelector(".bg-black\\/50")!);
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("Dismiss me");
+  });
+
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onModalClose).toHaveBeenCalledTimes(1);
+});
+
+test("it should render solid actions with the outline variant", async () => {
+  render(
+    <BridgeDialogHost>
+      <RunOnMount
+        onMount={(dialog) => {
+          dialog.open({
+            title: "Confirm",
+            modal: { transition: "none" },
+            actions: {
+              reject: { label: "Cancel" },
+              accept: { solid: true, label: "Delete" },
+            },
+          });
+        }}
+      />
+    </BridgeDialogHost>,
+  );
+
+  const accept = await screen.findByRole("button", { name: "Delete" });
+  const reject = await screen.findByRole("button", { name: "Cancel" });
+
+  expect(accept.className).toMatch(/(^| )border-(?!transparent)/);
+  expect(reject.className).not.toMatch(/(^| )border-(?!transparent)/);
 });

@@ -582,3 +582,30 @@ test("it should close on Escape while focus is on a closed Select", () => {
 
   expect(onShowChange).toHaveBeenCalledWith(false);
 });
+
+test.each([
+  ["overlay", ".bg-black\\/50"],
+  ["wrapper", ".flex.min-h-full.w-full"],
+] as const)(
+  "it should run the %s onClick from customProps and close",
+  (part, selector) => {
+    const onClick = vi.fn();
+    const onShowChange = vi.fn();
+
+    render(
+      <Modal
+        show
+        transition="none"
+        onShowChange={onShowChange}
+        customProps={{ [part]: { onClick } }}
+      >
+        Closable
+      </Modal>,
+    );
+
+    fireEvent.click(document.body.querySelector(selector)!);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onShowChange).toHaveBeenCalledWith(false);
+  },
+);

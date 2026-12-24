@@ -13,6 +13,7 @@ import {
   BridgeSnackbarHostMissingError,
   useSnackbarAction,
 } from "@/Actions/Snackbar";
+import { Button } from "@/Components/Button";
 import { Menu } from "@/Components/Menu";
 import { defineHeadlessComponent } from "@/Utils";
 
@@ -720,4 +721,28 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
 
   expect(document.body.textContent).toContain("Two");
   expect(document.body.textContent).toContain("Three");
+});
+
+test("it should apply the variant from the action button props", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+
+    snackbar.open({
+      title: "Saved",
+      duration: false,
+      transition: "none",
+      actions: { accept: { label: "Undo", button: { variant: "solid" } } },
+    });
+  });
+
+  const wrapper = mountWithSnackbarHost(Consumer);
+
+  await flushPromises();
+  await nextTick();
+
+  const action = wrapper.findAllComponents(Button).find((button) => {
+    return button.text() === "Undo";
+  });
+
+  expect(action?.props("variant")).toBe("solid");
 });

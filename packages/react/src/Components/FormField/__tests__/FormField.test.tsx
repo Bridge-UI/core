@@ -426,3 +426,22 @@ test("it should apply error styles on the container when error is set", () => {
     "ring-error-500",
   );
 });
+
+test.each(["filled", "notched", "outline", "stacked", "underlined"] as const)(
+  "it should apply the icon sizes from customProps in the %s variant",
+  (variant) => {
+    const { container } = render(
+      <FormFieldHarness
+        variant={variant}
+        endIcon={CircleAlert}
+        startIcon={CircleAlert}
+        customProps={{ endIcon: { size: "2xl" }, startIcon: { size: "xs" } }}
+      />,
+    );
+
+    const [startIcon, endIcon] = container.querySelectorAll("svg");
+
+    expect(endIcon?.classList).toContain("w-7");
+    expect(startIcon?.classList).toContain("w-3");
+  },
+);

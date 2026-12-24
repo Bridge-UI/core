@@ -151,3 +151,16 @@ test("it should keep a native anchor when linkAs is set and the link is disabled
 
   expect(wrapper.get("a").attributes("href")).toBeUndefined();
 });
+
+test("it should keep the native target and rel", () => {
+  const wrapper = mount(Link, {
+    props: { href: "/docs" },
+    slots: { default: "Docs" },
+    attrs: { target: "_top", rel: "nofollow" },
+  });
+
+  const anchor = wrapper.find("a");
+
+  expect(anchor.attributes("target")).toBe("_top");
+  expect(anchor.attributes("rel")).toBe("nofollow");
+});

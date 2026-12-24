@@ -2,9 +2,22 @@
 import type { ReactNode } from "react";
 
 // ** Local Imports
-import type { ResolveBridgeDialogFooterOptions } from "@/Actions/Dialog/bridgeDialog.types";
-import type { SnackbarActionColor } from "@/Actions/Snackbar/bridgeSnackbar.types";
+import type {
+  DialogAction,
+  ResolveBridgeDialogFooterOptions,
+} from "@/Actions/Dialog/bridgeDialog.types";
+import type {
+  SnackbarAction,
+  SnackbarActionColor,
+} from "@/Actions/Snackbar/bridgeSnackbar.types";
 import { SnackbarActionControl } from "@/Actions/Snackbar/SnackbarActionControl";
+
+function resolveDialogAction({
+  solid,
+  ...action
+}: DialogAction): SnackbarAction {
+  return { ...action, variant: solid ? "outline" : "flat" };
+}
 
 export function resolveBridgeDialogFooter({
   actions,
@@ -21,7 +34,7 @@ export function resolveBridgeDialogFooter({
         <SnackbarActionControl
           role="reject"
           layout="inline"
-          action={actions.reject}
+          action={resolveDialogAction(actions.reject)}
           snackbarColor={acceptColor as SnackbarActionColor}
           onRun={() => {
             actions.reject?.onClick?.();
@@ -34,7 +47,7 @@ export function resolveBridgeDialogFooter({
         <SnackbarActionControl
           role="accept"
           layout="inline"
-          action={actions.accept}
+          action={resolveDialogAction(actions.accept)}
           snackbarColor={acceptColor as SnackbarActionColor}
           onRun={() => {
             actions.accept?.onClick?.();

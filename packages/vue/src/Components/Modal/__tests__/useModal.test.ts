@@ -257,3 +257,17 @@ test("it should stack a reopened keepMounted modal above a newer one", async () 
 
   expect(firstZIndex).toBeGreaterThan(secondZIndex);
 });
+
+test("it should close from the onClick of the overlay bind", () => {
+  const onClick = vi.fn();
+
+  const { show, result } = mountUseModal({
+    transition: "none",
+    customProps: { overlay: { onClick } },
+  });
+
+  result.overlayBind.value.onClick(new MouseEvent("click") as PointerEvent);
+
+  expect(show.value).toBe(false);
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

@@ -32,8 +32,8 @@ function Chip({ children, ...props }: ChipProps) {
         >
           <Icon
             icon="clear"
-            {...merged.customProps?.clearIcon}
             size={clearIconSize as IconProps["size"]}
+            {...merged.customProps?.clearIcon}
           />
         </span>
       ) : null}

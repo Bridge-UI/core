@@ -153,3 +153,16 @@ test("it should keep a native anchor when linkAs is set and the link is disabled
   expect(screen.getByText("Disabled").tagName).toBe("A");
   expect(screen.getByText("Disabled").getAttribute("href")).toBeNull();
 });
+
+test("it should keep the native target and rel", () => {
+  render(
+    <Link href="/docs" target="_top" rel="nofollow">
+      Docs
+    </Link>,
+  );
+
+  const link = screen.getByRole("link", { name: "Docs" });
+
+  expect(link.getAttribute("target")).toBe("_top");
+  expect(link.getAttribute("rel")).toBe("nofollow");
+});

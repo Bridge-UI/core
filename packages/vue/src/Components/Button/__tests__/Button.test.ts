@@ -288,3 +288,15 @@ test("it should keep a native anchor when linkAs is set and the button is disabl
 
   expect(wrapper.get("a").attributes("href")).toBeUndefined();
 });
+
+test("it should apply the icon size from customProps", () => {
+  const wrapper = mount(Button, {
+    props: {
+      density: "mini",
+      icon: CircleAlert,
+      customProps: { icon: { size: "2xl" } },
+    },
+  });
+
+  expect(wrapper.get("svg").classes()).toContain("w-7");
+});
