@@ -42,6 +42,8 @@ const {
   wrapperBind,
   setPanelRef,
   layerStackId,
+  handleOverlayClick,
+  handleWrapperClick,
 } = useModal(
   props,
   {
@@ -89,9 +91,14 @@ const showBackdrop = computed(() => {
 <template>
   <Teleport v-if="mounted" :to="teleportTarget" :disabled="teleportDisabled">
     <div :ref="setRootRef" v-bind="rootBind">
-      <div aria-hidden="true" v-if="showBackdrop" v-bind="overlayBind" />
+      <div
+        aria-hidden="true"
+        v-if="showBackdrop"
+        v-bind="overlayBind"
+        v-on:click="handleOverlayClick"
+      />
 
-      <div v-bind="wrapperBind">
+      <div v-bind="wrapperBind" v-on:click="handleWrapperClick">
         <div :ref="setPanelRef" v-bind="panelBind">
           <slot />
         </div>

@@ -1,6 +1,6 @@
 // ** External Imports
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 
 // ** Core Imports
@@ -669,3 +669,31 @@ test("it should close on Escape while focus is on a closed Select", async () => 
 
   expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
 });
+
+test.each([
+  ["overlay", ".bg-black\\/50"],
+  ["wrapper", ".flex.min-h-full.w-full"],
+] as const)(
+  "it should run the %s onClick from customProps and close",
+  async (part, selector) => {
+    const onClick = vi.fn();
+
+    const wrapper = mountModal({
+      slots: { default: "Closable" },
+      props: {
+        modelValue: true,
+        transition: "none",
+        customProps: { [part]: { onClick } },
+      },
+    });
+
+    document.body
+      .querySelector(selector)
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    await flushPromises();
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(wrapper.props("modelValue")).toBe(false);
+  },
+);

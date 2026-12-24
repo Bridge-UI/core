@@ -225,9 +225,7 @@ export function useModal(
   const overlayBind = computed(() => {
     return mergePartBind(
       customProps.value?.overlay,
-      {
-        onClick: handleOverlayClick,
-      },
+      {},
       {
         "data-modal-part": "overlay",
         "data-state": transitionState.value,
@@ -244,9 +242,7 @@ export function useModal(
   const wrapperBind = computed(() => {
     return mergePartBind(
       customProps.value?.wrapper,
-      {
-        onClick: handleWrapperClick,
-      },
+      {},
       cn({
         "flex min-h-full w-full transform p-4": true,
         [alignClass.value ?? ""]: true,
