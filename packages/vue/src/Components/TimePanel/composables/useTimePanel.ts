@@ -449,7 +449,7 @@ export function useTimePanel(
       customProps.value?.column,
       {},
       cn({
-        "box-border flex h-full min-w-0 flex-1 flex-col items-stretch gap-1 overflow-x-hidden overflow-y-auto bridge-scroll-fade-y bridge-hide-scrollbar": true,
+        "box-border flex h-full min-w-0 flex-1 flex-col items-stretch gap-1 overflow-x-hidden overflow-y-auto overscroll-contain bridge-scroll-fade-y bridge-hide-scrollbar": true,
         [TIME_PANEL_COLUMN_MIN_WIDTH_CLASS]: true,
         [mergedClasses.value.column ?? ""]: true,
       }),

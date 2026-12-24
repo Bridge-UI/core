@@ -52,4 +52,8 @@ test("it should leave the wheel over the time columns to their scroll", () => {
     });
 
   cy.get('[aria-label="Select month"]').should("contain.text", "May");
+  cy.get('button[aria-label="Hour 09"]')
+    .first()
+    .parent()
+    .should("have.css", "overscroll-behavior-y", "contain");
 });
