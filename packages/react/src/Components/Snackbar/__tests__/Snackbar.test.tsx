@@ -1,6 +1,7 @@
 // ** External Imports
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -17,6 +18,7 @@ import { Modal } from "@/Components/Modal";
 import { Snackbar } from "@/Components/Snackbar";
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
   resetLayerStackForTests();
