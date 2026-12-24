@@ -683,9 +683,12 @@ export {
   cssLengthToPx,
   discoverBreakpointKeys,
   getFocusableElements,
+  getWheelAxis,
   hasDocument,
   hasWindow,
+  isInsideScrollableArea,
   isModalBackdropClick,
+  isScrollableOnAxis,
   normalizeCssColor,
   observeColorScheme,
   observeRadioDeselect,
@@ -710,6 +713,7 @@ export type {
   PositionOptions,
   PositionPlacement,
   PositionStrategy,
+  ScrollAxis,
 } from "@/Runtime";
 export {
   colorProps as accordionColorProps,
