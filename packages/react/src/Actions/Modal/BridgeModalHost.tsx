@@ -41,13 +41,18 @@ export function BridgeModalHost({ modal, children }: BridgeModalHostProps) {
         const Component = entry.component;
         const entryId = entry.id;
 
+        const modalProps = mergeLayerShellProps(modal, entry.modal);
+
         return (
           <Modal
             key={entryId}
             show={entry.show}
             stackId={entryId}
-            {...mergeLayerShellProps(modal, entry.modal)}
-            onClose={() => invokeLayerDismiss(api.entries, entryId)}
+            {...modalProps}
+            onClose={() => {
+              modalProps.onClose?.();
+              invokeLayerDismiss(api.entries, entryId);
+            }}
             onShowChange={(show) => {
               api.syncShow(entryId, show);
               completeLayerHide(api.entries, entryId, show, api.removeEntry);
