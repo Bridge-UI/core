@@ -35,8 +35,11 @@ export function useI18nAdapter(): ComputedRef<undefined | I18nAdapter> {
 
 /**
  * Resolves Bridge chrome strings through the active i18n adapter.
+ * Reads the Bridge locale on each call, so a `computed` that resolves a
+ * message runs again after `setLocale`, even with a non-reactive adapter.
  */
 export function useResolveMessage() {
+  const bridge = useBridgeUI();
   const i18n = useI18nAdapter();
 
   function resolve(
@@ -44,6 +47,8 @@ export function useResolveMessage() {
     countOrParams?: number | MessageParams,
     params?: MessageParams,
   ): string {
+    void bridge?.global.value.locale;
+
     return resolveMessage(message, i18n.value, countOrParams, params);
   }
 
