@@ -60,8 +60,8 @@ describe("isScrollableOnAxis", () => {
 
     document.body.append(box);
 
-    expect(isScrollableOnAxis(box, "y")).toBe(true);
     expect(isScrollableOnAxis(box, "x")).toBe(true);
+    expect(isScrollableOnAxis(box, "y")).toBe(true);
   });
 
   test("it should be false when the content fits", () => {
