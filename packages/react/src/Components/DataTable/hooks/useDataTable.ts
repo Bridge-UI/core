@@ -55,6 +55,7 @@ import {
   getDataTableColumnLayoutStyle,
   getDataTableFooterLayout,
   getDataTableFooterTextClass,
+  getDataTableMinWidthStyle,
   getDataTablePaginationSlotProps,
   getDataTablePerPageSelectOptions,
   getDataTableResolvedPageCount,
@@ -949,9 +950,13 @@ export function useDataTable<T extends Record<string, unknown>>(
     };
   }, [tableScrollEl, applyStickyPing]);
 
-  const tableProps = useMemo(() => {
-    const hasEllipsisColumn = headerViews.some((header) => header.ellipsis);
+  const fixedLayout = derived(() => {
+    return (
+      merged.resizable === true || headerViews.some((header) => header.ellipsis)
+    );
+  });
 
+  const tableProps = useMemo(() => {
     const hasStickyColumns = headerViews.some((header) => {
       return Boolean(header.stickyStyle);
     });
@@ -965,14 +970,18 @@ export function useDataTable<T extends Record<string, unknown>>(
       stickyHeader: stickyHeaderEnabled,
       hoverable: merged.hoverable === true,
       customProps: {
-        table: {
-          ...customProps?.table,
-          "aria-busy": merged.loading || undefined,
-        },
         root: {
           ...customProps?.wrapper,
           ref: setTableScrollEl,
           onScroll: onTableScroll,
+        },
+        table: {
+          ...customProps?.table,
+          "aria-busy": merged.loading || undefined,
+          style: {
+            ...(fixedLayout ? getDataTableMinWidthStyle(headerViews) : {}),
+            ...customProps?.table?.style,
+          },
         },
       },
       classes: {
@@ -990,7 +999,7 @@ export function useDataTable<T extends Record<string, unknown>>(
           [stickyHeaderBoxed ? (get(mergedClasses, "root") ?? "") : ""]: true,
         }),
         table: cn({
-          "w-full table-fixed": hasEllipsisColumn || merged.resizable === true,
+          "w-full table-fixed": fixedLayout,
           "border-separate border-spacing-0":
             hasStickyColumns && !stickyHeaderEnabled,
           [get(mergedClasses, "table") ?? ""]: true,
@@ -999,6 +1008,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     };
   }, [
     headerViews,
+    fixedLayout,
     merged.full,
     merged.size,
     mergedClasses,
@@ -1008,7 +1018,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     merged.striped,
     merged.variant,
     merged.hoverable,
-    merged.resizable,
     setTableScrollEl,
     stickyHeaderBoxed,
     customProps?.table,
@@ -1615,6 +1624,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     tableProps,
     footerBind,
     showSearch,
+    fixedLayout,
     getHeadBind,
     headerViews,
     loadingBind,

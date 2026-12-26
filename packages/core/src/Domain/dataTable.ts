@@ -63,6 +63,9 @@ export const DATATABLE_PAGINATION_LIST_CLASS = "gap-2";
 /** Default page size options for the built-in per-page Select. */
 export const DATATABLE_PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
 
+/** CSS variable with the minimum width of a table with a fixed layout. */
+export const DATATABLE_MIN_WIDTH_VAR = "--bridge-data-table-min-width";
+
 /** Minimum width of a resizable column, in px, when it sets no `minWidth`. */
 export const DATATABLE_MIN_COLUMN_WIDTH_PX = 64;
 

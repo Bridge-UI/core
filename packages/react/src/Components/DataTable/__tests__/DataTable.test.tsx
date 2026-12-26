@@ -1961,7 +1961,7 @@ test("it should mark visible columns and dim the ones that cannot hide", () => {
   expect(document.querySelector("thead")?.textContent).toBe("Name");
 });
 
-test("it should put the search first and the toolbar buttons last", () => {
+test("it should end the toolbar with the search", () => {
   render(
     <DataTable
       showSearch
@@ -1981,7 +1981,7 @@ test("it should put the search first and the toolbar buttons last", () => {
     })
     .slice(0, 4);
 
-  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(order).toEqual(["Columns", "Actions", "Print", "Search"]);
   expect(
     screen.getByRole("button", { name: "Columns" }).querySelector(".sr-only"),
   ).not.toBeNull();
@@ -2324,4 +2324,58 @@ test("it should keep the order as a draft until OK when the panel has a footer",
   fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
   expect(onColumnOrderChange).toHaveBeenCalledWith(["role", "name"]);
+});
+
+test("it should not render a resize handle on the last column", () => {
+  render(
+    <DataTable
+      resizable
+      rows={rows}
+      columns={[
+        { id: "name", header: "Name" },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  expect(screen.queryByRole("separator", { name: "Resize Role" })).toBeNull();
+  expect(screen.getByRole("separator", { name: "Resize Name" })).toBeTruthy();
+});
+
+test("it should cut plain text in a column with a width, not custom content", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={[
+        { width: 72, id: "name", header: "Name" },
+        {
+          width: 72,
+          id: "role",
+          header: "Role",
+          cell: (row) => <b>{row.role}</b>,
+        },
+      ]}
+    />,
+  );
+
+  expect(screen.getByText("Ada Lovelace").className).toContain("text-ellipsis");
+  expect(screen.getAllByText("Engineer")[0]?.parentElement?.tagName).toBe("TD");
+});
+
+test("it should keep room for the columns without a width in a fixed layout", () => {
+  render(
+    <DataTable
+      rows={rows}
+      columns={[
+        { id: "name", header: "Name" },
+        { width: 280, id: "role", header: "Role", ellipsis: true },
+      ]}
+    />,
+  );
+
+  expect(
+    screen
+      .getByRole("table")
+      .style.getPropertyValue("--bridge-data-table-min-width"),
+  ).toBe("400px");
 });

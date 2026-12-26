@@ -1970,7 +1970,7 @@ test("it should mark visible columns and dim the ones that cannot hide", async (
   expect(document.body.textContent).toContain("Toggle columns");
 });
 
-test("it should put the search first and the toolbar buttons last", () => {
+test("it should end the toolbar with the search", () => {
   const wrapper = mountDataTable({
     slots: {
       toolbarActions: () => h("button", { type: "button" }, "Print"),
@@ -1991,7 +1991,7 @@ test("it should put the search first and the toolbar buttons last", () => {
     })
     .slice(0, 4);
 
-  expect(order).toEqual(["Search", "Print", "Columns", "Actions"]);
+  expect(order).toEqual(["Columns", "Actions", "Print", "Search"]);
   expect(findColumnsButton(wrapper).find(".sr-only").exists()).toBe(true);
 });
 
@@ -2351,4 +2351,59 @@ test("it should give the pinned columns their offset in px", () => {
   const roleHeader = wrapper.findAll("th")[1]?.element as HTMLElement;
 
   expect(roleHeader.style.left).toBe("160px");
+});
+
+test("it should not render a resize handle on the last column", () => {
+  mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      resizable: true,
+      columns: [
+        { id: "name", header: "Name" },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  expect(findResizeHandle("Resize Role")).toBeNull();
+  expect(findResizeHandle("Resize Name")).not.toBeNull();
+});
+
+test("it should cut plain text in a column with a width, not custom content", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns: [
+        { width: 72, id: "name", header: "Name" },
+        {
+          width: 72,
+          id: "role",
+          header: "Role",
+          cell: (row: User) => h("b", row.role),
+        },
+      ],
+    },
+  });
+
+  expect(wrapper.get("tbody b").element.parentElement?.tagName).toBe("TD");
+  expect(wrapper.get("tbody td > .text-ellipsis").text()).toBe("Ada Lovelace");
+});
+
+test("it should keep room for the columns without a width in a fixed layout", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns: [
+        { id: "name", header: "Name" },
+        { width: 280, id: "role", header: "Role", ellipsis: true },
+      ],
+    },
+  });
+
+  expect(
+    wrapper
+      .get("table")
+      .element.style.getPropertyValue("--bridge-data-table-min-width"),
+  ).toBe("400px");
 });

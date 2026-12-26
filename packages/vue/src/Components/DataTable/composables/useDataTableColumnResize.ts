@@ -4,7 +4,9 @@ import { isNumber } from "es-toolkit/compat";
 // ** Core Imports
 import {
   clampDataTableColumnWidth,
+  DATATABLE_MIN_WIDTH_VAR,
   DATATABLE_RESIZE_STEP_PX,
+  getDataTableColumnReservedPx,
   setDataTableColumnWidth,
   type DataTableColumnWidths,
   type DataTableHeaderView,
@@ -31,7 +33,8 @@ function measureHeader(handle: HTMLElement) {
 /**
  * Resize handles of the header cells. A drag writes the width straight to the
  * header cell, so the rows do not render on every move, and reports it when
- * it ends. Double click or Enter go back to the original width; arrow keys
+ * it ends. The table grows along, so the other columns keep their space.
+ * Double click or Enter go back to the original width; arrow keys
  * resize by {@link DATATABLE_RESIZE_STEP_PX}.
  */
 export function useDataTableColumnResize({
@@ -70,9 +73,9 @@ export function useDataTableColumnResize({
         column: header.label,
       }),
       class: cn({
-        "absolute inset-y-0 z-3 w-3 cursor-col-resize touch-none select-none after:absolute after:inset-x-0 after:inset-y-2 after:mx-auto after:w-px after:bg-dark-300 hover:after:w-0.5 hover:after:bg-primary-500 focus-visible:outline-none focus-visible:after:w-0.5 focus-visible:after:bg-primary-500 dark:after:bg-dark-600": true,
-        "end-0": Boolean(header.stickyStyle),
-        "-end-1.5 [th:last-child>&]:end-0": !header.stickyStyle,
+        "absolute inset-y-0 z-3 w-3 cursor-col-resize touch-none select-none after:absolute after:inset-y-2.5 after:w-0.5 hover:after:bg-primary-500 active:after:bg-primary-500 focus-visible:outline-none focus-visible:after:bg-primary-500": true,
+        "end-0 after:end-0": Boolean(header.stickyStyle),
+        "-end-1.5 after:end-1.5": !header.stickyStyle,
       }),
       onKeydown: (event: KeyboardEvent) => {
         if (event.key === "Enter") {
@@ -115,6 +118,11 @@ export function useDataTableColumnResize({
         const startX = event.clientX;
         const start = measured || width || header.minWidth;
         let next = start;
+        const table = cell?.closest<HTMLElement>("table");
+        const minWidth = Number.parseFloat(
+          table?.style.getPropertyValue(DATATABLE_MIN_WIDTH_VAR) ?? "",
+        );
+        const others = minWidth - getDataTableColumnReservedPx(header);
 
         resizing.active = true;
 
@@ -127,6 +135,11 @@ export function useDataTableColumnResize({
             cell.style.width = `${next}px`;
             cell.style.maxWidth = `${next}px`;
           }
+
+          table?.style.setProperty(
+            DATATABLE_MIN_WIDTH_VAR,
+            `${next === start ? minWidth : others + next}px`,
+          );
         };
 
         const onEnd = () => {

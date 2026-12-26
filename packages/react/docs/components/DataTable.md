@@ -273,7 +273,7 @@ The selection summary counts against every row in `rows` (or `totalCount`), so r
           label: "Block",
           color: "error",
           needsSelection: true,
-          onSelect: confirmBlock,
+          onSelect: block,
         },
       ],
     },
@@ -290,14 +290,12 @@ The selection summary counts against every row in `rows` (or `totalCount`), so r
 | `needsSelection` | `boolean`           | Disabled while nothing is selected. |
 | `onSelect`       | `(context) => void` | Receives the state of the table.    |
 
-`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. `slots.toolbarActions` stays for buttons that should always be visible.
+`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation when it needs one. `slots.toolbarActions` stays for buttons that should always be visible.
 
 ```tsx
-async function confirmBlock({ selection, clearSelection }) {
-  if (await dialog.confirm({ title: `Block ${selection.length} users?` })) {
-    await blockUsers(selection);
-    clearSelection();
-  }
+async function block({ selection, clearSelection }) {
+  await blockUsers(selection);
+  clearSelection();
 }
 ```
 
@@ -456,7 +454,7 @@ With server paging, send the range to the endpoint. A date `to` is the start of 
 
 ### Ellipsis
 
-`ellipsis` truncates overflowing cell text. The tooltip uses the column accessor (or `row[id]`).
+`ellipsis` truncates overflowing cell text and shows it in a tooltip. Plain text in a column with a `width` is cut too, without the tooltip. The tooltip uses the column accessor (or `row[id]`).
 
 ```tsx
 <DataTable
@@ -523,7 +521,7 @@ Bind the ids when the app needs them:
 
 ### Resize
 
-`resizable` adds a handle at the end of each header. Drag it to change the width of the column, double click it or press Enter to go back to the original width, and use the arrow keys to resize by 16px. The new width is reported once the drag ends. Widths live in `columnWidths` (column id → px) and win over the `width` of the column. Set `minWidth` and `maxWidth` on a column to limit it (64px minimum by default), or `resizable: false` to keep it fixed. A resizable table uses a fixed layout: columns without a `width` share the space left. Pinned columns keep their offsets while a column next to them is resized.
+`resizable` adds a handle on the divider at the end of each header, except the last one, which takes the space left. Drag it to change the width of the column, double click it or press Enter to go back to the original width, and use the arrow keys to resize by 16px. The new width is reported once the drag ends. Widths live in `columnWidths` (column id → px) and win over the `width` of the column. Set `minWidth` and `maxWidth` on a column to limit it (64px minimum by default), or `resizable: false` to keep it fixed. A resizable table uses a fixed layout: columns without a `width` share the space left, and the table scrolls when they would get less than 120px. Pinned columns keep their offsets while a column next to them is resized.
 
 ```tsx
 <DataTable
@@ -578,7 +576,7 @@ Bind the query when the app needs it:
 
 ### Toolbar
 
-The toolbar starts with `slots.toolbar`, then the search field, which grows up to a maximum width. The end cluster holds `slots.toolbarActions`, then **Columns** and **Actions**. Both are outlined buttons with an icon and a label; when the table is narrow they show only the icon, with the label in a tooltip. The toolbar shows when either slot is set, or when Search, Columns or Actions are enabled.
+The toolbar starts with `slots.toolbar`. The end cluster holds **Columns**, **Actions**, `slots.toolbarActions` and the search field. Columns and Actions are outlined buttons with an icon and a label; when the table is narrow they show only the icon, with the label in a tooltip. The toolbar shows when either slot is set, or when Search, Columns or Actions are enabled.
 
 ```tsx
 <DataTable

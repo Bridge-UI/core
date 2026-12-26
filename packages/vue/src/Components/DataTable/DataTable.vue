@@ -5,6 +5,8 @@ import { computed, useId, useSlots, type VNodeChild } from "vue";
 // ** Core Imports
 import {
   getDataTableControlSize,
+  isDataTableCellClipped,
+  type DataTableCellView,
   type DataTableColumnRanges,
   type DataTableColumnSearch,
   type DataTableColumnWidths,
@@ -128,6 +130,7 @@ const {
   footerBind,
   loadingBar,
   showSearch,
+  fixedLayout,
   getHeadBind,
   headerViews,
   loadingBind,
@@ -301,6 +304,14 @@ function renderItemCell(
   return cell.content;
 }
 
+function isCellClipped(cell: DataTableCellView): boolean {
+  if (tableSlots[`item.${cell.id}`] ?? tableSlots.item) {
+    return false;
+  }
+
+  return isDataTableCellClipped(cell, fixedLayout.value);
+}
+
 const paginationPage = computed({
   get: () => {
     return page.value ?? 1;
@@ -349,25 +360,11 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
 <template>
   <div v-bind="rootBind">
     <div v-if="showToolbar" v-bind="toolbarBind">
-      <div
-        ref="toolbarSearchRef"
-        class="flex min-w-0 flex-1 items-center gap-2"
-      >
+      <div class="min-w-0 flex-1">
         <slot name="toolbar" />
-
-        <slot name="search" v-if="showSearch">
-          <DataTableSearch
-            :size="controlSize"
-            :model-value="search ?? ''"
-            v-on:update:model-value="onChangeSearch"
-            :field-props="merged.customProps?.search"
-          />
-        </slot>
       </div>
 
-      <div class="flex shrink-0 items-center gap-2">
-        <slot name="toolbarActions" />
-
+      <div class="flex min-w-0 items-center gap-2">
         <DataTableColumnsMenu
           v-if="visibilityEnabled"
           :items="visibilityItems"
@@ -387,6 +384,19 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
           :selected-count="selectedCount"
           :get-context="getActionContext"
         />
+
+        <slot name="toolbarActions" />
+
+        <div class="min-w-0" v-if="showSearch" ref="toolbarSearchRef">
+          <slot name="search">
+            <DataTableSearch
+              :size="controlSize"
+              :model-value="search ?? ''"
+              v-on:update:model-value="onChangeSearch"
+              :field-props="merged.customProps?.search"
+            />
+          </slot>
+        </div>
       </div>
     </div>
 
@@ -582,6 +592,7 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                       v-else
                       :tooltip="cell.tooltip"
                       :ellipsis="cell.ellipsis"
+                      :clipped="isCellClipped(cell)"
                     >
                       <DataTableChild :node="renderItemCell(row, cell)" />
                     </DataTableCellContent>

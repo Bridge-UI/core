@@ -1,17 +1,20 @@
 // ** External Imports
-import { isNil, isString } from "es-toolkit/compat";
+import { isNil, isNumber, isString, sumBy } from "es-toolkit/compat";
 
 // ** Local Imports
 import {
   DATATABLE_EXPAND_COLUMN_ID,
   DATATABLE_MIN_COLUMN_WIDTH_PX,
+  DATATABLE_MIN_WIDTH_VAR,
   DATATABLE_SELECTION_COLUMN_ID,
+  DATATABLE_STICKY_WIDTH_PX,
   getDataTableAriaSort,
   getDataTableColumnAccessor,
   getDataTableColumnCssWidth,
   getDataTableColumnFilterValues,
   getDataTableColumnRange,
   getDataTableColumnSearch,
+  getDataTableColumnWidthPx,
   getDataTableDefaultCellContent,
   getDataTableSortIcon,
   getDataTableStickyInsets,
@@ -216,7 +219,7 @@ export function resolveDataTableHeaderViews<
   });
   const insets = getDataTableStickyInsets(metas, stickyHeader ? 20 : 10);
 
-  return metas.map((meta) => {
+  return metas.map((meta, index) => {
     const inset = insets[meta.id] as undefined | DataTableStickyInset;
     const ariaSort = meta.column?.sortable
       ? getDataTableAriaSort(sorting ?? null, meta.id)
@@ -247,10 +250,12 @@ export function resolveDataTableHeaderViews<
       filterMultiple: meta.column?.filterMultiple !== false,
       rangeValue: getDataTableColumnRange(columnRanges, meta.id),
       searchQuery: getDataTableColumnSearch(columnSearch, meta.id),
-      resizable: isDataTableColumnResizable(resizable, meta.column),
       filterValues: getDataTableColumnFilterValues(filters, meta.id),
       minWidth: meta.column?.minWidth ?? DATATABLE_MIN_COLUMN_WIDTH_PX,
       label: meta.column ? getDataTableColumnLabel(meta.column) : meta.id,
+      resizable:
+        index < metas.length - 1 &&
+        isDataTableColumnResizable(resizable, meta.column),
       filterActive:
         isDataTableColumnFiltered(filters, meta.id) ||
         isDataTableColumnSearched(columnSearch, meta.id) ||
@@ -520,6 +525,63 @@ export function resolveDataTableActiveFilters<T>({
       },
     ];
   });
+}
+
+/**
+ * Space in px a column keeps in a fixed layout: its width or, without one, its
+ * `minWidth`, never below {@link DATATABLE_STICKY_WIDTH_PX}.
+ */
+export function getDataTableColumnReservedPx(
+  view: Pick<
+    DataTableHeaderView<unknown>,
+    "width" | "isExpand" | "minWidth" | "isSelection"
+  >,
+): number {
+  const isChrome = view.isExpand || view.isSelection;
+
+  if (isNil(view.width) && !isChrome) {
+    return Math.max(view.minWidth, DATATABLE_STICKY_WIDTH_PX);
+  }
+
+  return getDataTableColumnWidthPx(view.width, isChrome);
+}
+
+/**
+ * Minimum width in px of a table with a fixed layout. Below it the table
+ * scrolls, instead of squeezing the columns that have no width.
+ */
+export function getDataTableMinWidthPx(
+  headers: readonly DataTableHeaderView<unknown>[],
+): number {
+  return sumBy(headers, getDataTableColumnReservedPx);
+}
+
+/**
+ * Inline style with the minimum width of a table with a fixed layout. The
+ * value goes in a CSS variable, so a resize drag can change it.
+ */
+export function getDataTableMinWidthStyle(
+  headers: readonly DataTableHeaderView<unknown>[],
+): { minWidth: string } {
+  return {
+    minWidth: `max(100%, var(${DATATABLE_MIN_WIDTH_VAR}))`,
+    [DATATABLE_MIN_WIDTH_VAR]: `${getDataTableMinWidthPx(headers)}px`,
+  } as { minWidth: string };
+}
+
+/**
+ * Whether the content of a body cell is plain text in a column that does not
+ * grow with it, so the text ends in an ellipsis instead of covering the next
+ * column.
+ */
+export function isDataTableCellClipped(
+  cell: Pick<DataTableCellView, "width" | "content">,
+  fixedLayout: boolean,
+): boolean {
+  return (
+    (fixedLayout || !isNil(cell.width)) &&
+    (isString(cell.content) || isNumber(cell.content))
+  );
 }
 
 /**

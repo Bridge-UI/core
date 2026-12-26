@@ -5,6 +5,7 @@ import { Fragment, memo, useId, useRef, useState, type ReactNode } from "react";
 // ** Core Imports
 import {
   getDataTableControlSize,
+  isDataTableCellClipped,
   type DataTableColumnRange,
 } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
@@ -93,14 +94,20 @@ function resolveDataTableItemContent<T>(
 
 function DataTableCellContent({
   cell,
+  clipped,
 }: {
   cell: { content: ReactNode; ellipsis: boolean; tooltip?: string };
+  clipped: boolean;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [tooltipShow, setTooltipShow] = useState(false);
 
   if (!cell.ellipsis) {
-    return cell.content;
+    return clipped ? (
+      <div className="overflow-hidden text-ellipsis">{cell.content}</div>
+    ) : (
+      cell.content
+    );
   }
 
   return (
@@ -238,11 +245,13 @@ const DataTableHeadCell = memo(function DataTableHeadCell({
 const DataTableBodyCell = memo(function DataTableBodyCell({
   cell,
   content,
+  fixedLayout,
   getCellBind,
   getCellAlign,
 }: {
   cell: DataTableCellView;
   content: ReactNode;
+  fixedLayout: boolean;
   getCellAlign: (
     cell: DataTableCellView,
   ) => "center" | DataTableCellView["align"];
@@ -255,6 +264,7 @@ const DataTableBodyCell = memo(function DataTableBodyCell({
           ...cell,
           content,
         }}
+        clipped={isDataTableCellClipped({ ...cell, content }, fixedLayout)}
       />
     </TableCell>
   );
@@ -366,6 +376,7 @@ function DataTable<T extends Record<string, unknown>>(
     footerBind,
     loadingBar,
     showSearch,
+    fixedLayout,
     resultCount,
     searchValue,
     getHeadBind,
@@ -474,27 +485,9 @@ function DataTable<T extends Record<string, unknown>>(
     <div {...rootBind}>
       {showToolbar ? (
         <div {...toolbarBind}>
-          <div
-            ref={toolbarSearchRef}
-            className="flex min-w-0 flex-1 items-center gap-2"
-          >
-            {slots?.toolbar}
+          <div className="min-w-0 flex-1">{slots?.toolbar}</div>
 
-            {showSearch
-              ? (slots?.search ?? (
-                  <DataTableSearch
-                    size={controlSize}
-                    value={searchValue}
-                    onChange={onChangeSearch}
-                    fieldProps={merged.customProps?.search}
-                  />
-                ))
-              : null}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {slots?.toolbarActions}
-
+          <div className="flex min-w-0 items-center gap-2">
             {visibilityEnabled ? (
               <DataTableColumnsMenu
                 items={visibilityItems}
@@ -515,6 +508,21 @@ function DataTable<T extends Record<string, unknown>>(
                 selectedCount={selectedCount}
                 getContext={getActionContext}
               />
+            ) : null}
+
+            {slots?.toolbarActions}
+
+            {showSearch ? (
+              <div className="min-w-0" ref={toolbarSearchRef}>
+                {slots?.search ?? (
+                  <DataTableSearch
+                    size={controlSize}
+                    value={searchValue}
+                    onChange={onChangeSearch}
+                    fieldProps={merged.customProps?.search}
+                  />
+                )}
+              </div>
             ) : null}
           </div>
         </div>
@@ -691,6 +699,7 @@ function DataTable<T extends Record<string, unknown>>(
                               <DataTableBodyCell
                                 cell={cell}
                                 key={cell.id}
+                                fixedLayout={fixedLayout}
                                 getCellBind={getCellBind}
                                 getCellAlign={getCellAlign}
                                 content={resolveDataTableItemContent(

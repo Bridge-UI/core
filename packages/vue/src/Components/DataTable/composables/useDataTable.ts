@@ -57,6 +57,7 @@ import {
   getDataTableColumnLayoutStyle,
   getDataTableFooterLayout,
   getDataTableFooterTextClass,
+  getDataTableMinWidthStyle,
   getDataTablePaginationSlotProps,
   getDataTablePerPageSelectOptions,
   getDataTableResolvedPageCount,
@@ -798,6 +799,10 @@ export function useDataTable<T extends Record<string, unknown>>(
     return headerViews.value.some((header) => header.ellipsis);
   });
 
+  const fixedLayout = computed(() => {
+    return merged.value.resizable === true || hasEllipsisColumn.value;
+  });
+
   const hasStickyColumns = computed(() => {
     return headerViews.value.some((header) => {
       return Boolean(header.stickyStyle);
@@ -891,15 +896,21 @@ export function useDataTable<T extends Record<string, unknown>>(
       stickyHeader: stickyHeaderEnabled.value,
       hoverable: merged.value.hoverable === true,
       customProps: {
-        table: {
-          ...customProps.value?.table,
-          "aria-busy": merged.value.loading || undefined,
-        },
         root: {
           ...customProps.value?.wrapper,
           onScroll: onTableScroll,
           onVnodeMounted: onTableRootMounted,
           onVnodeUnmounted: onTableRootUnmounted,
+        },
+        table: {
+          ...customProps.value?.table,
+          "aria-busy": merged.value.loading || undefined,
+          style: [
+            fixedLayout.value
+              ? getDataTableMinWidthStyle(headerViews.value)
+              : {},
+            customProps.value?.table?.style,
+          ],
         },
       },
       classes: {
@@ -912,19 +923,18 @@ export function useDataTable<T extends Record<string, unknown>>(
             merged.value.loading && merged.value.loadingVariant === "bar",
           [get(mergedClasses.value, "header") ?? ""]: true,
         }),
+        table: cn({
+          "w-full table-fixed": fixedLayout.value,
+          "border-separate border-spacing-0":
+            hasStickyColumns.value && !stickyHeaderEnabled.value,
+          [get(mergedClasses.value, "table") ?? ""]: true,
+        }),
         root: cn({
           "overflow-auto": stickyHeaderBoxed.value,
           [get(mergedClasses.value, "wrapper") ?? ""]: true,
           [stickyHeaderBoxed.value
             ? (get(mergedClasses.value, "root") ?? "")
             : ""]: true,
-        }),
-        table: cn({
-          "w-full table-fixed":
-            hasEllipsisColumn.value || merged.value.resizable === true,
-          "border-separate border-spacing-0":
-            hasStickyColumns.value && !stickyHeaderEnabled.value,
-          [get(mergedClasses.value, "table") ?? ""]: true,
         }),
       },
     };
@@ -1465,6 +1475,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     tableProps,
     footerBind,
     showSearch,
+    fixedLayout,
     getHeadBind,
     headerViews,
     loadingBind,

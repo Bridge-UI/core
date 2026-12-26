@@ -34,7 +34,7 @@ const resolveMessage = useResolveMessage();
     v-on:update:model-value="emit('update:modelValue', $event ?? '')"
     :classes="{
       ...fieldProps?.classes,
-      root: cn('w-full max-w-xs', fieldProps?.classes?.root),
+      root: cn('w-52 max-w-full', fieldProps?.classes?.root),
     }"
   />
 </template>
