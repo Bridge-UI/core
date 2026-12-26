@@ -273,7 +273,7 @@ The selection summary counts against every row in `rows` (or `totalCount`), so r
           label: "Block",
           color: "error",
           needsSelection: true,
-          onSelect: block,
+          onSelect: confirmBlock,
         },
       ],
     },
@@ -290,12 +290,14 @@ The selection summary counts against every row in `rows` (or `totalCount`), so r
 | `needsSelection` | `boolean`           | Disabled while nothing is selected. |
 | `onSelect`       | `(context) => void` | Receives the state of the table.    |
 
-`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation when it needs one. `slots.toolbarActions` stays for buttons that should always be visible.
+`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. `slots.toolbarActions` stays for buttons that should always be visible.
 
 ```tsx
-async function block({ selection, clearSelection }) {
-  await blockUsers(selection);
-  clearSelection();
+async function confirmBlock({ selection, clearSelection }) {
+  if (await dialog.confirm({ title: `Block ${selection.length} users?` })) {
+    await blockUsers(selection);
+    clearSelection();
+  }
 }
 ```
 
