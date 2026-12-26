@@ -1,9 +1,10 @@
 // ** External Imports
 import { takeRight } from "es-toolkit/compat";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 // ** Core Imports
 import {
+  createDialogPrompts,
   createLayerId,
   createOpenLayerEntry,
   dismissLayers,
@@ -17,12 +18,14 @@ import {
 
 // ** Local Imports
 import type {
+  BridgeDialogConfirmOptions,
   BridgeDialogController,
   BridgeDialogEntry,
   BridgeDialogOpenOptions,
   BridgeDialogUpdateOptions,
 } from "@/Actions/Dialog/bridgeDialog.types";
 import { useLayerEntries } from "@/Actions/useLayerEntries";
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 
 function toEntry(
   id: LayerId,
@@ -40,6 +43,12 @@ function toEntry(
 
 export function useBridgeDialogController(): BridgeDialogController {
   const { store, entries } = useLayerEntries<BridgeDialogEntry>();
+
+  const resolveMessage = useResolveMessage();
+
+  const resolveMessageRef = useRef(resolveMessage);
+
+  resolveMessageRef.current = resolveMessage;
 
   const open = useCallback(
     (options: BridgeDialogOpenOptions): LayerId => {
@@ -86,6 +95,14 @@ export function useBridgeDialogController(): BridgeDialogController {
     [store],
   );
 
+  // Created once: it keeps the pending prompts, settled when the host unmounts.
+  const [prompts] = useState(() => {
+    return createDialogPrompts<BridgeDialogConfirmOptions>(
+      (options) => open(options as BridgeDialogOpenOptions),
+      (message) => resolveMessageRef.current(message),
+    );
+  });
+
   const syncShow = useCallback(
     (id: LayerId, show: boolean) => {
       store.set(syncLayerShow(store.get(), id, show));
@@ -103,6 +120,18 @@ export function useBridgeDialogController(): BridgeDialogController {
       closeTop,
       syncShow,
       removeEntry,
+      confirm: prompts.confirm,
+      settlePending: prompts.settlePending,
     };
-  }, [open, close, isOpen, update, entries, closeTop, syncShow, removeEntry]);
+  }, [
+    open,
+    close,
+    isOpen,
+    update,
+    prompts,
+    entries,
+    closeTop,
+    syncShow,
+    removeEntry,
+  ]);
 }

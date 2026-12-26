@@ -34,6 +34,7 @@ export function useDialogAction(): BridgeDialogApi {
       closeTop: () => apiRef.current!.closeTop(),
       open: (...args) => apiRef.current!.open(...args),
       isOpen: (id) => apiRef.current?.isOpen(id) ?? false,
+      confirm: (options) => apiRef.current!.confirm(options),
       update: (id, options) => apiRef.current!.update(id, options),
       get stackSize() {
         return getLayerCount(apiRef.current?.entries ?? []);

@@ -138,6 +138,247 @@ test("it should merge into open options", async () => {
   expect(panel?.className).toContain("sm:max-w-sm");
 });
 
+function openDelete(modal = {}) {
+  return defineHeadlessComponent(() => {
+    useDialogAction().open({
+      color: "error",
+      title: "Delete item?",
+      description: "This cannot be undone.",
+      modal: { transition: "none", ...modal },
+      actions: {
+        reject: { label: "Cancel" },
+        accept: { solid: true, label: "Delete" },
+      },
+    });
+  });
+}
+
+function findButton(label: string) {
+  return Array.from(document.body.querySelectorAll("button")).find(
+    (button) => button.textContent?.trim() === label,
+  );
+}
+
+test("it should name and describe the dialog by its title and description", async () => {
+  mountWithDialogHost(openDelete());
+  await flushPromises();
+
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+  const label = dialog.getAttribute("aria-labelledby")!;
+  const description = dialog.getAttribute("aria-describedby")!;
+
+  expect(document.getElementById(label)?.textContent).toBe("Delete item?");
+  expect(document.getElementById(description)?.textContent?.trim()).toBe(
+    "This cannot be undone.",
+  );
+});
+
+test("it should move the focus into the dialog when it opens", async () => {
+  mountWithDialogHost(openDelete());
+
+  await vi.waitUntil(() => document.activeElement === findButton("Cancel"), {
+    timeout: 500,
+  });
+});
+
+test("it should keep the focus on the page when autoFocus is off", async () => {
+  mountWithDialogHost(openDelete({ autoFocus: false }));
+  await flushPromises();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(document.activeElement).toBe(document.body);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+});
+
+test("it should render a solid action with the outline variant", async () => {
+  mountWithDialogHost(openDelete());
+  await flushPromises();
+
+  expect(findButton("Cancel")?.className).toContain("secondary");
+  expect(findButton("Delete")?.className).toContain("border-error-600");
+});
+
+type DialogApi = ReturnType<typeof useDialogAction>;
+
+function mountDialogHost(onSetup: (dialog: DialogApi) => void) {
+  const Consumer = defineHeadlessComponent(() => {
+    onSetup(useDialogAction());
+  });
+
+  return mount(BridgeDialogHost, {
+    attachTo: document.body,
+    slots: { default: () => h(Consumer) },
+    props: { modal: { transition: "none" } },
+  });
+}
+
+function findLink(label: string) {
+  return Array.from(document.body.querySelectorAll("a")).find(
+    (link) => link.textContent?.trim() === label,
+  );
+}
+
+function pressEscape() {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+}
+
+test("it should resolve confirm by the action that closes it", async () => {
+  let answer!: Promise<boolean>;
+
+  mountDialogHost((dialog) => {
+    answer = dialog.confirm({ title: "Delete item?" });
+  });
+  await flushPromises();
+
+  const dialog = document.body.querySelector('[role="alertdialog"]');
+
+  expect(dialog).not.toBeNull();
+  expect(findButton("Cancel")).toBeDefined();
+
+  findButton("Confirm")!.click();
+
+  expect(await answer).toBe(true);
+});
+
+test("it should resolve confirm to false on Escape and on reject", async () => {
+  let dialog!: DialogApi;
+
+  mountDialogHost((api) => {
+    dialog = api;
+  });
+
+  const escaped = dialog.confirm({ title: "Leave?" });
+
+  await flushPromises();
+  pressEscape();
+
+  expect(await escaped).toBe(false);
+
+  const rejected = dialog.confirm({
+    title: "Leave?",
+    actions: { reject: { label: "Stay" } },
+  });
+
+  await flushPromises();
+  findButton("Stay")!.click();
+
+  expect(await rejected).toBe(false);
+});
+
+test("it should settle a pending confirm when the host unmounts", async () => {
+  let answer!: Promise<boolean>;
+
+  const wrapper = mountDialogHost((dialog) => {
+    answer = dialog.confirm({ title: "Delete item?" });
+  });
+
+  await flushPromises();
+  wrapper.unmount();
+
+  expect(await answer).toBe(false);
+});
+
+test("it should keep the dialog open while an async action runs", async () => {
+  const action = Promise.withResolvers<void>();
+  let answer!: Promise<boolean>;
+
+  mountDialogHost((dialog) => {
+    answer = dialog.confirm({
+      title: "Delete item?",
+      actions: { accept: { label: "Delete", onClick: () => action.promise } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Delete")!.click();
+  await nextTick();
+  pressEscape();
+  await nextTick();
+
+  expect(findButton("Cancel")?.disabled).toBe(true);
+  expect(findButton("Delete")?.getAttribute("aria-busy")).toBe("true");
+  expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+  action.resolve();
+
+  expect(await answer).toBe(true);
+});
+
+test("it should run a link action once and disable the other link while it runs", async () => {
+  const action = Promise.withResolvers<void>();
+  const onClick = vi.fn(() => action.promise);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      actions: {
+        reject: { link: {}, label: "Cancel" },
+        accept: { onClick, link: {}, label: "Delete" },
+      },
+    });
+  });
+  await flushPromises();
+
+  findLink("Delete")!.click();
+  findLink("Delete")!.click();
+  findLink("Cancel")!.click();
+  await nextTick();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(findLink("Delete")?.getAttribute("aria-disabled")).toBe("true");
+  expect(findLink("Cancel")?.getAttribute("aria-disabled")).toBe("true");
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+
+  action.resolve();
+  await flushPromises();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("it should keep the dialog open when the action returns false", async () => {
+  const onClick = vi.fn(() => false);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Save?",
+      actions: { accept: { onClick, label: "Save" } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Save")!.click();
+  await nextTick();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+});
+
+test("it should keep the dialog open and report a rejected action", async () => {
+  const reportError = vi.fn();
+  const error = new Error("delete failed");
+
+  vi.stubGlobal("reportError", reportError);
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      actions: {
+        accept: { label: "Delete", onClick: () => Promise.reject(error) },
+      },
+    });
+  });
+  await flushPromises();
+
+  findButton("Delete")!.click();
+  await flushPromises();
+
+  expect(reportError).toHaveBeenCalledWith(error);
+  expect(findButton("Delete")?.disabled).toBe(false);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+
+  vi.unstubAllGlobals();
+});
+
 test("it should apply the variant from the action button props", async () => {
   const Consumer = defineHeadlessComponent(() => {
     const dialog = useDialogAction();
