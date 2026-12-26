@@ -1,4 +1,5 @@
 // ** External Imports
+import { isNil } from "es-toolkit/compat";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -101,10 +102,10 @@ function SnackbarPanel({
                 />
               )}
 
-              {!slots?.icon &&
+              {!merged.img &&
+                !slots?.icon &&
                 !merged.loading &&
-                !merged.img &&
-                resolvedIcon != null && (
+                !isNil(resolvedIcon) && (
                   <Icon icon={resolvedIcon} {...iconBind} />
                 )}
             </div>

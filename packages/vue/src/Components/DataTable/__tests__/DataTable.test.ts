@@ -1,5 +1,6 @@
 // ** External Imports
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
+import { isString } from "es-toolkit/compat";
 import { afterEach, expect, test, vi } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -1617,7 +1618,7 @@ function findButton(label: RegExp | string) {
   return Array.from(document.body.querySelectorAll("button")).find((item) => {
     const text = item.textContent?.replace(/\s+/g, " ").trim() ?? "";
 
-    return typeof label === "string" ? text === label : label.test(text);
+    return isString(label) ? text === label : label.test(text);
   });
 }
 

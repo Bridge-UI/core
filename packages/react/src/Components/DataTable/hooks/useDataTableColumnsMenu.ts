@@ -53,8 +53,8 @@ export function useDataTableColumnsMenu({
   const resolveMessage = useResolveMessage();
 
   const [show, setShow] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
   const [, setDraftRevision] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
   const [dragOrder, setDragOrder] = useState<null | string[]>(null);
 
   const listRef = useRef<HTMLDivElement>(null);

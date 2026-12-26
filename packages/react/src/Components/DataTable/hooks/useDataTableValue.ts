@@ -1,4 +1,5 @@
 // ** External Imports
+import { isUndefined } from "es-toolkit/compat";
 import { useCallback, useRef, useState } from "react";
 
 /**
@@ -22,7 +23,7 @@ export function useDataTableValue<V>(
   const read = useCallback((): V => {
     const bound = bindingRef.current.value;
 
-    if (bound !== undefined) {
+    if (!isUndefined(bound)) {
       return bound;
     }
 
@@ -32,7 +33,7 @@ export function useDataTableValue<V>(
   const apply = useCallback((next: V) => {
     bindingRef.current.onChange?.(next);
 
-    if (bindingRef.current.value === undefined) {
+    if (isUndefined(bindingRef.current.value)) {
       uncontrolledRef.current = next;
       setUncontrolled(next);
     }
@@ -41,7 +42,7 @@ export function useDataTableValue<V>(
   return {
     read,
     apply,
-    value: value !== undefined ? value : uncontrolled,
+    value: isUndefined(value) ? uncontrolled : value,
   };
 }
 

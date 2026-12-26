@@ -27,6 +27,7 @@ import {
   isEqual,
   isFunction,
   isNumber,
+  isUndefined,
   keyBy,
   map,
   mapValues,
@@ -379,22 +380,22 @@ export function useDataTable<T extends Record<string, unknown>>(
   const selectionEnabled = computed(() => {
     return isDataTableSelectionEnabled(
       models.selection.value,
-      instance?.vnode.props?.["onUpdate:selection"] !== undefined,
+      !isUndefined(instance?.vnode.props?.["onUpdate:selection"]),
     );
   });
 
   const expandEnabled = computed(() => {
     return isDataTableExpandEnabled(
       models.expanded.value,
-      instance?.vnode.props?.["onUpdate:expanded"] !== undefined,
-      vueSlots.expanded !== undefined,
+      !isUndefined(instance?.vnode.props?.["onUpdate:expanded"]),
+      !isUndefined(vueSlots.expanded),
     );
   });
 
   const visibilityEnabled = computed(() => {
     return isDataTableVisibilityEnabled(
       models.hiddenColumns.value,
-      instance?.vnode.props?.["onUpdate:hiddenColumns"] !== undefined,
+      !isUndefined(instance?.vnode.props?.["onUpdate:hiddenColumns"]),
       merged.value.showColumnVisibility || merged.value.reorderable,
     );
   });
@@ -646,7 +647,7 @@ export function useDataTable<T extends Record<string, unknown>>(
   const resultsEnabled = computed(() => {
     return isDataTableResultsSelectionEnabled(
       resultsSelectionModel.value,
-      instance?.vnode.props?.["onUpdate:resultsSelection"] !== undefined,
+      !isUndefined(instance?.vnode.props?.["onUpdate:resultsSelection"]),
     );
   });
 
@@ -694,7 +695,7 @@ export function useDataTable<T extends Record<string, unknown>>(
       return (
         merged.value.resizable === true ||
         columns.value.some((column) => {
-          return column.sticky !== undefined;
+          return !isUndefined(column.sticky);
         })
       );
     },

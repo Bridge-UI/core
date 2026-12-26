@@ -1,3 +1,6 @@
+// ** External Imports
+import { isUndefined } from "es-toolkit/compat";
+
 /**
  * Axis of a swipe gesture.
  */
@@ -240,7 +243,7 @@ export function createSwipeGesture(
       }
 
       const moveSign = delta > 0 ? 1 : -1;
-      const allowed = sign === undefined || sign === moveSign;
+      const allowed = isUndefined(sign) || sign === moveSign;
 
       if (
         !allowed ||
@@ -265,7 +268,7 @@ export function createSwipeGesture(
       event.preventDefault();
     }
 
-    offset = sign === undefined ? delta : sign * Math.max(sign * delta, 0);
+    offset = isUndefined(sign) ? delta : sign * Math.max(sign * delta, 0);
 
     const position = readAxis(touch, axis);
     const elapsed = event.timeStamp - lastTime;

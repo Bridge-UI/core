@@ -27,6 +27,7 @@ import {
   isEmpty,
   isEqual,
   isFunction,
+  isUndefined,
   keyBy,
   map,
   omit,
@@ -770,7 +771,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     enabled:
       merged.resizable === true ||
       columns.some((column) => {
-        return column.sticky !== undefined;
+        return !isUndefined(column.sticky);
       }),
   });
 

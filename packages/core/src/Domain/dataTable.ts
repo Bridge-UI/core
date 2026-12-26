@@ -14,6 +14,7 @@ import {
   isNil,
   isNumber,
   isString,
+  isUndefined,
   map,
   omit,
   omitBy,
@@ -1937,7 +1938,7 @@ export function isDataTableResultsSelectionEnabled(
   resultsSelection: undefined | DataTableResultsSelection,
   hasResultsSelectionHandler: boolean,
 ): boolean {
-  return resultsSelection !== undefined || hasResultsSelectionHandler;
+  return !isUndefined(resultsSelection) || hasResultsSelectionHandler;
 }
 
 /**

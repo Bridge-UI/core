@@ -1,3 +1,6 @@
+// ** External Imports
+import { isUndefined } from "es-toolkit/compat";
+
 // ** Core Imports
 import { completeLayerHide, mergeLayerShellProps } from "@bridge-ui/core/Layer";
 
@@ -33,7 +36,7 @@ export function BridgeSnackbarItem({
   });
 
   const snackbarProps = derived(() => {
-    if (hasRight && entrySnackbar.closeButton === undefined) {
+    if (hasRight && isUndefined(entrySnackbar.closeButton)) {
       return { ...mergedProps, closeButton: false };
     }
 

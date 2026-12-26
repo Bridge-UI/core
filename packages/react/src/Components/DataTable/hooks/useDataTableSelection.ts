@@ -1,5 +1,5 @@
 // ** External Imports
-import { union } from "es-toolkit/compat";
+import { isUndefined, union } from "es-toolkit/compat";
 import { useCallback, useMemo, useRef } from "react";
 
 // ** Core Imports
@@ -111,7 +111,7 @@ export function useDataTableSelection(options: UseDataTableSelectionOptions) {
   const resultsEnabled = derived(() => {
     return isDataTableResultsSelectionEnabled(
       options.resultsSelection,
-      options.onResultsSelectionChange !== undefined,
+      !isUndefined(options.onResultsSelectionChange),
     );
   });
 
