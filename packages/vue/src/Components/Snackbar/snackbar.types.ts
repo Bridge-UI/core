@@ -201,10 +201,9 @@ export interface SnackbarOwnProps {
   position?: MergeProps<SnackbarPosition, SnackbarPositionOverrides>;
 
   /**
-   * Whether to show the countdown progress bar when `duration` is set. In a
-   * host stack, it only shows while the stack is expanded.
+   * Whether to show the countdown progress bar when `duration` is set.
    *
-   * @default false
+   * @default true
    */
   progressbar?: boolean;
 
@@ -221,8 +220,7 @@ export interface SnackbarOwnProps {
   stackId?: string;
 
   /**
-   * State of the host stack the snackbar is in. `expanded` pauses the timer,
-   * `collapsed` hides the progress bar.
+   * State of the host stack the snackbar is in. `expanded` pauses the timer.
    *
    * @internal Set by `BridgeSnackbarHost`.
    */

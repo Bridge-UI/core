@@ -61,7 +61,7 @@ const {
     color: "primary",
     padding: "medium",
     closeButton: true,
-    progressbar: false,
+    progressbar: true,
     teleportTo: "body",
     swipeToClose: true,
     transition: "slide",
@@ -128,6 +128,7 @@ const teleportTarget = computed(() => {
                 class="shrink-0"
                 :class="{
                   'pt-0.5': Boolean(merged.img) && !merged.loading,
+                  flex: Boolean(merged.loading),
                   'w-6':
                     Boolean(slots.icon) ||
                     Boolean(merged.loading) ||
@@ -229,6 +230,7 @@ const teleportTarget = computed(() => {
           class="shrink-0"
           :class="{
             'pt-0.5': Boolean(merged.img) && !merged.loading,
+            flex: Boolean(merged.loading),
             'w-6':
               Boolean(slots.icon) ||
               Boolean(merged.loading) ||

@@ -25,10 +25,10 @@ import { Snackbar } from "@bridge-ui/vue/Components/Snackbar";
 ### Duration and progressbar
 
 ```vue
-<Snackbar progressbar v-model="open" :duration="3000" title="Auto dismiss" />
+<Snackbar v-model="open" :duration="3000" title="Auto dismiss" />
 ```
 
-The progress bar is off by default. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
+The progress bar shows by default; set `progressbar` to `false` to hide it. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
 
 ### Loading
 
@@ -102,7 +102,7 @@ The title stays neutral and the icon carries the color.
 | `onShowChange` | `(show: boolean) => void` | —               | Called when `v-model` visibility should change (controlled state).             |
 | `padding`      | `SnackbarPadding`         | "medium"        | Padding for the content area.                                                  |
 | `position`     | `SnackbarPosition`        | "bottom-center" | Viewport anchor when portaled (standalone). Ignored when `teleportTo={false}`. |
-| `progressbar`  | `boolean`                 | `false`         | Whether to show the countdown progress bar when `duration` is set.             |
+| `progressbar`  | `boolean`                 | `true`          | Whether to show the countdown progress bar when `duration` is set.             |
 | `rounded`      | `SnackbarRounded`         | "xl"            | The roundedness of the snackbar panel.                                         |
 | `stackId`      | `string`                  | —               | Pre-assigned stack id (BridgeSnackbarHost).                                    |
 | `swipeToClose` | `boolean`                 | `true`          | Whether dragging the snackbar sideways with a finger closes it.                |

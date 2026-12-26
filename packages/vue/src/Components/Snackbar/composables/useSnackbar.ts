@@ -288,8 +288,7 @@ export function useSnackbar(
       show.value &&
       rendered.value &&
       durationMs.value > 0 &&
-      merged.value.progressbar === true &&
-      merged.value.stackState !== "collapsed"
+      merged.value.progressbar !== false
     );
   });
 

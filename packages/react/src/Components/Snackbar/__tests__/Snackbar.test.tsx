@@ -529,37 +529,16 @@ test("it should use a neutral title and the new panel look", () => {
   expect(screen.getByText("Failed").className).toContain("text-dark-900");
 });
 
-test("it should show the progress bar only when asked and not collapsed", () => {
+test("it should show the progress bar unless it is turned off", () => {
   const progress = () => document.body.querySelector(".h-0\\.5");
 
   const { rerender } = render(
-    <Snackbar show title="Saved" duration={1000} transition="none" />,
-  );
-
-  expect(progress()).toBeNull();
-
-  rerender(
-    <Snackbar
-      show
-      progressbar
-      title="Saved"
-      duration={1000}
-      transition="none"
-    />,
+    <Snackbar show title="Saved" duration={1000} stackState="collapsed" />,
   );
 
   expect(progress()).not.toBeNull();
 
-  rerender(
-    <Snackbar
-      show
-      progressbar
-      title="Saved"
-      duration={1000}
-      transition="none"
-      stackState="collapsed"
-    />,
-  );
+  rerender(<Snackbar show title="Saved" duration={1000} progressbar={false} />);
 
   expect(progress()).toBeNull();
 });

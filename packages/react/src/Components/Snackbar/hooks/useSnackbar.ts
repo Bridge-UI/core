@@ -315,13 +315,7 @@ export function useSnackbar(
   }, [isPortaled, merged.position, bridgeSnackbar?.tokens?.position]);
 
   const showProgress = derived(() => {
-    return (
-      show &&
-      rendered &&
-      durationMs > 0 &&
-      merged.progressbar === true &&
-      merged.stackState !== "collapsed"
-    );
+    return show && rendered && durationMs > 0 && merged.progressbar !== false;
   });
 
   function clearDismissTimer() {

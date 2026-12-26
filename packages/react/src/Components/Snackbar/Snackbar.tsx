@@ -24,7 +24,7 @@ const snackbarLibDefaults = {
   color: "primary",
   padding: "medium",
   closeButton: true,
-  progressbar: false,
+  progressbar: true,
   teleportTo: "body",
   swipeToClose: true,
   transition: "slide",
@@ -79,6 +79,7 @@ function SnackbarPanel({
           {hasIcon && (
             <div
               className={cn("shrink-0", {
+                flex: Boolean(merged.loading),
                 "pt-0.5": Boolean(merged.img) && !merged.loading,
                 "w-6":
                   Boolean(slots?.icon) ||

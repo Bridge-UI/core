@@ -595,22 +595,23 @@ test("it should use a neutral title and the new panel look", async () => {
   expect(getPanel()?.className).toContain("border-dark-200");
 });
 
-test("it should show the progress bar only when asked and not collapsed", async () => {
+test("it should show the progress bar unless it is turned off", async () => {
   const progress = () => document.body.querySelector(".h-0\\.5");
 
   const wrapper = mountSnackbar({
-    props: { duration: 1000, title: "Saved", modelValue: true },
+    props: {
+      duration: 1000,
+      title: "Saved",
+      modelValue: true,
+      stackState: "collapsed",
+    },
   });
 
   await nextTick();
 
-  expect(progress()).toBeNull();
-
-  await wrapper.setProps({ progressbar: true });
-
   expect(progress()).not.toBeNull();
 
-  await wrapper.setProps({ stackState: "collapsed" });
+  await wrapper.setProps({ progressbar: false });
 
   expect(progress()).toBeNull();
 });

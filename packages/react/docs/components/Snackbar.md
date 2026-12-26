@@ -27,7 +27,6 @@ import { Snackbar } from "@bridge-ui/react/Components/Snackbar";
 
 ```tsx
 <Snackbar
-  progressbar
   show={open}
   duration={3000}
   title="Auto dismiss"
@@ -35,7 +34,7 @@ import { Snackbar } from "@bridge-ui/react/Components/Snackbar";
 />
 ```
 
-The progress bar is off by default. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
+The progress bar shows by default; set `progressbar` to `false` to hide it. The timer pauses while the pointer or the focus is inside the snackbar, and while the browser tab is hidden.
 
 ### Loading
 
@@ -112,7 +111,7 @@ The title stays neutral and the icon carries the color.
 | `loading`      | `boolean`             | `false`         | Whether to show a spinner in place of the icon, for work in progress.          |
 | `padding`      | `SnackbarPadding`     | "medium"        | Padding for the content area.                                                  |
 | `position`     | `SnackbarPosition`    | "bottom-center" | Viewport anchor when portaled (standalone). Ignored when `teleportTo={false}`. |
-| `progressbar`  | `boolean`             | `false`         | Whether to show the countdown progress bar when `duration` is set.             |
+| `progressbar`  | `boolean`             | `true`          | Whether to show the countdown progress bar when `duration` is set.             |
 | `rounded`      | `SnackbarRounded`     | "xl"            | The roundedness of the snackbar panel.                                         |
 | `slots`        | `SnackbarSlots`       | —               | The slots to apply to the snackbar.                                            |
 | `stackId`      | `string`              | —               | Pre-assigned stack id (BridgeSnackbarHost).                                    |
