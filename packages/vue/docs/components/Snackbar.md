@@ -38,6 +38,19 @@ The progress bar is off by default. The timer pauses while the pointer or the fo
 <Snackbar loading v-model="open" title="Saving..." />
 ```
 
+### Swipe to close
+
+On a touch screen, dragging a snackbar sideways closes it. It follows the finger and goes back when released before a quarter of its width; a quick flick closes it too. A mouse or a pen never drags it. Turn it off for a snackbar that has to be answered, together with `duration` set to `false`.
+
+```vue
+<Snackbar
+  v-model="open"
+  :duration="false"
+  :swipe-to-close="false"
+  title="Keep the draft?"
+/>
+```
+
 ### Colors
 
 The title stays neutral and the icon carries the color.
@@ -92,6 +105,7 @@ The title stays neutral and the icon carries the color.
 | `progressbar`  | `boolean`                 | `false`         | Whether to show the countdown progress bar when `duration` is set.             |
 | `rounded`      | `SnackbarRounded`         | "xl"            | The roundedness of the snackbar panel.                                         |
 | `stackId`      | `string`                  | —               | Pre-assigned stack id (BridgeSnackbarHost).                                    |
+| `swipeToClose` | `boolean`                 | `true`          | Whether dragging the snackbar sideways with a finger closes it.                |
 | `teleportTo`   | `string \| false`         | "body"          | Portal target. `false` renders inline without layer stack.                     |
 | `title`        | `string`                  | —               | Headline text.                                                                 |
 | `transition`   | `SnackbarTransition`      | "slide"         | Enter/leave animation preset.                                                  |
