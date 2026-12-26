@@ -205,6 +205,22 @@ describe("createDialogPrompts", () => {
     expect(opened[0]?.actions?.accept?.label).toBe("Delete");
   });
 
+  test("it should settle confirm when onClose throws", async () => {
+    const { opened, prompts } = createHost();
+
+    const answer = prompts.confirm({
+      title: "Delete?",
+      onClose: () => {
+        throw new Error("close failed");
+      },
+    });
+
+    opened[0]?.actions?.accept?.onClick?.();
+
+    expect(() => opened[0]?.onClose?.()).toThrow("close failed");
+    expect(await answer).toBe(true);
+  });
+
   test("it should settle the pending prompts as dismissed", async () => {
     const { opened, prompts } = createHost();
 

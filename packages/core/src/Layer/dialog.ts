@@ -256,8 +256,9 @@ export function createDialogPrompts<O extends DialogPromptBaseOptions>(
         ...options,
         onClose: () => {
           untrack();
-          onClose?.();
+          // First, so an `onClose` that throws does not leave it pending.
           resolve(accepted);
+          onClose?.();
         },
         actions: {
           reject: {
