@@ -735,6 +735,40 @@ test("it should close after an async beforeClose allows it", async () => {
   expect(wrapper.emitted("close")).toHaveLength(1);
 });
 
+test("it should not call beforeClose again while the modal is leaving", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  mountModal({ props: { beforeClose, modelValue: true } });
+
+  await flushPromises();
+  pressEscape();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+});
+
+test("it should ignore a beforeClose answer from an earlier open", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  await wrapper.setProps({ modelValue: false });
+  await wrapper.setProps({ modelValue: true });
+
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(2);
+});
+
 test("it should not call beforeClose when persistent blocks Escape", async () => {
   const beforeClose = vi.fn(() => true);
 

@@ -77,6 +77,25 @@ describe("createModalCloseGuard", () => {
 
     expect(close).toHaveBeenCalledTimes(1);
   });
+
+  test("it should drop a pending answer and take new requests", async () => {
+    const stale = vi.fn();
+    const close = vi.fn();
+    const guard = createModalCloseGuard();
+    const answer = Promise.withResolvers<boolean>();
+
+    guard.request("escape", () => answer.promise, stale);
+    guard.reset();
+    guard.request("escape", () => true, close);
+
+    expect(close).toHaveBeenCalledTimes(1);
+
+    answer.resolve(true);
+    await answer.promise;
+    await Promise.resolve();
+
+    expect(stale).not.toHaveBeenCalled();
+  });
 });
 
 describe("runDialogAction", () => {

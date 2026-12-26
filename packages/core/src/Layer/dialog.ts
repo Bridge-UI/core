@@ -41,6 +41,12 @@ export type ModalCloseGuard = {
     beforeClose: undefined | ModalBeforeClose,
     close: () => void,
   ) => void;
+
+  /**
+   * Drops a pending answer, so it cannot close a later open. Call it when the
+   * panel opens or closes.
+   */
+  reset: () => void;
 };
 
 /**
@@ -71,7 +77,13 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
  * the panel open and is reported, not swallowed.
  */
 export function createModalCloseGuard(): ModalCloseGuard {
+  let session = 0;
   let pending = false;
+
+  function reset() {
+    session += 1;
+    pending = false;
+  }
 
   function request(
     reason: ModalCloseReason,
@@ -98,10 +110,16 @@ export function createModalCloseGuard(): ModalCloseGuard {
       return;
     }
 
+    const asked = session;
+
     pending = true;
 
     answer.then(
       (allowed) => {
+        if (asked !== session) {
+          return;
+        }
+
         pending = false;
 
         if (allowed !== false) {
@@ -109,13 +127,16 @@ export function createModalCloseGuard(): ModalCloseGuard {
         }
       },
       (error: unknown) => {
-        pending = false;
+        if (asked === session) {
+          pending = false;
+        }
+
         reportLayerError(error);
       },
     );
   }
 
-  return { request };
+  return { reset, request };
 }
 
 /**

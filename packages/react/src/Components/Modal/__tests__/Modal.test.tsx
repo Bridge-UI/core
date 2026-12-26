@@ -665,6 +665,57 @@ test("it should close after an async beforeClose allows it", async () => {
   expect(onShowChange).toHaveBeenCalledWith(false);
 });
 
+test("it should not call beforeClose again while the modal is leaving", () => {
+  const beforeClose = vi.fn(() => true);
+
+  render(
+    <Modal show beforeClose={beforeClose}>
+      Content
+    </Modal>,
+  );
+
+  pressEscape();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+});
+
+test("it should ignore a beforeClose answer from an earlier open", async () => {
+  const onClose = vi.fn();
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  function renderModal(show: boolean) {
+    return (
+      <Modal
+        show={show}
+        transition="none"
+        onClose={onClose}
+        beforeClose={beforeClose}
+      >
+        Content
+      </Modal>
+    );
+  }
+
+  const { rerender } = render(renderModal(true));
+
+  pressEscape();
+  rerender(renderModal(false));
+  rerender(renderModal(true));
+
+  await act(async () => {
+    answer.resolve(true);
+    await answer.promise;
+  });
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(2);
+});
+
 test("it should not call beforeClose when persistent blocks Escape", () => {
   const beforeClose = vi.fn(() => true);
 

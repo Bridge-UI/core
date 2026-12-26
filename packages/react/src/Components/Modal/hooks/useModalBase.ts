@@ -343,9 +343,14 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   /**
    * Runs `beforeClose` and closes when it allows it. `persistent` blocks
-   * Escape and the overlay, not a request from the content.
+   * Escape and the overlay, not a request from the content. A panel that is
+   * already leaving ignores it, so the guard does not run again.
    */
   function requestClose(reason: ModalCloseReason) {
+    if (pendingLeaveRef.current) {
+      return;
+    }
+
     if (persistent && reason !== "request") {
       return;
     }
@@ -393,6 +398,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   });
 
   useLayoutEffect(() => {
+    closeGuard.reset();
+
     if (show) {
       closeReportedRef.current = false;
       setMounted(true);
