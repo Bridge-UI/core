@@ -108,6 +108,21 @@ test("it should close on a flick shorter than the threshold", () => {
   expect(onSwipe).toHaveBeenCalledTimes(1);
 });
 
+test("it should go back when the finger rests before the release", () => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel);
+  const end = new Event("touchend", { bubbles: true });
+
+  Object.defineProperty(end, "timeStamp", { value: 1140 });
+  touch(panel, "touchstart", { x: 0 });
+  touch(panel, "touchmove", { x: 5, time: 100 });
+  touch(panel, "touchmove", { x: 40, time: 140 });
+  panel.dispatchEvent(end);
+
+  expect(onSwipe).not.toHaveBeenCalled();
+  expect(panel.style.transform).toBe("");
+});
+
 test("it should move the element out and fade it with exit", () => {
   const panel = renderPanel();
   const { onSwipe } = create(panel, { fade: true, exit: true });

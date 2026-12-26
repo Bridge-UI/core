@@ -74,6 +74,12 @@ export const SWIPE_FLICK_SPEED = 0.5;
  */
 export const SWIPE_FLICK_MIN_DISTANCE = 24;
 
+/**
+ * Longest time, in ms, between the last move and the release of a flick. A
+ * finger that rests longer than that was not flicking.
+ */
+const SWIPE_FLICK_MAX_REST = 100;
+
 const SCROLLABLE_OVERFLOW = /(auto|scroll|overlay)/;
 
 type TouchPoint = { clientX: number; clientY: number };
@@ -280,7 +286,7 @@ export function createSwipeGesture(
     }
   }
 
-  function onTouchEnd() {
+  function onTouchEnd(event: TouchEvent) {
     if (state !== "active") {
       state = "idle";
 
@@ -293,7 +299,8 @@ export function createSwipeGesture(
     const flicked =
       distance >= SWIPE_FLICK_MIN_DISTANCE &&
       Math.abs(speed) >= SWIPE_FLICK_SPEED &&
-      Math.sign(speed) === Math.sign(offset);
+      Math.sign(speed) === Math.sign(offset) &&
+      event.timeStamp - lastTime <= SWIPE_FLICK_MAX_REST;
     const closes = distance >= getSize() * threshold || flicked;
 
     if (closes && exit) {
