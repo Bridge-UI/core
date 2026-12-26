@@ -691,3 +691,57 @@ test("it should not close on a swipe when swipeToClose is false", () => {
   expect(onShowChange).not.toHaveBeenCalled();
   expect(panel.className).not.toContain("touch-pan-y");
 });
+
+test("it should call the latest onClose when swiped", () => {
+  const first = vi.fn();
+  const latest = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar show title="Saved" onClose={first} duration={false} />,
+  );
+
+  rerender(<Snackbar show title="Saved" onClose={latest} duration={false} />);
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: -40 }, { x: -120 }]);
+
+  expect(first).not.toHaveBeenCalled();
+  expect(latest).toHaveBeenCalledTimes(1);
+});
+
+test("it should call the latest onClose when the timer ends", () => {
+  vi.useFakeTimers();
+
+  const first = vi.fn();
+  const latest = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar show title="Saved" onClose={first} duration={1000} />,
+  );
+
+  rerender(<Snackbar show title="Saved" duration={1000} onClose={latest} />);
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+
+  expect(first).not.toHaveBeenCalled();
+  expect(latest).toHaveBeenCalledTimes(1);
+});
+
+test("it should call the latest onClose on Escape", () => {
+  const first = vi.fn();
+  const latest = vi.fn();
+
+  const { rerender } = render(
+    <Snackbar show title="Saved" onClose={first} duration={false} />,
+  );
+
+  rerender(<Snackbar show title="Saved" onClose={latest} duration={false} />);
+
+  fireEvent.keyDown(window, { key: "Escape" });
+
+  expect(first).not.toHaveBeenCalled();
+  expect(latest).toHaveBeenCalledTimes(1);
+});

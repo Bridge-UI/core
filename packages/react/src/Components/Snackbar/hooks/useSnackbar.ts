@@ -410,6 +410,14 @@ export function useSnackbar(
     setShow(false);
   }
 
+  /**
+   * Latest close request: the dismiss timer, Escape and the swipe gesture are
+   * set up once per open and call it after later renders.
+   */
+  const latestRequestCloseRef = useRef(requestClose);
+
+  latestRequestCloseRef.current = requestClose;
+
   function startDismissTimer(ms: number) {
     clearDismissTimer();
     remainingMsRef.current = ms;
@@ -426,7 +434,7 @@ export function useSnackbar(
     timerStartedAtRef.current = Date.now();
 
     timerRef.current = setTimeout(() => {
-      requestClose();
+      latestRequestCloseRef.current();
     }, ms);
   }
 
@@ -601,7 +609,7 @@ export function useSnackbar(
       exit: true,
       fade: true,
       onSwipe: () => {
-        requestClose();
+        latestRequestCloseRef.current();
       },
     });
 
@@ -629,7 +637,7 @@ export function useSnackbar(
       container: panelRef.current ?? undefined,
       order: stackOrderRef.current ?? undefined,
       onEscape: () => {
-        requestClose();
+        latestRequestCloseRef.current();
       },
     });
 
