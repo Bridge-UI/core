@@ -325,9 +325,9 @@ test("it should run a link action once and disable the other link while it runs"
   await nextTick();
 
   expect(onClick).toHaveBeenCalledTimes(1);
-  expect(findLink("Delete")?.getAttribute("aria-disabled")).toBe("true");
-  expect(findLink("Cancel")?.getAttribute("aria-disabled")).toBe("true");
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(findLink("Cancel")?.getAttribute("aria-disabled")).toBe("true");
+  expect(findLink("Delete")?.getAttribute("aria-disabled")).toBe("true");
 
   action.resolve();
   await flushPromises();

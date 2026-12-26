@@ -233,8 +233,8 @@ test("it should give the styles back when a second finger joins the gesture", ()
   panel.dispatchEvent(second);
   touch(panel, "touchend");
 
-  expect(onSwipe).not.toHaveBeenCalled();
   expect(panel.style.opacity).toBe("");
+  expect(onSwipe).not.toHaveBeenCalled();
   expect(panel.style.transform).toBe("");
   expect(panel.style.transition).toBe("");
 });
@@ -247,8 +247,8 @@ test("it should not close when the touch is cancelled past the threshold", () =>
   touch(panel, "touchmove", { x: 150, time: 100 });
   touch(panel, "touchcancel");
 
-  expect(onSwipe).not.toHaveBeenCalled();
   expect(panel.style.opacity).toBe("");
+  expect(onSwipe).not.toHaveBeenCalled();
   expect(panel.style.transform).toBe("");
   expect(panel.style.transition).toBe("");
 });

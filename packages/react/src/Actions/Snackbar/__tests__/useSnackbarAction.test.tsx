@@ -775,8 +775,8 @@ test("it should keep the limit when a snackbar that is leaving opens again", asy
 
   await waitFor(() => {
     expect(document.body.textContent).toContain("Three");
-    expect(document.body.textContent).toContain("One again");
     expect(document.body.textContent).not.toContain("Two");
+    expect(document.body.textContent).toContain("One again");
   });
 });
 

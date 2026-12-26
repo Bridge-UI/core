@@ -107,8 +107,8 @@ describe("runDialogAction", () => {
     runDialogAction(() => "ok", { close, setPending });
     runDialogAction(() => false, { close, setPending });
 
-    expect(setPending).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalledTimes(2);
+    expect(setPending).not.toHaveBeenCalled();
   });
 
   test("it should wait for a promise and follow its value", async () => {
@@ -186,9 +186,9 @@ describe("createDialogPrompts", () => {
     opened[1]?.actions?.reject?.onClick?.();
     opened[1]?.onClose?.();
 
-    expect(onClose).toHaveBeenCalledTimes(1);
     expect(await accepted).toBe(true);
     expect(await rejected).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("it should resolve confirm to true after an async accept finishes", async () => {

@@ -42,8 +42,8 @@ test("it should select and unselect a row", () => {
   state.onToggleRow("1", true);
 
   expect(selection.value).toEqual(["1"]);
-  expect(state.isRowSelected("1")).toBe(true);
   expect(state.selectedCount.value).toBe(1);
+  expect(state.isRowSelected("1")).toBe(true);
 });
 
 test("it should select every server result and exclude unchecked rows", () => {
@@ -68,14 +68,14 @@ test("it should select every server result and exclude unchecked rows", () => {
 
   state.onToggleRow("2", false);
 
-  expect(state.isRowSelected("2")).toBe(false);
   expect(state.selectedCount.value).toBe(39);
+  expect(state.isRowSelected("2")).toBe(false);
+  expect(state.selectAllState.value.indeterminate).toBe(true);
   expect(onResults).toHaveBeenLastCalledWith(
     { excluded: ["2"] },
     { excluded: [] },
     expect.any(Function),
   );
-  expect(state.selectAllState.value.indeterminate).toBe(true);
 });
 
 test("it should reset every selected result to null", () => {

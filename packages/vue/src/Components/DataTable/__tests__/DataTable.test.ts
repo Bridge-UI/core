@@ -1016,9 +1016,9 @@ test("it should open column visibility in a modal when columnsOverlay is modal",
   await findColumnsButton(wrapper).trigger("click");
   await flushPromises();
 
-  expect(findColumnItem("Role")?.getAttribute("role")).toBe("checkbox");
-  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
   expect(document.body.textContent).toContain("Toggle columns");
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(findColumnItem("Role")?.getAttribute("role")).toBe("checkbox");
 });
 
 test("it should render toolbarActions beside search", () => {
