@@ -1120,6 +1120,21 @@ describe("isDataTableValueInRange", () => {
     ).toBe(true);
   });
 
+  test("it should read a date string without a time as a local day", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+
+    const day = "2026-03-15";
+    const from = new Date(2026, 2, 15);
+    const before = new Date(2026, 2, 14);
+
+    expect(from.getTimezoneOffset()).toBe(180);
+    expect(isDataTableValueInRange(day, { from }, "date")).toBe(true);
+    expect(isDataTableValueInRange(day, { to: from }, "date")).toBe(true);
+    expect(isDataTableValueInRange(day, { to: before }, "date")).toBe(false);
+
+    vi.unstubAllEnvs();
+  });
+
   test("it should match values that are not numbers only to an empty range", () => {
     expect(isDataTableValueInRange("abc", {}, "number")).toBe(true);
     expect(isDataTableValueInRange("abc", { to: 5 }, "date")).toBe(false);

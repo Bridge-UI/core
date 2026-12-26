@@ -1820,15 +1820,22 @@ function toDataTableRangeNumber(value: unknown): number | undefined {
 }
 
 /**
+ * Date string without a time (`2026-03-15`).
+ */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
  * Cell value as a time for a date range: dates, timestamps and date strings.
- * `undefined` when it is not a valid date.
+ * A string without a time is that day in the local time zone, as the range
+ * is, and not in UTC. `undefined` when it is not a valid date.
  */
 function toDataTableRangeTime(value: unknown): number | undefined {
   if (!isDate(value) && !isNumber(value) && !isString(value)) {
     return undefined;
   }
 
-  const time = new Date(value).getTime();
+  const local = isString(value) && DATE_ONLY.test(value);
+  const time = new Date(local ? `${value}T00:00:00` : value).getTime();
 
   return Number.isNaN(time) ? undefined : time;
 }
