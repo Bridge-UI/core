@@ -5,10 +5,27 @@ export {
 } from "@/Layer/actionHost";
 export type { ActionHostRegistry } from "@/Layer/actionHost";
 export {
+  createDialogPrompts,
+  createModalCloseGuard,
+  reportLayerError,
+  runDialogAction,
+} from "@/Layer/dialog";
+export type {
+  DialogActionRunCallbacks,
+  DialogPromptAction,
+  DialogPromptBaseOptions,
+  DialogPrompts,
+  ModalBeforeClose,
+  ModalBeforeCloseContext,
+  ModalCloseGuard,
+  ModalCloseReason,
+} from "@/Layer/dialog";
+export {
   DRAWER_LEAVE_FALLBACK_MS,
   countDrawerTransitionLayers,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@/Layer/drawer";
@@ -35,6 +52,7 @@ export {
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   hasHigherFocusTrap,
   hasModalTransition,
   isFocusInHigherLayer,
