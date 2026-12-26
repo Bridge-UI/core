@@ -1,8 +1,10 @@
 // ** External Imports
 import {
   act,
+  cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
@@ -23,6 +25,7 @@ import {
 import { Menu } from "@/Components/Menu";
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   resetLayerStackForTests();
   document.body.innerHTML = "";
@@ -238,7 +241,7 @@ test("it should keep the close button when placement is right and closeButton is
 
 test("it should grow downward with newest below oldest", async () => {
   render(
-    <BridgeSnackbarHost position="top-center">
+    <BridgeSnackbarHost stacked={false} position="top-center">
       <RunOnMount
         onMount={(snackbar) => {
           snackbar.open({
@@ -271,7 +274,7 @@ test("it should grow downward with newest below oldest", async () => {
 
 test("it should stack upward from the viewport edge", async () => {
   render(
-    <BridgeSnackbarHost position="bottom-center">
+    <BridgeSnackbarHost stacked={false} position="bottom-center">
       <RunOnMount
         onMount={(snackbar) => {
           snackbar.open({
@@ -752,4 +755,441 @@ test("it should close the oldest snackbar when the limit is exceeded", async () 
     expect(document.body.textContent).toContain("Three");
     expect(document.body.textContent).not.toContain("One");
   });
+});
+
+test("it should keep the limit when a snackbar that is leaving opens again", async () => {
+  render(
+    <BridgeSnackbarHost max={2}>
+      <RunOnMount
+        onMount={(snackbar) => {
+          const options = { duration: false, transition: "none" } as const;
+
+          snackbar.open({ ...options, id: "one", title: "One" });
+          snackbar.open({ ...options, title: "Two" });
+          snackbar.open({ ...options, title: "Three" });
+          snackbar.open({ ...options, id: "one", title: "One again" });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Three");
+    expect(document.body.textContent).toContain("One again");
+    expect(document.body.textContent).not.toContain("Two");
+  });
+});
+
+test("it should render each snackbar at its own position", async () => {
+  render(
+    <BridgeSnackbarHost position="bottom-end">
+      <RunOnMount
+        onMount={(snackbar) => {
+          snackbar.open({
+            duration: false,
+            title: "Default",
+            transition: "none",
+          });
+          snackbar.open({
+            title: "Custom",
+            duration: false,
+            transition: "none",
+            position: "top-start",
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    const hosts = document.body.querySelectorAll("[data-snackbar-host]");
+
+    expect(hosts).toHaveLength(2);
+    expect(hosts[1]?.textContent).toBe("Custom");
+    expect(hosts[0]?.textContent).toBe("Default");
+    expect(hosts[1]?.querySelector(".top-0")).toBeTruthy();
+    expect(hosts[0]?.querySelector(".bottom-0")).toBeTruthy();
+    expect(hosts[0]?.className).toContain("items-end justify-end");
+    expect(hosts[1]?.className).toContain("items-start justify-start");
+  });
+});
+
+test("it should call the callbacks once in strict mode", async () => {
+  const onClose = vi.fn();
+  const onClosed = vi.fn();
+  const { result } = renderHook(useSnackbarAction, {
+    reactStrictMode: true,
+    wrapper: BridgeSnackbarHost,
+  });
+
+  let id = "";
+
+  act(() => {
+    id = result.current.open({
+      onClose,
+      onClosed,
+      title: "Once",
+      duration: false,
+      transition: "none",
+    });
+  });
+  act(() => {
+    result.current.close(id);
+  });
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("Once");
+  });
+
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(onClosed).toHaveBeenCalledOnce();
+});
+
+test("it should close another snackbar from onClose", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let first = "";
+  let second = "";
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          first = snackbar.open({
+            title: "First",
+            duration: false,
+            transition: "none",
+          });
+          second = snackbar.open({
+            title: "Second",
+            duration: false,
+            transition: "none",
+            onClose: () => snackbar.close(first),
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  act(() => {
+    api.close(second);
+  });
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("First");
+    expect(document.body.textContent).not.toContain("Second");
+  });
+});
+
+function openThree(snackbar: ReturnType<typeof useSnackbarAction>) {
+  ["First", "Second", "Third"].forEach((title) => {
+    snackbar.open({ title, duration: 1000, transition: "none" });
+  });
+}
+
+function getStack() {
+  return document.body.querySelector<HTMLElement>("[data-snackbar-stack]")!;
+}
+
+function getItems() {
+  return Array.from(
+    document.body.querySelectorAll<HTMLElement>("[data-snackbar-item]"),
+  );
+}
+
+test("it should stack the snackbars behind the newest one", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  const [front, second, third] = getItems();
+
+  expect(third?.inert).toBe(true);
+  expect(front?.inert).toBe(false);
+  expect(second?.inert).toBe(true);
+  expect(front?.dataset.front).toBe("true");
+  expect(second?.dataset.front).toBe("false");
+  expect(front?.textContent).toContain("Third");
+  expect(getStack().dataset.expanded).toBe("false");
+  expect(third?.style.transform).toBe("translateY(-20px) scale(0.9)");
+  expect(second?.style.transform).toBe("translateY(-10px) scale(0.95)");
+});
+
+test("it should expand the stack and pause every timer on hover", async () => {
+  vi.useFakeTimers();
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  fireEvent.mouseEnter(getStack());
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+
+  expect(getItems()).toHaveLength(3);
+  expect(getItems()[1]?.inert).toBe(false);
+  expect(getStack().dataset.expanded).toBe("true");
+
+  fireEvent.mouseLeave(getStack());
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+
+  expect(document.body.textContent).not.toContain("First");
+  expect(document.body.textContent).not.toContain("Third");
+});
+
+test("it should expand the stack while the focus is inside", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  const close = getItems()[0]!.querySelector("button")!;
+
+  act(() => close.focus());
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  act(() => close.blur());
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should expand the stack on a tap until a tap outside", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  fireEvent.pointerDown(getStack(), { pointerType: "mouse" });
+
+  expect(getStack().dataset.expanded).toBe("false");
+
+  fireEvent.pointerDown(getStack(), { pointerType: "touch" });
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  fireEvent.pointerDown(document.body, { pointerType: "touch" });
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should open another snackbar for an equal one", async () => {
+  const ids: string[] = [];
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+          ids.push(snackbar.open({ title: "Saved", transition: "none" }));
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(2);
+  });
+
+  expect(ids[1]).not.toBe(ids[0]);
+});
+
+test("it should open a snackbar in the color of each shortcut", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          snackbar.error("Failed", { duration: false, transition: "none" });
+          snackbar.success("Saved", { duration: false, transition: "none" });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(2);
+  });
+
+  expect(screen.getByRole("alert").textContent).toContain("Failed");
+  expect(screen.getByRole("status").textContent).toContain("Saved");
+});
+
+test("it should follow a promise in one snackbar", async () => {
+  vi.useFakeTimers();
+
+  let resolve!: (value: number) => void;
+  let result: undefined | Promise<number>;
+
+  const task = new Promise<number>((done) => {
+    resolve = done;
+  });
+
+  render(
+    <BridgeSnackbarHost timeout={1000}>
+      <RunOnMount
+        onMount={(snackbar) => {
+          result = snackbar.promise(task, {
+            loading: { title: "Saving", transition: "none" },
+            success: (value) => ({
+              transition: "none",
+              title: `Order ${value} saved`,
+            }),
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+
+  expect(result).toBe(task);
+  expect(screen.getByRole("status").textContent).toContain("Saving");
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+
+  await act(async () => {
+    resolve(7);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  expect(getItems()).toHaveLength(1);
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Order 7 saved");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1100);
+  });
+
+  expect(document.body.textContent).not.toContain("Order 7 saved");
+});
+
+test("it should open the result of a promise closed while loading", async () => {
+  let api!: ReturnType<typeof useSnackbarAction>;
+  let reject!: (reason: Error) => void;
+
+  const task = new Promise<number>((_done, fail) => {
+    reject = fail;
+  });
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          snackbar
+            .promise(task, {
+              loading: { title: "Saving", transition: "none" },
+              error: (reason) => ({
+                transition: "none",
+                title: (reason as Error).message,
+              }),
+            })
+            .catch(() => {});
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(1);
+  });
+
+  act(() => {
+    api.closeAll();
+  });
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(0);
+  });
+
+  await act(async () => {
+    reject(new Error("Offline"));
+    await Promise.resolve();
+  });
+
+  await waitFor(() => {
+    expect(screen.getByRole("alert").textContent).toContain("Offline");
+  });
+});
+
+test("it should reuse the snackbar of a stable id and restart its timer", async () => {
+  vi.useFakeTimers();
+
+  let api!: ReturnType<typeof useSnackbarAction>;
+  const ids: string[] = [];
+
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          api = snackbar;
+          ids.push(
+            snackbar.open({
+              id: "offline",
+              duration: 1000,
+              transition: "none",
+              title: "You are offline",
+            }),
+          );
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(800);
+  });
+
+  act(() => {
+    ids.push(
+      api.open({
+        id: "offline",
+        duration: 1000,
+        transition: "none",
+        title: "Still offline",
+      }),
+    );
+  });
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(800);
+  });
+
+  expect(getItems()).toHaveLength(1);
+  expect(ids).toEqual(["offline", "offline"]);
+  expect(document.body.textContent).toContain("Still offline");
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300);
+  });
+
+  expect(document.body.textContent).not.toContain("Still offline");
 });

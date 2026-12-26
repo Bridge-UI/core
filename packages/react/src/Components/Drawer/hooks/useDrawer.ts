@@ -8,6 +8,7 @@ import {
   DRAWER_LEAVE_FALLBACK_MS,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@bridge-ui/core/Layer";
@@ -51,12 +52,15 @@ const drawerBridgeKeys = [
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -202,11 +206,20 @@ export function useDrawer(
     return getDrawerOverlayTransitionClass(effectiveTransition);
   });
 
+  const swipeDirection = derived(() => {
+    if (merged.swipeToClose !== true) {
+      return null;
+    }
+
+    return getDrawerSwipeDirection(merged.placement);
+  });
+
   const {
     mounted,
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -217,10 +230,12 @@ export function useDrawer(
     onClose,
     stackId,
     onShowChange,
+    swipeDirection,
     transitionEnabled,
     partDataKey: "drawerPart",
     autoFocus: merged.autoFocus,
     persistent: merged.persistent,
+    beforeClose: merged.beforeClose,
     keepMounted: merged.keepMounted,
     closeOnEscape: merged.closeOnEscape,
     closeOnOverlay: merged.closeOnOverlay,
@@ -289,12 +304,14 @@ export function useDrawer(
         "aria-modal": true,
         "aria-label": merged.ariaLabel,
         "aria-labelledby": merged.ariaLabelledBy,
+        "aria-describedby": merged.ariaDescribedBy,
       },
       {
         "data-drawer-part": "panel",
         "data-state": transitionState,
         className: cn({
           "relative rounded-none": true,
+          "touch-pan-y": swipeDirection?.axis === "x",
           [sizeClass ?? ""]: true,
           [placementPanelClass ?? ""]: true,
           "overflow-y-auto bridge-scroll-fade-y bridge-hide-scrollbar":
@@ -313,6 +330,7 @@ export function useDrawer(
     panelBind,
     overlayBind,
     wrapperBind,
+    closeContext,
     handleOverlayClick,
     handleWrapperClick,
   };

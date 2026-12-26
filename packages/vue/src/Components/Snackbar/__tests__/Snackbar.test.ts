@@ -1,7 +1,7 @@
 // ** External Imports
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 
 // ** Core Imports
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
@@ -12,6 +12,7 @@ import { Snackbar } from "@/Components/Snackbar";
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 
   while (mountedWrappers.length > 0) {
     mountedWrappers.pop()?.unmount();
@@ -212,11 +213,12 @@ test("it should stack with increasing z-index", async () => {
   expect(secondZ).toBeGreaterThan(firstZ);
 });
 
-test("it should render the progress bar by default", async () => {
+test("it should render the progress bar when progressbar is set", async () => {
   mountSnackbar({
     props: {
       title: "Toast",
       modelValue: true,
+      progressbar: true,
     },
   });
 
@@ -430,4 +432,317 @@ test("it should size the title and description with the Text default size", asyn
   expect(title?.classList.contains("text-sm")).toBe(true);
   expect(description?.classList.contains("text-xs")).toBe(true);
   expect(description?.classList.contains("text-sm")).toBe(false);
+});
+
+function getPanel() {
+  return document.body.querySelector<HTMLElement>(
+    '[data-snackbar-part="panel"]',
+  )!;
+}
+
+function getCloseButton() {
+  return document.body.querySelector<HTMLElement>('[aria-label="Close"]')!;
+}
+
+function setDocumentHidden(hidden: boolean) {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+test("it should announce errors as alerts", async () => {
+  mountSnackbar({
+    props: {
+      color: "error",
+      title: "Failed",
+      duration: false,
+      modelValue: true,
+    },
+  });
+
+  await flushPromises();
+
+  expect(getPanel().getAttribute("role")).toBe("alert");
+  expect(getPanel().getAttribute("aria-live")).toBe("assertive");
+});
+
+test("it should keep the role set on an error", async () => {
+  mountSnackbar({
+    attrs: { role: "status", "aria-live": "polite" },
+    props: {
+      color: "error",
+      title: "Failed",
+      duration: false,
+      modelValue: true,
+    },
+  });
+
+  await flushPromises();
+
+  expect(getPanel().getAttribute("role")).toBe("status");
+  expect(getPanel().getAttribute("aria-live")).toBe("polite");
+});
+
+test("it should not dismiss while the focus is inside", async () => {
+  vi.useFakeTimers();
+
+  const onFocusin = vi.fn();
+  const onFocusout = vi.fn();
+  const wrapper = mountSnackbar({
+    attrs: { onFocusin, onFocusout },
+    props: { title: "Focus", duration: 1000, modelValue: true },
+    slots: { actions: "<button type='button' id='undo'>Undo</button>" },
+  });
+
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(400);
+  document.getElementById("undo")?.focus();
+  await vi.advanceTimersByTimeAsync(5000);
+  getCloseButton().focus();
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  getCloseButton().blur();
+  await vi.advanceTimersByTimeAsync(500);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await vi.advanceTimersByTimeAsync(100);
+
+  expect(onFocusin).toHaveBeenCalled();
+  expect(onFocusout).toHaveBeenCalled();
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should wait for both the pointer and the focus to leave", async () => {
+  vi.useFakeTimers();
+
+  const wrapper = mountSnackbar({
+    props: { title: "Both", duration: 1000, modelValue: true },
+  });
+
+  await nextTick();
+  getPanel().dispatchEvent(new MouseEvent("mouseenter"));
+  getCloseButton().focus();
+  getPanel().dispatchEvent(new MouseEvent("mouseleave"));
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  getCloseButton().blur();
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not dismiss while the browser tab is hidden", async () => {
+  vi.useFakeTimers();
+
+  const wrapper = mountSnackbar({
+    props: { duration: 1000, modelValue: true, title: "Hidden tab" },
+  });
+
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(400);
+  setDocumentHidden(true);
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  setDocumentHidden(false);
+  await vi.advanceTimersByTimeAsync(500);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await vi.advanceTimersByTimeAsync(100);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should start the timer when a tab opened in the background is shown", async () => {
+  vi.useFakeTimers();
+  setDocumentHidden(true);
+
+  const wrapper = mountSnackbar({
+    props: { duration: 1000, modelValue: true, title: "Background" },
+  });
+
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  setDocumentHidden(false);
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should use a neutral title and the new panel look", async () => {
+  mountSnackbar({
+    props: { color: "error", title: "Failed", modelValue: true },
+  });
+
+  await nextTick();
+
+  const title = Array.from(document.body.querySelectorAll("p, span")).find(
+    (element) => element.textContent === "Failed",
+  );
+
+  expect(title?.className).toContain("text-dark-900");
+  expect(getPanel()?.className).toContain("rounded-xl");
+  expect(getPanel()?.className).not.toContain("ring-1");
+  expect(getPanel()?.className).toContain("border-dark-200");
+});
+
+test("it should show the progress bar unless it is turned off", async () => {
+  const progress = () => document.body.querySelector(".h-0\\.5");
+
+  const wrapper = mountSnackbar({
+    props: {
+      duration: 1000,
+      title: "Saved",
+      modelValue: true,
+      stackState: "collapsed",
+    },
+  });
+
+  await nextTick();
+
+  expect(progress()).not.toBeNull();
+
+  await wrapper.setProps({ progressbar: false });
+
+  expect(progress()).toBeNull();
+});
+
+test("it should not dismiss while its stack is expanded", async () => {
+  vi.useFakeTimers();
+
+  const wrapper = mountSnackbar({
+    props: {
+      duration: 1000,
+      title: "Stack",
+      modelValue: true,
+      stackState: "collapsed",
+    },
+  });
+
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(400);
+  await wrapper.setProps({ stackState: "expanded" });
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await wrapper.setProps({ stackState: "collapsed" });
+  await vi.advanceTimersByTimeAsync(500);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  await vi.advanceTimersByTimeAsync(100);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should show a spinner in place of the icon while loading", async () => {
+  mountSnackbar({
+    props: {
+      icon: "info",
+      loading: true,
+      duration: false,
+      title: "Saving",
+      modelValue: true,
+    },
+  });
+
+  await nextTick();
+
+  expect(getPanel().getAttribute("aria-busy")).toBe("true");
+  expect(getPanel().querySelector('[role="progressbar"]')).not.toBeNull();
+});
+
+test("it should resume when an update removes the focused button", async () => {
+  vi.useFakeTimers();
+
+  const showAction = ref(true);
+
+  const wrapper = mountSnackbar({
+    slots: {
+      actions: () => (showAction.value ? h("button", "Undo") : null),
+    },
+    props: {
+      title: "Focus",
+      duration: 1000,
+      modelValue: true,
+      closeButton: false,
+    },
+  });
+
+  await nextTick();
+  getPanel().querySelector("button")!.focus();
+  await vi.advanceTimersByTimeAsync(5000);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  showAction.value = false;
+  await nextTick();
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+test("it should close when swiped sideways", async () => {
+  const wrapper = mountSnackbar({
+    props: { title: "Saved", duration: false, modelValue: true },
+  });
+
+  await flushPromises();
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: -40 }, { x: -120 }]);
+
+  expect(panel.className).toContain("touch-pan-y");
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not close on a swipe when swipeToClose is false", async () => {
+  const wrapper = mountSnackbar({
+    props: {
+      title: "Saved",
+      duration: false,
+      modelValue: true,
+      swipeToClose: false,
+    },
+  });
+
+  await flushPromises();
+
+  const panel = document.querySelector('[data-snackbar-part="panel"]')!;
+
+  swipePanel(panel, [{ x: 40 }, { x: 120 }]);
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(panel.className).not.toContain("touch-pan-y");
 });

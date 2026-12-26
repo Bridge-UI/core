@@ -31,9 +31,12 @@ export interface DialogAction {
   link?: Partial<Omit<LinkProps, "children">>;
 
   /**
-   * Called when the action is activated, before the dialog dismisses.
+   * Called when the action is activated. Returning `false` keeps the dialog
+   * open. Returning a promise shows `loading` on this action, disables the
+   * other one and ignores Escape and the overlay until it settles: it then
+   * follows the resolved value, or stays open when it rejects.
    */
-  onClick?: () => void;
+  onClick?: () => unknown;
 
   /**
    * When `true`, renders the button with the `outline` variant instead of `flat`.
@@ -53,10 +56,16 @@ export interface DialogActions {
   reject?: DialogAction;
 }
 
+/**
+ * A footer action of a dialog.
+ */
+export type DialogActionRole = "accept" | "reject";
+
 export type ResolveBridgeDialogFooterOptions = {
   acceptColor: keyof ButtonColor;
   actions?: DialogActions;
-  dismiss: () => void;
+  pending: null | DialogActionRole;
+  run: (role: DialogActionRole) => void;
 };
 
 export type BridgeDialogActionProps = {
@@ -71,9 +80,19 @@ export type BridgeDialogActionProps = {
   action: DialogAction;
 
   /**
+   * Disables the action while the other one runs.
+   */
+  disabled?: boolean;
+
+  /**
+   * Shows the action as loading while its `onClick` promise runs.
+   */
+  loading?: boolean;
+
+  /**
    * Whether this control renders the primary or secondary footer action.
    */
-  role: "accept" | "reject";
+  role: DialogActionRole;
 };
 
 export type BridgeDialogHostProps = {
@@ -116,6 +135,13 @@ export type BridgeDialogContentProps = {
   description?: string;
 
   /**
+   * ARIA role of the dialog. `confirm()` uses `"alertdialog"`.
+   *
+   * @default "dialog"
+   */
+  role?: "dialog" | "alertdialog";
+
+  /**
    * Dialog title (rendered in the Card header).
    */
   title: string;
@@ -136,6 +162,20 @@ export type BridgeDialogOpenOptions = BridgeDialogContentProps & {
   onClosed?: () => void;
 };
 
+/**
+ * Options of `confirm()`: those of `open()`, with optional labels. They
+ * default to "Cancel" and "Confirm", through the i18n adapter.
+ */
+export type BridgeDialogConfirmOptions = Omit<
+  BridgeDialogOpenOptions,
+  "actions"
+> & {
+  actions?: {
+    accept?: Partial<DialogAction>;
+    reject?: Partial<DialogAction>;
+  };
+};
+
 export type BridgeDialogUpdateOptions = {
   modal?: Partial<ModalOwnProps>;
   props?: Partial<BridgeDialogContentProps>;
@@ -144,17 +184,19 @@ export type BridgeDialogUpdateOptions = {
 export type BridgeDialogController = {
   close: (id: LayerId) => void;
   closeTop: () => void;
+  confirm: (options: BridgeDialogConfirmOptions) => Promise<boolean>;
   entries: Ref<BridgeDialogEntry[]>;
   isOpen: (id: LayerId) => boolean;
   open: (options: BridgeDialogOpenOptions) => LayerId;
   removeEntry: (id: LayerId) => void;
+  settlePending: () => void;
   syncShow: (id: LayerId, show: boolean) => void;
   update: (id: LayerId, options: BridgeDialogUpdateOptions) => void;
 };
 
 export type BridgeDialogApi = Omit<
   BridgeDialogController,
-  "entries" | "syncShow" | "removeEntry"
+  "entries" | "syncShow" | "removeEntry" | "settlePending"
 > & {
   stackSize: number;
 };

@@ -174,7 +174,7 @@ Empty rows render `EmptyState` at the table `size`, with the semantic `inbox` ic
 />
 ```
 
-Install `@tanstack/vue-table` v9 next to `@bridge-ui/vue` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `hiddenColumns` / `search` / `expanded` — the table engine is not exported.
+Install `@tanstack/vue-table` v9 next to `@bridge-ui/vue` when you use `DataTable`. The public API stays `columns` / `rows` / `sorting` / `selection` / `filters` / `columnSearch` / `columnRanges` / `hiddenColumns` / `columnOrder` / `columnWidths` / `search` / `expanded` — the table engine is not exported.
 
 ### Columns
 
@@ -199,7 +199,9 @@ Table-level slots stay `empty` / `expanded` / `footer` / `item.{id}` / `item` / 
 
 ### Selection
 
-`selectionMode="multiple"` (default) uses checkboxes and select-all. `selectionMode="single"` uses radios and keeps at most one id. `v-model:selection` is always `string[]`.
+`selectionMode="multiple"` (default) uses checkboxes and select-all. `selectionMode="single"` uses radios and keeps at most one id. `v-model:selection` is always `string[]`. Listen to `update:selection` alone to let the table keep the ids.
+
+The selection summary counts against every row in `rows` (or `totalCount`), so rows hidden by a search still count.
 
 ```vue
 <DataTable
@@ -210,6 +212,85 @@ Table-level slots stay `empty` / `expanded` / `footer` / `item.{id}` / `item` / 
   :get-row-id="(row) => row.id"
 />
 ```
+
+### Actions
+
+`actions` adds an **Actions** button to the toolbar, with a menu of titled groups. Items with `needsSelection` are disabled until a row is selected, and the button then shows the selected count. Disabled items stay reachable by keyboard and are announced as disabled.
+
+```vue
+<DataTable
+  :rows="users"
+  :columns="columns"
+  v-model:selection="selected"
+  :get-row-id="(row) => row.id"
+  :actions="[
+    {
+      title: 'Exports',
+      items: [{ icon: 'download', label: 'CSV export', onSelect: exportCsv }],
+    },
+    {
+      title: 'Bulk actions',
+      items: [
+        { label: 'Activate', needsSelection: true, onSelect: activate },
+        {
+          label: 'Block',
+          color: 'error',
+          needsSelection: true,
+          onSelect: confirmBlock,
+        },
+      ],
+    },
+  ]"
+/>
+```
+
+| Item field       | Type                | Description                         |
+| ---------------- | ------------------- | ----------------------------------- |
+| `color`          | `"error"`           | For destructive actions.            |
+| `disabled`       | `boolean`           | Always disabled.                    |
+| `icon`           | `IconSource`        | Leading icon.                       |
+| `label`          | `string`            | Required.                           |
+| `needsSelection` | `boolean`           | Disabled while nothing is selected. |
+| `onSelect`       | `(context) => void` | Receives the state of the table.    |
+
+`context` has `selection`, `resultsSelection`, `filters`, `columnSearch`, `columnRanges`, `search`, `sorting` and `clearSelection()`: what the app sends to its endpoint. The app runs the export or the request, and asks for confirmation with `dialog.confirm()`. The `#toolbar-actions` slot stays for buttons that should always be visible.
+
+```ts
+async function confirmBlock({ selection, clearSelection }) {
+  if (await dialog.confirm({ title: `Block ${selection.length} users?` })) {
+    await blockUsers(selection);
+    clearSelection();
+  }
+}
+```
+
+### Select every result
+
+The header checkbox selects the current page. When there are more results, a line above the header then offers **Select all N results**, and a live region announces the offer and the result.
+
+- **Client data:** `v-model:selection` receives the ids of every filtered row.
+- **Server data:** the table does not know the other ids, so bind `v-model:results-selection`. The offer shows only when it is bound.
+
+```vue
+<DataTable
+  :rows="pageRows"
+  :columns="columns"
+  v-model:page="page"
+  :total-count="total"
+  v-model:selection="selected"
+  :get-row-id="(row) => row.id"
+  v-model:results-selection="resultsSelection"
+/>
+```
+
+| `resultsSelection`    | Meaning                                                |
+| --------------------- | ------------------------------------------------------ |
+| `null`                | Only the ids in `selection`.                           |
+| `{ excluded: [] }`    | Every row that matches the current filters and search. |
+| `{ excluded: ["7"] }` | Every match except the rows unchecked afterwards.      |
+
+- While it is set, `selection` is `[]`, so an app that ignores `resultsSelection` acts on nothing, never on the wrong rows.
+- Changing the filters or the search in the table sets it back to `null`, because "every result" would then mean other rows.
 
 ### Sorting
 
@@ -261,7 +342,48 @@ const columns = [
 ];
 ```
 
-Client-side filtering applies when the table is not server-paged (`page` + `pageCount`). With server paging, `filters` and `columnSearch` are still controlled — the app owns the fetch.
+Client-side filtering applies when the table is not server-paged (`page` + `pageCount`). With server paging, `filters`, `columnSearch` and `columnRanges` are still controlled — the app owns the fetch.
+
+A yes / no column needs no new API: two options with `filterMultiple: false`.
+
+```ts
+const columns = [
+  {
+    id: "active",
+    header: "Active",
+    filterMultiple: false,
+    filters: [
+      { label: "Yes", value: "true" },
+      { label: "No", value: "false" },
+    ],
+  },
+];
+```
+
+### Ranges
+
+Set `range: "number"` or `range: "date"` on a column to add **From** and **To** fields to its filter panel. Both ends are optional and inclusive, and a date **To** includes the whole day. Ranges are stored in `columnRanges` (column id → `{ from, to }`), apart from `filters`, and keep filtering while their column is hidden, as the option filters do.
+
+```vue
+<DataTable :rows="orders" :columns="columns" v-model:column-ranges="ranges" />
+```
+
+```ts
+const columns = [
+  { id: "total", range: "number", header: "Total" },
+  { id: "createdAt", range: "date", header: "Created at" },
+];
+```
+
+With server paging, send the range to the endpoint. A date `to` is the start of its day: include the whole day in the query.
+
+### Active filters
+
+`show-active-filters` shows a row of chips under the toolbar, one per filtered column ("Role: Engineer, Researcher", "Total: from 100"), each with a remove button, and **Clear filters** at the end. It lists the options, the column searches and the ranges, so a filter on a column that is off screen or hidden stays in sight. After removing a chip, the focus moves to the next chip, or to the search field.
+
+```vue
+<DataTable show-active-filters :rows="orders" :columns="columns" />
+```
 
 ### Sticky columns
 
@@ -288,7 +410,7 @@ const columns = [
 
 ### Ellipsis
 
-`ellipsis` truncates overflowing cell text. The tooltip uses the column accessor (or `row[id]`).
+`ellipsis` truncates overflowing cell text and shows it in a tooltip. Plain text in a column with a `width` is cut too, without the tooltip. The tooltip uses the column accessor (or `row[id]`).
 
 ```ts
 const columns = [
@@ -321,7 +443,7 @@ const columns = [
 
 ### Column visibility
 
-The toolbar **Columns** icon is hidden by default. Pass `show-column-visibility` to show it with internal state, or bind `hiddenColumns` when the app needs the ids. `hideable: false` keeps a column out of the toggle (or disabled). At least one column stays visible.
+The toolbar **Columns** button is hidden by default. Pass `show-column-visibility` to show it with internal state, or bind `hiddenColumns` when the app needs the ids. The panel lists the columns under **Toggle columns**, with a check on each visible one. `hideable: false` keeps a column visible: its check is dimmed and it cannot be toggled. At least one column stays visible.
 
 The panel opens in a `FieldOverlay`. Default `columns-overlay` is `auto` (`menu` on desktop, `drawer` on mobile). Pass `menu`, `modal`, or `drawer` to pin a shell.
 
@@ -342,6 +464,44 @@ Bind the ids when the app needs them:
 <DataTable :rows="users" :columns="columns" v-model:hidden-columns="hidden" />
 ```
 
+### Resize
+
+`resizable` adds a handle on the divider at the end of each header, except the last one, which takes the space left. Drag it to change the width of the column, double click it or press Enter to go back to the original width, and use the arrow keys to resize by 16px. The new width is reported once the drag ends. Widths live in `columnWidths` (column id → px) and win over the `width` of the column. Set `minWidth` and `maxWidth` on a column to limit it (64px minimum by default), or `resizable: false` to keep it fixed. A resizable table uses a fixed layout: columns without a `width` share the space left, and the table scrolls when they would get less than 120px. Pinned columns keep their offsets while a column next to them is resized.
+
+```vue
+<DataTable
+  resizable
+  :rows="users"
+  :columns="columns"
+  v-model:column-widths="widths"
+/>
+```
+
+```ts
+const columns = [
+  { id: "name", width: 200, minWidth: 120, header: "Name" },
+  { id: "role", header: "Role" },
+  { id: "actions", resizable: false, header: "Actions" },
+];
+```
+
+### Reorder
+
+`reorderable` adds a drag handle to each item of the **Columns** panel, and turns that panel on. Drag the handle, or focus it and press arrow up or down, to move the column; screen readers hear the new position. Columns move only inside their group: pinned to the start, not pinned, pinned to the end. When the panel has a footer, the new order is a draft until OK, and Reset goes back to the order of `columns`.
+
+The order lives in `columnOrder` (column ids). Ids missing from it go to the end of their group, in the order of `columns`, so a saved order keeps working after a column is added.
+
+```vue
+<DataTable
+  reorderable
+  :rows="users"
+  :columns="columns"
+  v-model:column-order="order"
+/>
+```
+
+The table does not save the widths or the order: bind them and store them where the app keeps its preferences, such as local storage or the user profile.
+
 ### Search
 
 The toolbar search field is hidden by default. Pass `show-search` to show it with internal state, or bind `search` when the app needs the query. Client-side tables filter columns with `searchable`; if none are set, every visible column is matched. Server-paged tables emit the query only.
@@ -358,7 +518,7 @@ Bind the query when the app needs it:
 
 ### Toolbar
 
-`#toolbar` is the leading region (left). `#toolbar-actions` sits in the end cluster beside Columns and Search. The toolbar shows when either slot is set, or when Columns / Search are enabled.
+The toolbar starts with `#toolbar`. The end cluster holds **Columns**, **Actions**, `#toolbar-actions` and the search field. Columns and Actions are outlined buttons with an icon and a label; when the table is narrow they show only the icon, with the label in a tooltip. The toolbar shows when either slot is set, or when Search, Columns or Actions are enabled.
 
 ```vue
 <DataTable :rows="users" :columns="columns" v-model:search="search">
@@ -370,7 +530,7 @@ Bind the query when the app needs it:
 
 ### Expand
 
-Controlled `expanded` row ids. `#expanded="{ row }"` renders in a spanning row under the data row.
+`v-model:expanded` row ids, kept by the table when not bound. `#expanded="{ row }"` renders in a spanning row under the data row.
 
 ```vue
 <DataTable

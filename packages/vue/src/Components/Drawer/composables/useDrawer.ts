@@ -8,6 +8,7 @@ import {
   DRAWER_LEAVE_FALLBACK_MS,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@bridge-ui/core/Layer";
@@ -50,12 +51,15 @@ const drawerBridgeKeys = [
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
   "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -197,6 +201,14 @@ export function useDrawer(
     );
   });
 
+  const swipeDirection = computed(() => {
+    if (merged.value.swipeToClose !== true) {
+      return null;
+    }
+
+    return getDrawerSwipeDirection(merged.value.placement);
+  });
+
   const {
     mounted,
     setRootRef,
@@ -210,6 +222,7 @@ export function useDrawer(
     handleShellTransitionEnd,
   } = useModalBase({
     config: merged,
+    swipeDirection,
     transitionEnabled,
     show: options.show,
     stackId: options.stackId,
@@ -298,12 +311,14 @@ export function useDrawer(
         "aria-modal": true,
         "aria-label": merged.value.ariaLabel,
         "aria-labelledby": merged.value.ariaLabelledBy,
+        "aria-describedby": merged.value.ariaDescribedBy,
       },
       {
         "data-drawer-part": "panel",
         "data-state": transitionState.value,
         class: cn({
           "relative rounded-none": true,
+          "touch-pan-y": swipeDirection.value?.axis === "x",
           [placementPanelClass.value ?? ""]: true,
           [sizeClass.value ?? ""]: true,
           "overflow-y-auto bridge-scroll-fade-y bridge-hide-scrollbar":

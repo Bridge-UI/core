@@ -14,17 +14,19 @@ import { useResolveMessage } from "@/Adapters/I18n";
 import { Icon } from "@/Components/Icon";
 import { useSnackbar } from "@/Components/Snackbar/hooks/useSnackbar";
 import type { SnackbarProps } from "@/Components/Snackbar/snackbar.types";
+import { Spinner } from "@/Components/Spinner";
 import { Text } from "@/Components/Text";
 import { hasNamedSlot, hasSlotOrProp } from "@/Utils";
 
 const snackbarLibDefaults = {
-  rounded: "lg",
+  rounded: "xl",
   duration: 5000,
   color: "primary",
   padding: "medium",
   closeButton: true,
   progressbar: true,
   teleportTo: "body",
+  swipeToClose: true,
   transition: "slide",
   position: "bottom-center",
 } as const;
@@ -49,7 +51,9 @@ function SnackbarPanel({
 
   const hasTitle = hasSlotOrProp(slots, "title", merged.title);
 
-  const hasIcon = Boolean(slots?.icon || resolvedIcon || merged.img);
+  const hasIcon = Boolean(
+    slots?.icon || resolvedIcon || merged.img || merged.loading,
+  );
 
   const hasDescription = hasSlotOrProp(
     slots,
@@ -75,15 +79,21 @@ function SnackbarPanel({
           {hasIcon && (
             <div
               className={cn("shrink-0", {
-                "pt-0.5": Boolean(merged.img),
+                flex: Boolean(merged.loading),
+                "pt-0.5": Boolean(merged.img) && !merged.loading,
                 "w-6":
                   Boolean(slots?.icon) ||
+                  Boolean(merged.loading) ||
                   (!merged.img && Boolean(resolvedIcon)),
               })}
             >
               {slots?.icon}
 
-              {!slots?.icon && merged.img && (
+              {!slots?.icon && merged.loading && (
+                <Spinner size="sm" aria-hidden="true" color={merged.color} />
+              )}
+
+              {!slots?.icon && !merged.loading && merged.img && (
                 <img
                   alt=""
                   src={merged.img}
@@ -91,9 +101,12 @@ function SnackbarPanel({
                 />
               )}
 
-              {!slots?.icon && !merged.img && resolvedIcon != null && (
-                <Icon icon={resolvedIcon} {...iconBind} />
-              )}
+              {!slots?.icon &&
+                !merged.loading &&
+                !merged.img &&
+                resolvedIcon != null && (
+                  <Icon icon={resolvedIcon} {...iconBind} />
+                )}
             </div>
           )}
 

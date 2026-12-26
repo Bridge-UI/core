@@ -36,7 +36,7 @@ export function DataTableSearch({
       }}
       classes={{
         ...fieldProps?.classes,
-        root: cn("w-52", fieldProps?.classes?.root),
+        root: cn("w-52 max-w-full", fieldProps?.classes?.root),
       }}
     />
   );

@@ -32,6 +32,47 @@ import { Modal } from "@bridge-ui/vue/Components/Modal";
 </Modal>
 ```
 
+### Close guard
+
+```vue
+<script setup>
+const dialog = useDialogAction();
+
+function beforeClose() {
+  return !isDirty.value || dialog.confirm({ title: "Discard changes?" });
+}
+</script>
+
+<template>
+  <Modal v-model="open" :before-close="beforeClose">
+    <CustomerForm />
+  </Modal>
+</template>
+```
+
+```vue
+<!-- CustomerForm.vue -->
+<script setup>
+const { requestClose } = useModalClose();
+</script>
+
+<template>
+  <Button v-on:click="requestClose">Cancel</Button>
+</template>
+```
+
+`beforeClose` runs when the user asks to close the modal (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"`, `"swipe"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`v-model`, `close(id)`) skips the guard.
+
+### Swipe to close
+
+```vue
+<Modal swipe-to-close v-model="open" align="bottom-center">
+  <OrderSummary />
+</Modal>
+```
+
+`swipeToClose` lets a modal aligned to the bottom (`bottom-*`) close when it is dragged down with a finger, as a bottom sheet. The gesture starts only when the content under the finger is scrolled to its top, so scrolling a long sheet never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. A modal in any other position ignores it, and Escape and the overlay keep working.
+
 ### Responsive align
 
 ```vue
@@ -121,7 +162,11 @@ const breakpoint = useBreakpoint();
 | Prop                  | Type               | Default         | Description                                                                                                                             |
 | --------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `align`               | `ModalAlign`       | "middle-center" | Panel position on all breakpoints (`{row}-{column}` grid). Use `useBreakpoint` for a different align per viewport.                      |
+| `ariaDescribedBy`     | `string`           | —               | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
+| `ariaLabel`           | `string`           | —               | Accessible name for the dialog (`aria-label`).                                                                                          |
+| `ariaLabelledBy`      | `string`           | —               | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`          | `false`         | When true, focuses the first focusable element inside the dialog on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose` | —               | Runs before the user closes the modal. `false`, or a promise of `false`, keeps it open.                                                 |
 | `blur`                | `ModalBlur`        | "none"          | Backdrop blur on the overlay.                                                                                                           |
 | `classes`             | `ModalClasses`     | —               | The classes to apply to the modal.                                                                                                      |
 | `closeOnEscape`       | `boolean`          | `true`          | Whether the modal closes on escape key press.                                                                                           |
@@ -135,6 +180,7 @@ const breakpoint = useBreakpoint();
 | `persistent`          | `boolean`          | `false`         | When true, escape and overlay clicks do not close the modal.                                                                            |
 | `scroll`              | `ModalScroll`      | "body"          | Where scroll happens: the page (`body`) or the dialog panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `ModalSize`        | "md"            | Max width of the dialog from the `sm` breakpoint up (`sm:max-w-*`).                                                                     |
+| `swipeToClose`        | `boolean`          | `false`         | When true, a modal aligned to the bottom closes when dragged down with a finger.                                                        |
 | `teleportTo`          | `string \| false`  | "body"          | Where to teleport the modal. Pass `false` to render in place.                                                                           |
 | `transition`          | `ModalTransition`  | "fade"          | Enter/leave animation for overlay and panel.                                                                                            |
 

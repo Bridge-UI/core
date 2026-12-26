@@ -244,3 +244,15 @@ test("it should apply class and style to the root, not the input", () => {
   expect(root.element.contains(control.element)).toBe(true);
   expect(root.attributes("style")).toContain("width: 240px");
 });
+
+test("it should emit null when the field is cleared", async () => {
+  const wrapper = mount(NumberField, {
+    props: { modelValue: 5 },
+  });
+
+  await wrapper.find("input").setValue("");
+
+  expect(wrapper.emitted("change")).toEqual([[null]]);
+  expect(wrapper.find("input").element.value).toBe("");
+  expect(wrapper.emitted("update:modelValue")).toEqual([[null]]);
+});

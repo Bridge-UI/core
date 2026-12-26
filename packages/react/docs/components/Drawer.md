@@ -32,6 +32,38 @@ import { Drawer } from "@bridge-ui/react/Components/Drawer";
 </Drawer>
 ```
 
+### Close guard
+
+```tsx
+<Drawer
+  show={open}
+  onShowChange={setOpen}
+  beforeClose={() => !isDirty || dialog.confirm({ title: "Discard changes?" })}
+>
+  <CustomerForm />
+</Drawer>
+```
+
+```tsx
+function CustomerForm() {
+  const { requestClose } = useModalClose();
+
+  return <Button onClick={requestClose}>Cancel</Button>;
+}
+```
+
+`dialog` comes from `useDialogAction()`. `beforeClose` runs when the user asks to close the drawer (Escape, the overlay, or `requestClose()` from `useModalClose()`) with `{ reason }`: `"escape"`, `"overlay"`, `"swipe"` or `"request"`. Returning `false`, or a promise of `false`, keeps it open, and further requests wait for the pending answer. A rejection keeps it open and is reported. `persistent` still blocks Escape and the overlay without calling it, but not `requestClose()`. Closing it by code (`show={false}`, `close(id)`) skips the guard.
+
+### Swipe to close
+
+```tsx
+<Drawer swipeToClose show={open} placement="right" onShowChange={setOpen}>
+  <Filters />
+</Drawer>
+```
+
+`swipeToClose` lets a drawer close when it is dragged with a finger toward the edge it comes from: left for `placement="left"`, down for `"bottom"`, and so on. The gesture starts only when the content under the finger is scrolled to its start, so scrolling a long drawer never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. Escape and the overlay keep working.
+
 ### Placements
 
 `placement` docks the panel to one of the four viewport edges. `left`/`right` size along `size` width tokens; `top`/`bottom` size along `size` height tokens.
@@ -129,9 +161,11 @@ const footer = (
 
 | Prop                  | Type                | Default | Description                                                                                                                             |
 | --------------------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaDescribedBy`     | `string`            | —       | Id of the element that describes the dialog (`aria-describedby`).                                                                       |
 | `ariaLabel`           | `string`            | —       | Accessible name for the dialog (`aria-label`).                                                                                          |
 | `ariaLabelledBy`      | `string`            | —       | Id of the element that labels the dialog (`aria-labelledby`).                                                                           |
 | `autoFocus`           | `boolean`           | `false` | When true, focuses the first focusable element inside the drawer on open.                                                               |
+| `beforeClose`         | `ModalBeforeClose`  | —       | Runs before the user closes the drawer. `false`, or a promise of `false`, keeps it open.                                                |
 | `blur`                | `DrawerBlur`        | "none"  | Backdrop blur on the overlay.                                                                                                           |
 | `children`            | `ReactNode`         | —       | The children to render inside the drawer panel.                                                                                         |
 | `classes`             | `DrawerClasses`     | —       | The classes to apply to the drawer.                                                                                                     |
@@ -147,6 +181,7 @@ const footer = (
 | `placement`           | `DrawerPlacement`   | "left"  | Which edge the panel docks to.                                                                                                          |
 | `scroll`              | `DrawerScroll`      | "paper" | Where scroll happens: the page (`body`) or the drawer panel (`paper`). `paper` uses `bridge-scroll-fade-y` and `bridge-hide-scrollbar`. |
 | `size`                | `DrawerSize`        | "md"    | Panel size along the placement axis (width for `left`/`right`, height for `top`/`bottom`).                                              |
+| `swipeToClose`        | `boolean`           | `false` | When true, the drawer closes when dragged toward its edge with a finger.                                                                |
 | `teleportTo`          | `string \| false`   | "body"  | Where to portal the drawer. Pass `false` to render in place.                                                                            |
 | `transition`          | `DrawerTransition`  | "slide" | Enter/leave animation for overlay and panel.                                                                                            |
 

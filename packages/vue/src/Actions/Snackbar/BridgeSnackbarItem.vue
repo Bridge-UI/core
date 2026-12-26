@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
+import { omit } from "es-toolkit/compat";
 import { computed } from "vue";
 
 // ** Core Imports
@@ -13,21 +14,28 @@ import { Snackbar } from "@/Components/Snackbar";
 
 const props = defineProps<BridgeSnackbarItemProps>();
 
-const {
-  actions,
-  actionsPlacement = "bottom",
-  ...entrySnackbar
-} = props.entry.props;
+const actions = computed(() => {
+  return props.entry.props.actions;
+});
+
+const actionsPlacement = computed(() => {
+  return props.entry.props.actionsPlacement ?? "bottom";
+});
 
 const hasActions = computed(() => {
-  return Boolean(actions?.accept?.label || actions?.reject?.label);
+  return Boolean(actions.value?.accept?.label || actions.value?.reject?.label);
 });
 
 const hasRight = computed(() => {
-  return hasActions.value && actionsPlacement === "right";
+  return hasActions.value && actionsPlacement.value === "right";
 });
 
 const snackbarProps = computed(() => {
+  const entrySnackbar = omit(props.entry.props, [
+    "actions",
+    "actionsPlacement",
+  ]);
+
   const merged = mergeLayerShellProps(props.hostSnackbar, entrySnackbar);
 
   // Right-column actions already dismiss the snackbar, so the close
@@ -44,7 +52,7 @@ const snackbarColor = computed(() => {
 });
 
 const snackbarRounded = computed(() => {
-  return snackbarProps.value.rounded ?? "lg";
+  return snackbarProps.value.rounded ?? "xl";
 });
 
 const dismissFromSnackbar = () => {
@@ -57,11 +65,14 @@ function runAction(handler?: () => void) {
 }
 
 const hasInlineActions = computed(() => {
-  return hasActions.value && actionsPlacement === "bottom";
+  return hasActions.value && actionsPlacement.value === "bottom";
 });
 
 const hasTrailing = computed(() => {
-  return actionsPlacement === "trailing" && Boolean(actions?.accept?.label);
+  return (
+    actionsPlacement.value === "trailing" &&
+    Boolean(actions.value?.accept?.label)
+  );
 });
 </script>
 
@@ -70,9 +81,12 @@ const hasTrailing = computed(() => {
     :stack-id="entry.id"
     v-bind="snackbarProps"
     :teleport-to="false"
+    :stack-state="stackState"
     :model-value="entry.show"
+    :timer-key="entry.revision"
     v-on:close="dismissFromSnackbar"
     v-on:update:model-value="api.syncShow(entry.id, $event)"
+    :style="panelHeight ? { height: `${panelHeight}px` } : undefined"
     v-on:leave-complete="
       () =>
         completeLayerHide(api.entries.value, entry.id, false, api.removeEntry)

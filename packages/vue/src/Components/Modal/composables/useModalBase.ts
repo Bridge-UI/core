@@ -3,6 +3,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  provide,
   ref,
   toValue,
   watch,
@@ -14,21 +15,27 @@ import {
 // ** Core Imports
 import {
   acquireLayerStackOrder,
+  createModalCloseGuard,
   getLayerFocusTrapGuards,
   getLayerStackEntry,
   LAYER_STACK_BASE_Z_INDEX,
   pushLayerStack,
   subscribeLayerStack,
   type LayerStackHandle,
+  type ModalBeforeClose,
+  type ModalCloseReason,
 } from "@bridge-ui/core/Layer";
 import {
   createFocusTrap,
+  createSwipeGesture,
   isModalBackdropClick,
   requestAfterNextPaint,
   type FocusTrap,
+  type SwipeDirection,
 } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
+import { MODAL_CLOSE_INJECTION_KEY } from "@/Components/Modal/modalCloseInjectionKey";
 import { resolveVnodeRefElement } from "@/Utils";
 
 /**
@@ -39,6 +46,12 @@ export type ModalBaseConfig = {
    * Moves focus into the panel when it opens.
    */
   autoFocus?: boolean;
+
+  /**
+   * Runs before the panel closes at the user's request. Returning `false`,
+   * or a promise of `false`, keeps it open.
+   */
+  beforeClose?: ModalBeforeClose;
 
   /**
    * Whether Escape closes the panel (top-most layer only).
@@ -117,6 +130,11 @@ export type UseModalBaseOptions = {
   stackId?: string;
 
   /**
+   * Where a swipe closes the panel, or `null` to turn the gesture off.
+   */
+  swipeDirection?: MaybeRefOrGetter<null | SwipeDirection>;
+
+  /**
    * Whether the resolved transition animates.
    */
   transitionEnabled: MaybeRefOrGetter<boolean>;
@@ -149,6 +167,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   let enterPaintCancel: null | (() => void) = null;
   let unsubscribeLayerStack: null | (() => void) = null;
   let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
+
+  const closeGuard = createModalCloseGuard();
 
   const show = computed(() => {
     return toValue(options.show ?? false);
@@ -328,11 +348,7 @@ export function useModalBase(options: UseModalBaseOptions) {
     }
   }
 
-  function requestClose() {
-    if (!canClose.value) {
-      return;
-    }
-
+  function closeNow() {
     if (!transitionEnabled.value) {
       setShow(false);
 
@@ -346,12 +362,29 @@ export function useModalBase(options: UseModalBaseOptions) {
     startLeave();
   }
 
+  /**
+   * Runs `beforeClose` and closes when it allows it. `persistent` blocks
+   * Escape and the overlay, not a request from the content.
+   */
+  function requestClose(reason: ModalCloseReason) {
+    if (!canClose.value && reason !== "request") {
+      return;
+    }
+
+    closeGuard.request(reason, config.value.beforeClose, () => {
+      // An async answer may arrive after the panel closed by other means.
+      if (show.value) {
+        closeNow();
+      }
+    });
+  }
+
   function handleOverlayClick() {
     if (config.value.closeOnOverlay === false || !canClose.value) {
       return;
     }
 
-    requestClose();
+    requestClose("overlay");
   }
 
   function handleWrapperClick(event: MouseEvent) {
@@ -371,8 +404,14 @@ export function useModalBase(options: UseModalBaseOptions) {
       return;
     }
 
-    requestClose();
+    requestClose("escape");
   }
+
+  provide(MODAL_CLOSE_INJECTION_KEY, {
+    requestClose: () => {
+      requestClose("request");
+    },
+  });
 
   watch(
     show,
@@ -451,6 +490,38 @@ export function useModalBase(options: UseModalBaseOptions) {
       stackZIndex.value = LAYER_STACK_BASE_Z_INDEX;
     },
     { immediate: true },
+  );
+
+  watch(
+    () => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      return [
+        show.value,
+        active.value,
+        canClose.value,
+        panelRef.value,
+        direction?.axis,
+        direction?.sign,
+      ] as const;
+    },
+    ([isShown, isActive, closable, panel], _previous, onCleanup) => {
+      const direction = toValue(options.swipeDirection) ?? null;
+
+      if (!isShown || !isActive || !closable || !direction || !panel) {
+        return;
+      }
+
+      const gesture = createSwipeGesture(panel, {
+        ...direction,
+        onSwipe: () => {
+          requestClose("swipe");
+        },
+      });
+
+      onCleanup(gesture.destroy);
+    },
+    { flush: "post", immediate: true },
   );
 
   // Updates the open layer: pushing it again would give it a new id and

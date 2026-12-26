@@ -5,11 +5,13 @@ export { BridgeDialogHost, useDialogAction } from "@/Actions/Dialog";
 export type {
   BridgeDialogActionProps,
   BridgeDialogApi,
+  BridgeDialogConfirmOptions,
   BridgeDialogEntry,
   BridgeDialogHostProps,
   BridgeDialogOpenOptions,
   BridgeDialogShellProps,
   DialogAction,
+  DialogActionRole,
   DialogActions,
 } from "@/Actions/Dialog";
 export { BridgeDrawerHost, useDrawerAction } from "@/Actions/Drawer";

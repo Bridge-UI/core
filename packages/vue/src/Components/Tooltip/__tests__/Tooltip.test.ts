@@ -353,3 +353,18 @@ test("it should prefer default slot over content prop", async () => {
     document.body.querySelector('[role="tooltip"]')?.textContent,
   ).not.toContain("Plain text");
 });
+
+test("it should open when a control inside the trigger gets focus", async () => {
+  const wrapper = mount(Tooltip, {
+    attachTo: document.body,
+    props: { openDelay: 0, content: "Save file" },
+    slots: { trigger: () => h("button", { type: "button" }, "Save") },
+  });
+
+  await wrapper.get("button").trigger("focusin");
+  await flushPromises();
+
+  expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+
+  wrapper.unmount();
+});

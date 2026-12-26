@@ -11,6 +11,7 @@ import {
 
 // ** Local Imports
 import { Drawer } from "@/Components/Drawer";
+import { useModalClose } from "@/Components/Modal";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -497,6 +498,104 @@ test("it should keep focus inside the inner nested drawer", async () => {
   inner.focus();
 
   expect(document.activeElement).toBe(inner);
+});
+
+test("it should describe the dialog", () => {
+  mountDrawer({
+    props: { modelValue: true, ariaDescribedBy: "filters-description" },
+  });
+
+  expect(
+    document.body
+      .querySelector('[role="dialog"]')
+      ?.getAttribute("aria-describedby"),
+  ).toBe("filters-description");
+});
+
+test("it should run beforeClose for a close requested from the content", async () => {
+  const beforeClose = vi.fn(() => false);
+
+  const CancelButton = defineComponent({
+    setup() {
+      const { requestClose } = useModalClose();
+
+      return () => h("button", { onClick: requestClose }, "Cancel");
+    },
+  });
+
+  const wrapper = mountDrawer({
+    slots: { default: () => h(CancelButton) },
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  await flushPromises();
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+function findDialog() {
+  return document.body.querySelector('[role="dialog"]')!;
+}
+
+test("it should close a drawer swiped toward its edge", async () => {
+  const wrapper = mountDrawer({
+    props: {
+      modelValue: true,
+      placement: "left",
+      transition: "none",
+      swipeToClose: true,
+    },
+  });
+
+  await flushPromises();
+
+  const panel = findDialog();
+
+  swipePanel(panel, [{ x: -40 }, { x: -200 }]);
+  await flushPromises();
+
+  expect(panel.className).toContain("touch-pan-y");
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should ignore a swipe away from the edge of the drawer", async () => {
+  const wrapper = mountDrawer({
+    props: {
+      modelValue: true,
+      placement: "left",
+      transition: "none",
+      swipeToClose: true,
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ x: 40 }, { x: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
 });
 
 test.each([

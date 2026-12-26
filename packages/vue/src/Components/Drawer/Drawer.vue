@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<DrawerOwnProps>(), {
   hideBackdrop: false,
   closeOnEscape: true,
   closeOnOverlay: true,
+  swipeToClose: undefined,
   disableScrollLock: false,
   disableEnforceFocus: false,
   disableRestoreFocus: false,
