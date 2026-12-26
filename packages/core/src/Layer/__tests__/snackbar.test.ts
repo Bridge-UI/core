@@ -244,4 +244,25 @@ describe("createSnackbarShortcuts", () => {
 
     expect(close).toHaveBeenCalledWith("new");
   });
+
+  test("it should close the snackbar and report a state that throws", async () => {
+    const report = vi.fn();
+    const error = new Error("no user");
+    const { open, close, shortcuts } = setup();
+
+    vi.stubGlobal("reportError", report);
+
+    await shortcuts.promise(Promise.resolve(1), {
+      loading: "Saving",
+      success: () => {
+        throw error;
+      },
+    });
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledWith("new");
+    expect(report).toHaveBeenCalledWith(error);
+
+    vi.unstubAllGlobals();
+  });
 });

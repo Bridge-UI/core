@@ -2,6 +2,7 @@
 import { isFunction, isNil, isString } from "es-toolkit/compat";
 
 // ** Local Imports
+import { reportLayerError } from "@/Layer/dialog";
 import type { LayerId } from "@/Layer/types";
 import { prefersReducedMotion } from "@/Runtime/color";
 import type { SnackbarColor } from "@/Tokens/Snackbar/Color";
@@ -330,7 +331,8 @@ export type SnackbarShortcuts<O extends SnackbarShortcutBaseOptions> = {
  * Builds the color shortcuts and `promise()` on top of the `open` and `close`
  * of a host. `promise()` shows one snackbar through the three states, with no
  * timer while loading, and returns the original promise. If the snackbar was
- * closed while loading, the result opens it again.
+ * closed while loading, the result opens it again. A `success` or `error`
+ * function that throws closes the snackbar, and its error is reported.
  */
 export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
   open: (options: O) => LayerId,
@@ -354,7 +356,19 @@ export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
       duration: false,
     } as O);
 
-    function settle(color: string, options: object | undefined) {
+    function settle<V>(
+      color: string,
+      state: undefined | SnackbarPromiseState<V, Omit<O, "id">>,
+      value: V,
+    ) {
+      let options: object | undefined;
+
+      try {
+        options = resolveSnackbarPromiseState(state, value);
+      } catch (error) {
+        reportLayerError(error);
+      }
+
       if (isNil(options)) {
         close(id);
 
@@ -366,10 +380,10 @@ export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
 
     task.then(
       (value) => {
-        settle("success", resolveSnackbarPromiseState(states.success, value));
+        settle("success", states.success, value);
       },
       (reason: unknown) => {
-        settle("error", resolveSnackbarPromiseState(states.error, reason));
+        settle("error", states.error, reason);
       },
     );
 
