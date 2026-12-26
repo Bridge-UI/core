@@ -39,10 +39,23 @@ function ModalShell({
   return (
     <div {...rootBind}>
       {!merged.hideBackdrop ? (
-        <div {...overlayBind} aria-hidden="true" onClick={handleOverlayClick} />
+        <div
+          {...overlayBind}
+          aria-hidden="true"
+          onClick={(event) => {
+            merged.customProps?.overlay?.onClick?.(event);
+            handleOverlayClick();
+          }}
+        />
       ) : null}
 
-      <div {...wrapperBind} onClick={handleWrapperClick}>
+      <div
+        {...wrapperBind}
+        onClick={(event) => {
+          merged.customProps?.wrapper?.onClick?.(event);
+          handleWrapperClick(event);
+        }}
+      >
         <div {...panelBind}>
           <ModalCloseContext.Provider value={closeContext}>
             {children}

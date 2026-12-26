@@ -226,6 +226,7 @@ test("it should render a solid action with the outline variant", async () => {
 
   expect(reject?.className).toContain("secondary");
   expect(accept.className).toContain("border-error-600");
+  expect(reject?.className).not.toMatch(/(^| )border-(?!transparent)/);
 });
 
 type DialogApi = ReturnType<typeof useDialogAction>;
@@ -424,4 +425,36 @@ test("it should keep the dialog open and report a rejected action", async () => 
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
 
   vi.unstubAllGlobals();
+});
+
+test("it should run the modal onClose and the entry onClose on dismiss", async () => {
+  const onClose = vi.fn();
+  const onModalClose = vi.fn();
+
+  render(
+    <BridgeDialogHost>
+      <RunOnMount
+        onMount={(dialog) => {
+          dialog.open({
+            onClose,
+            title: "Dismiss me",
+            modal: { transition: "none", onClose: onModalClose },
+          });
+        }}
+      />
+    </BridgeDialogHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Dismiss me");
+  });
+
+  fireEvent.click(document.body.querySelector(".bg-black\\/50")!);
+
+  await waitFor(() => {
+    expect(document.body.textContent).not.toContain("Dismiss me");
+  });
+
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(onModalClose).toHaveBeenCalledTimes(1);
 });

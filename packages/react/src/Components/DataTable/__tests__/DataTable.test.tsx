@@ -891,6 +891,23 @@ test("it should show search and columns controls when show props are set", () =>
   expect(screen.getByRole("textbox", { name: "Search" })).toBeTruthy();
 });
 
+test("it should replace the toolbar search texts from customProps", () => {
+  render(
+    <DataTable
+      showSearch
+      rows={rows}
+      columns={columns}
+      customProps={{
+        search: { "aria-label": "Find users", placeholder: "Name or role" },
+      }}
+    />,
+  );
+
+  const input = screen.getByRole("textbox", { name: "Find users" });
+
+  expect(input.getAttribute("placeholder")).toBe("Name or role");
+});
+
 test("it should hide search and columns controls by default", () => {
   render(<DataTable rows={rows} columns={columns} />);
 

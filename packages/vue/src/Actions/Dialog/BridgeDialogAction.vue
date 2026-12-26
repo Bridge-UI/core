@@ -95,8 +95,8 @@ function onLinkClick(event: PointerEvent) {
     size="sm"
     v-on:click="onRun"
     :color="buttonColor"
-    v-bind="buttonBind"
     :variant="action.solid ? 'outline' : 'flat'"
+    v-bind="buttonBind"
   >
     {{ action.label }}
   </Button>

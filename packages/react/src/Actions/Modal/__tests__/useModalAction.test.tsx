@@ -515,3 +515,29 @@ test("it should close an opened component through useModalClose", async () => {
 
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test("it should run the host onClose and the entry onClose on dismiss", async () => {
+  const onClose = vi.fn();
+  const onHostClose = vi.fn();
+
+  render(
+    <BridgeModalHost modal={{ transition: "none", onClose: onHostClose }}>
+      <RunOnMount
+        onMount={(modal) => {
+          modal.open({ onClose, component: Content });
+        }}
+      />
+    </BridgeModalHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(onHostClose).toHaveBeenCalledOnce();
+});

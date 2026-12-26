@@ -140,3 +140,17 @@ test("it should close on escape keydown", () => {
 
   expect(show.value).toBe(false);
 });
+
+test("it should close from the onClick of the overlay bind", () => {
+  const onClick = vi.fn();
+
+  const { show, result } = mountUseDrawer({
+    transition: "none",
+    customProps: { overlay: { onClick } },
+  });
+
+  result.overlayBind.value.onClick(new MouseEvent("click") as PointerEvent);
+
+  expect(show.value).toBe(false);
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

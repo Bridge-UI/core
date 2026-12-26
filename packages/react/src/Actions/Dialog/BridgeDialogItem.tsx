@@ -82,6 +82,7 @@ export function BridgeDialogItem({
       stackId={entryId}
       {...modalProps}
       onClose={() => {
+        shell.onClose?.();
         invokeLayerDismiss(api.entries, entryId);
       }}
       onShowChange={(show) => {

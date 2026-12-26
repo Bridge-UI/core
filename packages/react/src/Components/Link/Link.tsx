@@ -30,10 +30,10 @@ function Link<T extends ElementType = "a">(props: LinkProps<T>) {
 
   return (
     <Root
-      {...rootBind}
       rel={rootRel}
-      href={rootHref}
       target={rootTarget}
+      {...rootBind}
+      href={rootHref}
       aria-disabled={rootAriaDisabled}
     >
       {hasNamedSlot(slots, "prepend") ? (

@@ -1,7 +1,7 @@
 // ** External Imports
 import { mount } from "@vue/test-utils";
 import { expect, test, vi } from "vitest";
-import { h } from "vue";
+import { h, nextTick } from "vue";
 
 // ** Core Imports
 import {
@@ -15,6 +15,8 @@ import { FileUpload } from "@/Components/FileUpload";
 import { FileUploadItem } from "@/Components/FileUploadItem";
 import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 import { createBridgeUI } from "@/Provider/createBridgeUI";
+import { useBridgeUI } from "@/Provider/useBridgeUI";
+import { defineHeadlessComponent } from "@/Utils";
 
 function makeFile(
   name: string,
@@ -542,4 +544,53 @@ test("it should count the rejected files in English without an adapter", async (
   await input.trigger("change");
 
   expect(wrapper.text()).toContain("2 files could not be added.");
+});
+
+test("it should translate a visible rejection message after the locale changes", async () => {
+  let locale = "en-US";
+  let bridge: ReturnType<typeof useBridgeUI>;
+
+  const i18n: I18nAdapter = {
+    setLocale: (next) => {
+      locale = next;
+    },
+    t: (message, count, params) => {
+      const template =
+        locale === "pt-BR" && message.includes("could not be added")
+          ? "{{count}} arquivo não foi adicionado. | {{count}} arquivos não foram adicionados."
+          : message;
+
+      return interpolateMessage(
+        selectPluralMessage(template, count ?? 1),
+        params,
+      );
+    },
+  };
+
+  const Consumer = defineHeadlessComponent(() => {
+    bridge = useBridgeUI();
+  });
+
+  const wrapper = mount(BridgeUIProvider, {
+    props: { global: { i18n } },
+    slots: {
+      default: () => [h(Consumer), h(FileUpload, { accept: "image/*" })],
+    },
+  });
+
+  const input = wrapper.get('input[type="file"]');
+
+  Object.defineProperty(input.element, "files", {
+    configurable: true,
+    value: [makeFile("a.txt", "text/plain")],
+  });
+
+  await input.trigger("change");
+
+  expect(wrapper.text()).toContain("1 file could not be added.");
+
+  bridge?.setLocale("pt-BR");
+  await nextTick();
+
+  expect(wrapper.text()).toContain("1 arquivo não foi adicionado.");
 });

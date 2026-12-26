@@ -35,8 +35,8 @@ const {
     :is="rootTag"
     :rel="rootRel"
     :href="rootHref"
-    v-bind="rootBind"
     :target="rootTarget"
+    v-bind="rootBind"
     :aria-disabled="rootAriaDisabled"
   >
     <slot name="prepend" v-if="hasNamedSlot(slots, 'prepend')" />

@@ -41,13 +41,18 @@ export function BridgeDrawerHost({ drawer, children }: BridgeDrawerHostProps) {
         const Component = entry.component;
         const entryId = entry.id;
 
+        const drawerProps = mergeLayerShellProps(drawer, entry.drawer);
+
         return (
           <Drawer
             key={entryId}
             show={entry.show}
             stackId={entryId}
-            {...mergeLayerShellProps(drawer, entry.drawer)}
-            onClose={() => invokeLayerDismiss(api.entries, entryId)}
+            {...drawerProps}
+            onClose={() => {
+              drawerProps.onClose?.();
+              invokeLayerDismiss(api.entries, entryId);
+            }}
             onShowChange={(show) => {
               api.syncShow(entryId, show);
               completeLayerHide(api.entries, entryId, show, api.removeEntry);

@@ -11,7 +11,9 @@ import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 import { CheckboxGroup } from "@/Components/CheckboxGroup";
 import { DataTable } from "@/Components/DataTable";
 import type { DataTableColumn } from "@/Components/DataTable/dataTable.types";
+import { Pagination } from "@/Components/Pagination";
 import { RadioGroup } from "@/Components/RadioGroup";
+import { Select } from "@/Components/Select";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -1044,6 +1046,43 @@ test("it should show search and columns controls when show props are set", () =>
 
   expect(findColumnsButton(wrapper).exists()).toBe(true);
   expect(wrapper.get('input[aria-label="Search"]').exists()).toBe(true);
+});
+
+test("it should label the toolbar search with the default texts", () => {
+  const wrapper = mountDataTable({
+    props: { rows, columns, showSearch: true },
+  });
+
+  const input = wrapper.get("input");
+
+  expect(input.attributes("aria-label")).toBe("Search");
+  expect(input.attributes("placeholder")).toBe("Search");
+});
+
+test("it should replace the toolbar search texts from customProps", () => {
+  const search = { "aria-label": "Find users", placeholder: "Name or role" };
+
+  const wrapper = mountDataTable({
+    props: { rows, columns, showSearch: true, customProps: { search } },
+  });
+
+  const input = wrapper.get("input");
+
+  expect(input.attributes("aria-label")).toBe("Find users");
+  expect(input.attributes("placeholder")).toBe("Name or role");
+});
+
+test("it should merge the toolbar search root class from customProps", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      showSearch: true,
+      customProps: { search: { classes: { root: "custom-search" } } },
+    },
+  });
+
+  expect(wrapper.find(".max-w-xs.custom-search").exists()).toBe(true);
 });
 
 test("it should hide search and columns controls by default", () => {
@@ -2277,4 +2316,39 @@ test("it should give the pinned columns their offset in px", () => {
   const roleHeader = wrapper.findAll("th")[1]?.element as HTMLElement;
 
   expect(roleHeader.style.left).toBe("160px");
+});
+
+test("it should replace the per-page Select defaults from customProps", () => {
+  const perPage = { size: "lg", clearable: true, "aria-label": "Page size" };
+
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      perPage: 10,
+      "onUpdate:perPage": () => undefined,
+      customProps: { perPage: perPage as object },
+    },
+  });
+
+  const select = wrapper.getComponent(Select);
+
+  expect(select.props("size")).toBe("lg");
+  expect(select.props("overlay")).toBe("menu");
+  expect(select.props("clearable")).toBe(true);
+  expect(select.find('[aria-label="Page size"]').exists()).toBe(true);
+});
+
+test("it should apply the cursor pagination size from customProps", () => {
+  const wrapper = mountDataTable({
+    props: {
+      rows,
+      columns,
+      cursor: "b",
+      nextCursor: "c",
+      customProps: { cursorPagination: { size: "lg" } },
+    },
+  });
+
+  expect(wrapper.getComponent(Pagination).props("size")).toBe("lg");
 });

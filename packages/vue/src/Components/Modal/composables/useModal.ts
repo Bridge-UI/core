@@ -260,11 +260,9 @@ export function useModal(
   });
 
   const overlayBind = computed(() => {
-    return mergePartBind(
+    const bind = mergePartBind(
       customProps.value?.overlay,
-      {
-        onClick: handleOverlayClick,
-      },
+      {},
       {
         "data-modal-part": "overlay",
         "data-state": transitionState.value,
@@ -277,14 +275,20 @@ export function useModal(
         }),
       },
     );
+
+    return {
+      ...bind,
+      onClick: (event: PointerEvent) => {
+        customProps.value?.overlay?.onClick?.(event);
+        handleOverlayClick();
+      },
+    };
   });
 
   const wrapperBind = computed(() => {
-    return mergePartBind(
+    const bind = mergePartBind(
       customProps.value?.wrapper,
-      {
-        onClick: handleWrapperClick,
-      },
+      {},
       {
         style: getStackEffectStyle(panelPosition.value.depth, "center"),
         class: cn({
@@ -296,6 +300,14 @@ export function useModal(
         }),
       },
     );
+
+    return {
+      ...bind,
+      onClick: (event: PointerEvent) => {
+        customProps.value?.wrapper?.onClick?.(event);
+        handleWrapperClick(event);
+      },
+    };
   });
 
   const panelBind = computed(() => {
