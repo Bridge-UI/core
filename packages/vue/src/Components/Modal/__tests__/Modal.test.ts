@@ -916,3 +916,20 @@ test.each([
     expect(wrapper.props("modelValue")).toBe(false);
   },
 );
+
+test("it should drop a beforeClose answer that arrives after it unmounts", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  wrapper.unmount();
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(wrapper.emitted("close")).toBeUndefined();
+});

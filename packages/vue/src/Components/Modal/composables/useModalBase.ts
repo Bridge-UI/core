@@ -541,6 +541,8 @@ export function useModalBase(options: UseModalBaseOptions) {
   );
 
   onBeforeUnmount(() => {
+    // An async `beforeClose` answer must not close a panel that is gone.
+    closeGuard.reset();
     clearLeaveFallback();
     cancelEnterPaint();
     unsubscribeLayerStack?.();

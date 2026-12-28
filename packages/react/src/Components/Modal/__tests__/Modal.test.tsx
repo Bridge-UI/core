@@ -854,3 +854,32 @@ test.each([
     expect(onShowChange).toHaveBeenCalledWith(false);
   },
 );
+
+test("it should drop a beforeClose answer that arrives after it unmounts", async () => {
+  const onClose = vi.fn();
+  const onShowChange = vi.fn();
+  const answer = Promise.withResolvers<boolean>();
+
+  const { unmount } = render(
+    <Modal
+      show
+      transition="none"
+      onClose={onClose}
+      onShowChange={onShowChange}
+      beforeClose={() => answer.promise}
+    >
+      Form
+    </Modal>,
+  );
+
+  fireEvent.keyDown(window, { key: "Escape" });
+  unmount();
+
+  await act(async () => {
+    answer.resolve(true);
+    await answer.promise;
+  });
+
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onShowChange).not.toHaveBeenCalled();
+});

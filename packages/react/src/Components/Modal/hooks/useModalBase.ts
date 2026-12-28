@@ -523,6 +523,9 @@ export function useModalBase(options: UseModalBaseOptions) {
 
   useEffect(() => {
     return () => {
+      // An async `beforeClose` answer must not close a panel that is gone.
+      closeGuard.reset();
+
       if (leaveFallbackTimeoutRef.current !== null) {
         clearTimeout(leaveFallbackTimeoutRef.current);
         leaveFallbackTimeoutRef.current = null;
