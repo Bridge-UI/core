@@ -91,6 +91,24 @@ test("it should render FileUploadItem from the list slot", () => {
   expect(screen.getByTestId("card").textContent).toContain("note.txt");
 });
 
+test("it should color retry from the field and remove as an error", () => {
+  render(
+    <FileUpload
+      color="success"
+      onRetry={() => {}}
+      value={{ state: "error", name: "report.pdf" }}
+    />,
+  );
+
+  const retry = screen.getByRole("button", { name: "Retry report.pdf" });
+  const remove = screen.getByRole("button", { name: "Remove report.pdf" });
+
+  expect(remove.className).toContain("text-error-");
+  expect(retry.className).toContain("text-success-");
+  expect(retry.className).not.toContain("text-error-");
+  expect(remove.className).not.toContain("text-success-");
+});
+
 test("it should translate the card labels and the upload states", () => {
   const messages: Record<string, string> = {
     Uploaded: "Enviado",

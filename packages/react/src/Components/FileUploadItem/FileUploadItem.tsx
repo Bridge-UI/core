@@ -59,7 +59,7 @@ function FileUploadItem(props: FileUploadItemProps) {
           <Button
             size="sm"
             type="button"
-            color="error"
+            color={color}
             icon="refresh"
             variant="flat"
             density="mini"
@@ -75,7 +75,7 @@ function FileUploadItem(props: FileUploadItemProps) {
             size="sm"
             icon="clear"
             type="button"
-            color={color}
+            color="error"
             variant="flat"
             density="mini"
             onClick={remove}

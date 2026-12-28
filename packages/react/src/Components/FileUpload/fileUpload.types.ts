@@ -248,7 +248,7 @@ export interface FileUploadOwnProps {
   classes?: FileUploadClasses;
 
   /**
-   * Color of the trigger, the remove button, and the dropzone highlight while dragging.
+   * Color of the trigger, the retry button, and the dropzone highlight while dragging.
    *
    * @default "primary"
    */

@@ -34,7 +34,7 @@ Once a file is chosen, the trigger hides and the selection shows as one attachme
 
 ### Color
 
-`color` styles the trigger, the remove button, and the dropzone highlight while a file is dragged over it. A registry default applies when the prop is omitted.
+`color` styles the trigger, the retry button, and the dropzone highlight while a file is dragged over it. A registry default applies when the prop is omitted. The remove button always uses `error`.
 
 ```tsx
 <FileUpload color="secondary" label="Attachments" />

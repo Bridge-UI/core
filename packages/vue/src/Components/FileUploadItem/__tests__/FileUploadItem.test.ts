@@ -87,6 +87,24 @@ test("it should render FileUploadItem from the list slot", () => {
   expect(wrapper.find('[data-testid="card"]').text()).toContain("note.txt");
 });
 
+test("it should color retry from the field and remove as an error", () => {
+  const wrapper = mount(FileUpload, {
+    props: {
+      color: "success",
+      onRetry: () => {},
+      modelValue: { name: "report.pdf", state: "error" as const },
+    },
+  });
+
+  const retry = wrapper.get('[aria-label="Retry report.pdf"]');
+  const remove = wrapper.get('[aria-label="Remove report.pdf"]');
+
+  expect(remove.classes().join(" ")).toContain("text-error-");
+  expect(retry.classes().join(" ")).toContain("text-success-");
+  expect(retry.classes().join(" ")).not.toContain("text-error-");
+  expect(remove.classes().join(" ")).not.toContain("text-success-");
+});
+
 test("it should translate the card labels and the upload states", () => {
   const messages: Record<string, string> = {
     Uploaded: "Enviado",
