@@ -1,7 +1,7 @@
 {
   "type": "module",
   "license": "MIT",
-  "version": "0.30.2",
+  "version": "0.31.0",
   "author": "BridgeUI",
   "sideEffects": false,
   "name": "@bridge-ui/core",
