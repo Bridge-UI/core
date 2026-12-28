@@ -20,7 +20,7 @@ export type FileUploadItemContextValue = {
   actionsBind: HTMLAttributes;
 
   /**
-   * Color forwarded to the default remove button.
+   * Color forwarded to the default retry button.
    */
   color?: ButtonProps["color"];
 
