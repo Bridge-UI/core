@@ -516,6 +516,7 @@ export function useCarousel(
       {},
       {
         "data-part": "viewport",
+        "data-swipe-axis": vertical.value ? "y" : "x",
         onPointercancel: (event: PointerEvent) => {
           swipeStart.value = null;
           userCancel?.(event);

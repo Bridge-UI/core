@@ -532,6 +532,7 @@ export function useCarousel(
         onPointerDown,
         onPointerCancel,
         "data-part": "viewport",
+        "data-swipe-axis": vertical ? "y" : "x",
         className: cn({
           [get(sizeItem, "viewport") ?? ""]: true,
           [get(sizeItem, "viewportVertical") ?? ""]: vertical,

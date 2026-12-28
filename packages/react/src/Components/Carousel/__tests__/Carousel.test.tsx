@@ -389,3 +389,25 @@ test("it should auto-advance and pause while hovered", async () => {
     vi.useRealTimers();
   }
 });
+
+test("it should mark the axis its viewport drags along", () => {
+  const { rerender, container } = render(
+    <Carousel>
+      <CarouselSlide>One</CarouselSlide>
+    </Carousel>,
+  );
+
+  const viewport = container.querySelector<HTMLElement>(
+    '[data-part="viewport"]',
+  )!;
+
+  expect(viewport.dataset.swipeAxis).toBe("x");
+
+  rerender(
+    <Carousel orientation="vertical">
+      <CarouselSlide>One</CarouselSlide>
+    </Carousel>,
+  );
+
+  expect(viewport.dataset.swipeAxis).toBe("y");
+});

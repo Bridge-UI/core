@@ -1,5 +1,9 @@
+// ** External Imports
+import { h } from "vue";
+
 // ** Local Imports
 import { Drawer } from "@/Components/Drawer";
+import { Slider } from "@/Components/Slider";
 
 test("it should not render dialog when modelValue is false", () => {
   cy.mount(Drawer, { props: { modelValue: false } });
@@ -106,4 +110,44 @@ test("it should dock the panel to the right edge", () => {
   });
 
   cy.get(".flex.min-h-full.w-full").should("have.class", "justify-end");
+});
+
+function dragRight(selector: string) {
+  cy.get(selector).then(($element) => {
+    const { top, left } = $element[0]!.getBoundingClientRect();
+
+    const at = (step: number) => {
+      return { touches: [{ clientY: top + 2, clientX: left + step }] };
+    };
+
+    cy.wrap($element)
+      .trigger("touchstart", at(0))
+      .trigger("touchmove", at(100))
+      .trigger("touchmove", at(300))
+      .trigger("touchend", { touches: [] });
+  });
+}
+
+test("it should not move with a slider dragged inside it", () => {
+  cy.mount(Drawer, {
+    slots: {
+      default: () => [
+        h("p", { "data-text": "" }, "Volume"),
+        h(Slider, { modelValue: 50, "aria-label": "Volume" }),
+      ],
+    },
+    props: {
+      modelValue: true,
+      transition: "none",
+      placement: "right",
+      swipeToClose: true,
+      "onUpdate:modelValue": cy.stub().as("onUpdate"),
+    },
+  });
+
+  dragRight('[role="slider"]');
+  cy.get("@onUpdate").should("not.have.been.called");
+
+  dragRight("[data-text]");
+  cy.get("@onUpdate").should("have.been.calledWith", false);
 });

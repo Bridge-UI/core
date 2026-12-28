@@ -62,7 +62,7 @@ function CustomerForm() {
 </Drawer>
 ```
 
-`swipeToClose` lets a drawer close when it is dragged with a finger toward the edge it comes from: left for `placement="left"`, down for `"bottom"`, and so on. The gesture starts only when the content under the finger is scrolled to its start, so scrolling a long drawer never closes it. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. Escape and the overlay keep working.
+`swipeToClose` lets a drawer close when it is dragged with a finger toward the edge it comes from: left for `placement="left"`, down for `"bottom"`, and so on. The gesture starts only when the content under the finger is scrolled to its start, so scrolling a long drawer never closes it. Nor does it start on a control with its own drag, such as `Slider` or `Carousel`; mark a custom one with `data-swipe-axis="x"` or `"y"`. It goes through `beforeClose` with the reason `"swipe"`, and `persistent` turns it off. Escape and the overlay keep working.
 
 ### Placements
 

@@ -282,3 +282,39 @@ test("it should give an exited element its styles back on a new gesture", () => 
   expect(panel.style.opacity).toBe("");
   expect(panel.style.transform).toBe("");
 });
+
+test.each([
+  ["touch-action", '<div data-target style="touch-action: none"></div>'],
+  ["pan-y", '<div data-target style="touch-action: pan-y"></div>'],
+  ["data-swipe-axis", '<div data-target data-swipe-axis="x"></div>'],
+  ["a range input", '<input data-target type="range" />'],
+])("it should leave a control with its own drag alone: %s", (_name, html) => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel);
+
+  panel.innerHTML = html;
+  swipe(panel.querySelector("[data-target]")!, [{ x: 60 }, { x: 150 }]);
+
+  expect(onSwipe).not.toHaveBeenCalled();
+  expect(panel.style.transform).toBe("");
+});
+
+test("it should swipe over a control that drags along the other axis", () => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel);
+
+  panel.innerHTML = '<div data-swipe-axis="y"></div>';
+  swipe(panel.firstElementChild!, [{ x: 60 }, { x: 150 }]);
+
+  expect(onSwipe).toHaveBeenCalledTimes(1);
+});
+
+test("it should not read the touch-action of the element itself", () => {
+  const panel = renderPanel();
+  const { onSwipe } = create(panel);
+
+  panel.style.touchAction = "pan-y";
+  swipe(panel.firstElementChild!, [{ x: 60 }, { x: 150 }]);
+
+  expect(onSwipe).toHaveBeenCalledTimes(1);
+});

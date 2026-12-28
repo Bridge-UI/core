@@ -259,3 +259,14 @@ test("it should auto-advance and pause while hovered", async () => {
     vi.useRealTimers();
   }
 });
+
+test("it should mark the axis its viewport drags along", async () => {
+  const wrapper = await mountCarousel();
+  const viewport = wrapper.get<HTMLElement>('[data-part="viewport"]').element;
+
+  expect(viewport.dataset.swipeAxis).toBe("x");
+
+  await wrapper.setProps({ orientation: "vertical" });
+
+  expect(viewport.dataset.swipeAxis).toBe("y");
+});

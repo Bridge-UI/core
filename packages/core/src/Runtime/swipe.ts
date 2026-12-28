@@ -1,5 +1,5 @@
 // ** External Imports
-import { isUndefined } from "es-toolkit/compat";
+import { includes, isUndefined } from "es-toolkit/compat";
 
 /**
  * Axis of a swipe gesture.
@@ -155,13 +155,61 @@ function isScrollTarget(
 }
 
 /**
+ * Whether `node` handles drags along `axis` itself: it is marked with
+ * `data-swipe-axis`, is a range input, or its `touch-action` keeps that axis
+ * from the browser, as a slider or a resize handle does.
+ */
+function handlesDrag(node: HTMLElement, axis: SwipeAxis) {
+  if (node.dataset.swipeAxis === axis) {
+    return true;
+  }
+
+  if (node instanceof HTMLInputElement && node.type === "range") {
+    return true;
+  }
+
+  const action = getComputedStyle(node).getPropertyValue("touch-action");
+
+  if (!action || includes(["auto", "manipulation"], action)) {
+    return false;
+  }
+
+  const pans = axis === "x" ? /pan-(x|left|right)/ : /pan-(y|up|down)/;
+
+  return !pans.test(action);
+}
+
+/**
+ * Whether the touch started on a control inside `element` that has its own
+ * drag, so moving the control does not move the element.
+ */
+function isDragTarget(
+  target: null | EventTarget,
+  element: HTMLElement,
+  axis: SwipeAxis,
+) {
+  let node = target instanceof Element ? target : null;
+
+  while (node && node !== element) {
+    if (node instanceof HTMLElement && handlesDrag(node, axis)) {
+      return true;
+    }
+
+    node = node.parentElement;
+  }
+
+  return false;
+}
+
+/**
  * Lets a touch drag `element` along an axis and calls `onSwipe` when it is
  * released past the threshold, or flicked. The element follows the finger
  * through an inline `transform` and goes back if released before. Touch only:
  * a mouse or a pen never starts it.
  *
  * The gesture starts only when the content under the finger cannot scroll
- * the same way, so scrolling a long panel never closes it. Give the element a
+ * the same way, so scrolling a long panel never closes it, and is not on a
+ * control with its own drag, as a slider. Give the element a
  * `touch-action` that leaves the axis of the swipe to it (`pan-y` for `x`).
  */
 export function createSwipeGesture(
@@ -248,6 +296,7 @@ export function createSwipeGesture(
       if (
         !allowed ||
         Math.abs(cross) > Math.abs(delta) ||
+        isDragTarget(event.target, element, axis) ||
         isScrollTarget(event.target, axis, moveSign)
       ) {
         state = "idle";
