@@ -448,9 +448,9 @@ test("it should wait for both the pointer and the focus to leave", () => {
 
   const panel = screen.getByRole("status");
 
-  fireEvent.mouseEnter(panel);
+  fireEvent.pointerEnter(panel);
   act(() => screen.getByLabelText("Close").focus());
-  fireEvent.mouseLeave(panel);
+  fireEvent.pointerLeave(panel);
   advance(5000);
 
   expect(onClose).not.toHaveBeenCalled();
@@ -744,4 +744,48 @@ test("it should call the latest onClose on Escape", () => {
 
   expect(first).not.toHaveBeenCalled();
   expect(latest).toHaveBeenCalledTimes(1);
+});
+
+test("it should come back into view when the parent ignores a swipe", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Saved"
+      duration={false}
+      onShowChange={onShowChange}
+    />,
+  );
+
+  const panel = document.querySelector<HTMLElement>(
+    '[data-snackbar-part="panel"]',
+  )!;
+
+  swipePanel(panel, [{ x: -40 }, { x: -120 }]);
+
+  expect(panel.style.opacity).toBe("");
+  expect(panel.style.transform).toBe("");
+  expect(onShowChange).toHaveBeenCalledWith(false);
+});
+
+test("it should not pause the timer on a tap", () => {
+  vi.useFakeTimers();
+
+  const onClose = vi.fn();
+
+  render(
+    <Snackbar
+      show
+      title="Tap"
+      duration={1000}
+      transition="none"
+      onClose={onClose}
+    />,
+  );
+
+  fireEvent.pointerEnter(screen.getByRole("status"), { pointerType: "touch" });
+  advance(1000);
+
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

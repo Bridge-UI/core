@@ -14,7 +14,6 @@ import {
   isLayerMounted,
   removeLayer,
   reopenSnackbar,
-  syncLayerShow,
   updateLayerMerged,
   type LayerId,
 } from "@bridge-ui/core/Layer";
@@ -140,13 +139,6 @@ export function useBridgeSnackbarController(
     [store],
   );
 
-  const syncShow = useCallback(
-    (id: LayerId, show: boolean) => {
-      store.set(syncLayerShow(store.get(), id, show));
-    },
-    [store],
-  );
-
   const shortcuts = useMemo(() => {
     return createSnackbarShortcuts(open, close);
   }, [open, close]);
@@ -161,18 +153,7 @@ export function useBridgeSnackbarController(
       entries,
       closeTop,
       closeAll,
-      syncShow,
       removeEntry,
     };
-  }, [
-    open,
-    close,
-    isOpen,
-    update,
-    entries,
-    closeAll,
-    closeTop,
-    syncShow,
-    removeEntry,
-  ]);
+  }, [open, close, isOpen, update, entries, closeAll, closeTop, removeEntry]);
 }

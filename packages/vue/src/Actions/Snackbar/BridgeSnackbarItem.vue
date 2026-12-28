@@ -84,8 +84,7 @@ const hasTrailing = computed(() => {
     :stack-state="stackState"
     :model-value="entry.show"
     :timer-key="entry.revision"
-    v-on:close="dismissFromSnackbar"
-    v-on:update:model-value="api.syncShow(entry.id, $event)"
+    v-on:update:model-value="dismissFromSnackbar"
     :style="panelHeight ? { height: `${panelHeight}px` } : undefined"
     v-on:leave-complete="
       () =>

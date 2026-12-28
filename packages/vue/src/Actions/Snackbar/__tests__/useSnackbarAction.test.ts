@@ -901,14 +901,14 @@ test("it should expand the stack and pause every timer on hover", async () => {
   mountWithSnackbarHost(defineHeadlessComponent(openThree));
   await flushPromises();
 
-  getStack().dispatchEvent(new MouseEvent("mouseenter"));
+  getStack().dispatchEvent(new PointerEvent("pointerenter"));
   await vi.advanceTimersByTimeAsync(5000);
 
   expect(getItems()).toHaveLength(3);
   expect(getItems()[1]?.inert).toBe(false);
   expect(getStack().dataset.expanded).toBe("true");
 
-  getStack().dispatchEvent(new MouseEvent("mouseleave"));
+  getStack().dispatchEvent(new PointerEvent("pointerleave"));
   await vi.advanceTimersByTimeAsync(2000);
 
   expect(document.body.textContent).not.toContain("First");
@@ -1115,4 +1115,67 @@ test("it should reuse the snackbar of a stable id and restart its timer", async 
   await vi.advanceTimersByTimeAsync(300);
 
   expect(document.body.textContent).not.toContain("Still offline");
+});
+
+test("it should not stay expanded after a tap enters the stack", async () => {
+  mountWithSnackbarHost(defineHeadlessComponent(openThree));
+  await flushPromises();
+
+  const touch = { bubbles: true, pointerType: "touch" };
+
+  getStack().dispatchEvent(new PointerEvent("pointerenter", touch));
+  getStack().dispatchEvent(new PointerEvent("pointerdown", touch));
+  getStack().dispatchEvent(new MouseEvent("mouseenter"));
+  await nextTick();
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  document.body.dispatchEvent(new PointerEvent("pointerdown", touch));
+  await nextTick();
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should show a snackbar swiped away and opened again by its onClose", async () => {
+  const Consumer = defineHeadlessComponent(() => {
+    const snackbar = useSnackbarAction();
+
+    snackbar.open({
+      id: "sync",
+      duration: false,
+      title: "Syncing",
+      onClose: () => {
+        snackbar.open({
+          id: "sync",
+          duration: false,
+          title: "Still syncing",
+        });
+      },
+    });
+  });
+
+  mountWithSnackbarHost(Consumer);
+  await flushPromises();
+
+  const panel = document.querySelector<HTMLElement>(
+    '[data-snackbar-part="panel"]',
+  )!;
+
+  const send = (type: string, x?: number) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    const touches = x === undefined ? [] : [{ clientX: x, clientY: 0 }];
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", 0);
+  send("touchmove", -120);
+  send("touchend");
+  await flushPromises();
+
+  expect(panel.isConnected).toBe(true);
+  expect(panel.style.opacity).toBe("");
+  expect(panel.style.transform).toBe("");
+  expect(document.body.textContent).toContain("Still syncing");
 });

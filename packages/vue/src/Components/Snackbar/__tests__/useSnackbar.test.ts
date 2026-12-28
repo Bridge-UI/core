@@ -187,9 +187,7 @@ test("it should freeze progress bar scale when hover pauses the timer", async ()
 
   mockedNow = 3_500;
 
-  result.panelBind.value.onMouseenter?.(
-    new MouseEvent("mouseenter") as unknown as MouseEvent,
-  );
+  result.panelBind.value.onPointerenter?.(new PointerEvent("pointerenter"));
 
   await vi.waitFor(() => {
     expect(result.progressBind.value.style?.transform).toBe("scaleX(0.5)");

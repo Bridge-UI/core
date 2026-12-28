@@ -51,10 +51,11 @@ export function BridgeSnackbarItem({
       teleportTo={false}
       stackState={stackState}
       timerKey={entry.revision}
-      onClose={() => api.close(entryId)}
       style={panelHeight ? { height: panelHeight } : undefined}
       onShowChange={(show) => {
-        api.syncShow(entryId, show);
+        if (!show) {
+          api.close(entryId);
+        }
       }}
       onLeaveComplete={() => {
         completeLayerHide(api.entries, entryId, false, api.removeEntry);

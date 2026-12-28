@@ -1,5 +1,5 @@
 // ** External Imports
-import { isFunction, isNil, isString } from "es-toolkit/compat";
+import { isFunction, isNil, isString, pick } from "es-toolkit/compat";
 
 // ** Local Imports
 import { reportLayerError } from "@/Layer/dialog";
@@ -301,6 +301,7 @@ export type SnackbarShortcutBaseOptions = {
   duration?: false | number;
   id?: LayerId;
   loading?: boolean;
+  position?: string;
   title?: string;
 };
 
@@ -331,7 +332,8 @@ export type SnackbarShortcuts<O extends SnackbarShortcutBaseOptions> = {
  * Builds the color shortcuts and `promise()` on top of the `open` and `close`
  * of a host. `promise()` shows one snackbar through the three states, with no
  * timer while loading, and returns the original promise. If the snackbar was
- * closed while loading, the result opens it again. A `success` or `error`
+ * closed while loading, the result opens it again. The result keeps the
+ * `position` of the loading state unless it sets its own. A `success` or `error`
  * function that throws closes the snackbar, and its error is reported.
  */
 export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
@@ -375,7 +377,13 @@ export function createSnackbarShortcuts<O extends SnackbarShortcutBaseOptions>(
         return;
       }
 
-      open({ color, ...options, id, loading: false } as O);
+      open({
+        ...pick(loading, ["position"]),
+        color,
+        ...options,
+        id,
+        loading: false,
+      } as O);
     }
 
     task.then(

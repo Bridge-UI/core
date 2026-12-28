@@ -98,7 +98,7 @@ const order = await snackbar.promise(createOrder(), {
 });
 ```
 
-It returns the same promise, so a rejection still reaches your `catch`. Without `success` or `error`, the snackbar closes when the promise settles that way. If the user closes it while loading, the result opens it again.
+It returns the same promise, so a rejection still reaches your `catch`. Without `success` or `error`, the snackbar closes when the promise settles that way. If the user closes it while loading, the result opens it again. The result keeps the `position` of the loading state unless it sets its own.
 
 ### Stable id
 

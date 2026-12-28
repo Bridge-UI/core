@@ -168,7 +168,7 @@ test("it should stack at the bottom and spread out upward on hover", () => {
     });
   });
 
-  cy.get("[data-snackbar-stack]").trigger("mouseover");
+  cy.get("[data-snackbar-stack]").trigger("pointerover");
   cy.get("[data-snackbar-stack]").should("have.attr", "data-expanded", "true");
   cy.get("[data-snackbar-item]").eq(1).should("not.have.attr", "inert");
   cy.wait(350);

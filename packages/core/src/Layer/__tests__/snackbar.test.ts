@@ -216,6 +216,32 @@ describe("createSnackbarShortcuts", () => {
     });
   });
 
+  test("it should keep the position of the loading state in the result", async () => {
+    const { open, shortcuts } = setup();
+
+    await shortcuts.promise(Promise.resolve(), {
+      success: "Saved",
+      loading: { title: "Saving", position: "top-center" },
+    });
+
+    expect(open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "Saved", position: "top-center" }),
+    );
+  });
+
+  test("it should let the result set its own position", async () => {
+    const { open, shortcuts } = setup();
+
+    await shortcuts.promise(Promise.resolve(), {
+      loading: { title: "Saving", position: "top-center" },
+      success: { title: "Saved", position: "bottom-center" },
+    });
+
+    expect(open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: "Saved", position: "bottom-center" }),
+    );
+  });
+
   test("it should follow a promise that rejects and keep the rejection", async () => {
     const { open, shortcuts } = setup();
 

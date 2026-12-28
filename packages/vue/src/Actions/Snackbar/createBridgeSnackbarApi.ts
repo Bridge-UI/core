@@ -14,7 +14,6 @@ import {
   isLayerMounted,
   removeLayer,
   reopenSnackbar,
-  syncLayerShow,
   updateLayerMerged,
   type LayerEntriesStore,
   type LayerId,
@@ -131,10 +130,6 @@ export function createBridgeSnackbarApi(
     entries.value = updateLayerMerged(entries.value, id, options, ["props"]);
   }
 
-  function syncShow(id: LayerId, show: boolean) {
-    entries.value = syncLayerShow(entries.value, id, show);
-  }
-
   return {
     ...createSnackbarShortcuts(open, close),
     open,
@@ -144,7 +139,6 @@ export function createBridgeSnackbarApi(
     entries,
     closeTop,
     closeAll,
-    syncShow,
     removeEntry,
   };
 }

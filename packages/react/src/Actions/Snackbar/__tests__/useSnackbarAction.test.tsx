@@ -934,7 +934,7 @@ test("it should expand the stack and pause every timer on hover", async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
 
-  fireEvent.mouseEnter(getStack());
+  fireEvent.pointerEnter(getStack());
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5000);
@@ -944,7 +944,7 @@ test("it should expand the stack and pause every timer on hover", async () => {
   expect(getItems()[1]?.inert).toBe(false);
   expect(getStack().dataset.expanded).toBe("true");
 
-  fireEvent.mouseLeave(getStack());
+  fireEvent.pointerLeave(getStack());
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2000);
@@ -1192,4 +1192,69 @@ test("it should reuse the snackbar of a stable id and restart its timer", async 
   });
 
   expect(document.body.textContent).not.toContain("Still offline");
+});
+
+test("it should not stay expanded after a tap enters the stack", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount onMount={openThree} />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(getItems()).toHaveLength(3);
+  });
+
+  fireEvent.pointerEnter(getStack(), { pointerType: "touch" });
+  fireEvent.pointerDown(getStack(), { pointerType: "touch" });
+  fireEvent.mouseEnter(getStack());
+
+  expect(getStack().dataset.expanded).toBe("true");
+
+  fireEvent.pointerDown(document.body, { pointerType: "touch" });
+
+  expect(getStack().dataset.expanded).toBe("false");
+});
+
+test("it should show a snackbar swiped away and opened again by its onClose", async () => {
+  render(
+    <BridgeSnackbarHost>
+      <RunOnMount
+        onMount={(snackbar) => {
+          snackbar.open({
+            id: "sync",
+            duration: false,
+            title: "Syncing",
+            onClose: () => {
+              snackbar.open({
+                id: "sync",
+                duration: false,
+                title: "Still syncing",
+              });
+            },
+          });
+        }}
+      />
+    </BridgeSnackbarHost>,
+  );
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Syncing");
+  });
+
+  const panel = document.querySelector<HTMLElement>(
+    '[data-snackbar-part="panel"]',
+  )!;
+
+  fireEvent.touchStart(panel, { touches: [{ clientX: 0, clientY: 0 }] });
+  fireEvent.touchMove(panel, { touches: [{ clientY: 0, clientX: -120 }] });
+  fireEvent.touchEnd(panel, { touches: [] });
+
+  await waitFor(() => {
+    expect(document.body.textContent).toContain("Still syncing");
+  });
+
+  expect(panel.isConnected).toBe(true);
+  expect(panel.style.opacity).toBe("");
+  expect(panel.style.transform).toBe("");
 });

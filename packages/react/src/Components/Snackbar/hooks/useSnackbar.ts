@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type FocusEvent,
+  type PointerEvent,
   type TransitionEvent,
 } from "react";
 
@@ -144,39 +145,25 @@ export function useSnackbar(
   } = options;
 
   const remainingMsRef = useRef(0);
-
   const layerStackIdRef = useRef("");
-
   const timerStartedAtRef = useRef(0);
-
   const pendingLeaveRef = useRef(false);
-
   const progressTransitionMsRef = useRef(0);
-
   const panelRef = useRef<HTMLDivElement>(null);
-
-  const [rendered, setRendered] = useState(show);
-
   const stackOrderRef = useRef<null | number>(null);
-
-  const [timerPaused, setTimerPaused] = useState(false);
-
-  const [progressScale, setProgressScale] = useState(1);
-
-  const [progressActive, setProgressActive] = useState(false);
-
   const stackHandleRef = useRef<null | LayerStackHandle>(null);
-
   const enterPaintCancelRef = useRef<null | (() => void)>(null);
-
   const timerRef = useRef<null | ReturnType<typeof setTimeout>>(null);
-
-  const [stackZIndex, setStackZIndex] = useState(LAYER_STACK_BASE_Z_INDEX);
-
   const leaveFallbackTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(
     null,
   );
 
+  const [swipes, setSwipes] = useState(0);
+  const [rendered, setRendered] = useState(show);
+  const [timerPaused, setTimerPaused] = useState(false);
+  const [progressScale, setProgressScale] = useState(1);
+  const [progressActive, setProgressActive] = useState(false);
+  const [stackZIndex, setStackZIndex] = useState(LAYER_STACK_BASE_Z_INDEX);
   const [transitionState, setTransitionState] = useState<"open" | "closed">(
     "closed",
   );
@@ -477,6 +464,24 @@ export function useSnackbar(
     startDismissTimer(remaining);
   }
 
+  // A tap also enters the panel, and may never leave it: only a pointer that
+  // hovers pauses the timer.
+  function handlePanelPointerEnter(event: PointerEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onPointerEnter?.(event);
+
+    if (event.pointerType !== "touch") {
+      pauseDismissTimer("hover");
+    }
+  }
+
+  function handlePanelPointerLeave(event: PointerEvent<HTMLDivElement>) {
+    rootInheritedAttrs.onPointerLeave?.(event);
+
+    if (event.pointerType !== "touch") {
+      resumeDismissTimer("hover");
+    }
+  }
+
   function handlePanelFocus(event: FocusEvent<HTMLDivElement>) {
     rootInheritedAttrs.onFocus?.(event);
     pauseDismissTimer("focus");
@@ -597,6 +602,9 @@ export function useSnackbar(
     });
   }, [durationMs, showProgress, merged.timerKey]);
 
+  // `swipes` creates the gesture again after a swipe that left the snackbar
+  // open (reopened at once, or a parent that ignored the close), which puts
+  // the styles of the panel back.
   useEffect(() => {
     const panel = panelRef.current;
 
@@ -610,11 +618,14 @@ export function useSnackbar(
       fade: true,
       onSwipe: () => {
         latestRequestCloseRef.current();
+        setSwipes((count) => {
+          return count + 1;
+        });
       },
     });
 
     return gesture.destroy;
-  }, [show, rendered, swipeEnabled]);
+  }, [show, swipes, rendered, swipeEnabled]);
 
   // A button removed by an update takes the focus with it without a blur event.
   useEffect(() => {
@@ -704,10 +715,10 @@ export function useSnackbar(
         onFocus: handlePanelFocus,
         "data-snackbar-part": "panel",
         "data-state": transitionState,
+        onPointerEnter: handlePanelPointerEnter,
+        onPointerLeave: handlePanelPointerLeave,
         onTransitionEnd: handlePanelTransitionEnd,
-        onMouseEnter: () => pauseDismissTimer("hover"),
         "aria-busy": merged.loading ? true : undefined,
-        onMouseLeave: () => resumeDismissTimer("hover"),
         role: rootInheritedAttrs.role ?? liveRegion.role,
         "aria-live": rootInheritedAttrs["aria-live"] ?? liveRegion["aria-live"],
       },

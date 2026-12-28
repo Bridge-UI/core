@@ -231,14 +231,13 @@ export type BridgeSnackbarController = {
   ) => Promise<T>;
   removeEntry: (id: LayerId) => void;
   success: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
-  syncShow: (id: LayerId, show: boolean) => void;
   update: (id: LayerId, options: BridgeSnackbarUpdateOptions) => void;
   warning: (title: string, options?: BridgeSnackbarShortcutOptions) => LayerId;
 };
 
 export type BridgeSnackbarApi = Omit<
   BridgeSnackbarController,
-  "entries" | "syncShow" | "removeEntry"
+  "entries" | "removeEntry"
 > & {
   stackSize: number;
 };

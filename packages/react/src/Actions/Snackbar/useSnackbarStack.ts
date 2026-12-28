@@ -136,6 +136,19 @@ export function useSnackbarStack(options: SnackbarStackOptions) {
     }
   }
 
+  // A tap also enters the stack, and may never leave it: `touched` covers it.
+  function handlePointerEnter(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "touch") {
+      setHovered(true);
+    }
+  }
+
+  function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "touch") {
+      setHovered(false);
+    }
+  }
+
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "touch") {
       setTouched(true);
@@ -211,8 +224,8 @@ export function useSnackbarStack(options: SnackbarStackOptions) {
       "data-snackbar-stack": "",
       style: { height: layout.height },
       onPointerDown: handlePointerDown,
-      onMouseEnter: () => setHovered(true),
-      onMouseLeave: () => setHovered(false),
+      onPointerEnter: handlePointerEnter,
+      onPointerLeave: handlePointerLeave,
       "data-expanded": expanded ? "true" : "false",
       className: "relative w-full max-w-sm pointer-events-auto",
     };

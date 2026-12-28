@@ -149,6 +149,19 @@ export function useSnackbarStack(props: BridgeSnackbarStackProps) {
     }
   }
 
+  // A tap also enters the stack, and may never leave it: `touched` covers it.
+  function handlePointerEnter(event: PointerEvent) {
+    if (event.pointerType !== "touch") {
+      hovered.value = true;
+    }
+  }
+
+  function handlePointerLeave(event: PointerEvent) {
+    if (event.pointerType !== "touch") {
+      hovered.value = false;
+    }
+  }
+
   function handlePointerDown(event: PointerEvent) {
     if (event.pointerType === "touch") {
       touched.value = true;
@@ -222,17 +235,13 @@ export function useSnackbarStack(props: BridgeSnackbarStackProps) {
       "data-snackbar-stack": "",
       onFocusout: handleFocusOut,
       onPointerdown: handlePointerDown,
+      onPointerenter: handlePointerEnter,
+      onPointerleave: handlePointerLeave,
       style: { height: `${layout.value.height}px` },
       "data-expanded": expanded.value ? "true" : "false",
       class: "relative w-full max-w-sm pointer-events-auto",
       onFocusin: () => {
         focused.value = true;
-      },
-      onMouseenter: () => {
-        hovered.value = true;
-      },
-      onMouseleave: () => {
-        hovered.value = false;
       },
     };
   });

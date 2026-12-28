@@ -141,40 +141,25 @@ export function useSnackbar(
 ) {
   const attrs = useAttrs();
 
+  const swipes = ref(0);
   const rendered = ref(false);
-
   const layerStackId = ref("");
-
   const progressScale = ref(1);
-
   const remainingMsRef = ref(0);
-
   const timerPaused = ref(false);
-
   const pendingLeave = ref(false);
-
   const timerStartedAtRef = ref(0);
-
   const progressActive = ref(false);
-
-  let stackOrder: null | number = null;
-
   const progressTransitionMsRef = ref(0);
-
   const panelRef = ref<null | HTMLElement>(null);
-
-  let stackHandle: null | LayerStackHandle = null;
-
-  let enterPaintCancel: null | (() => void) = null;
-
   const stackZIndex = ref(LAYER_STACK_BASE_Z_INDEX);
-
-  let unsubscribeLayerStack: null | (() => void) = null;
-
   const transitionState = ref<"open" | "closed">("closed");
-
   const timerRef = ref<null | ReturnType<typeof setTimeout>>(null);
 
+  let stackOrder: null | number = null;
+  let stackHandle: null | LayerStackHandle = null;
+  let enterPaintCancel: null | (() => void) = null;
+  let unsubscribeLayerStack: null | (() => void) = null;
   let leaveFallbackTimeout: null | ReturnType<typeof setTimeout> = null;
 
   /**
@@ -468,6 +453,24 @@ export function useSnackbar(
     startDismissTimer(remaining);
   }
 
+  // A tap also enters the panel, and may never leave it: only a pointer that
+  // hovers pauses the timer.
+  function handlePanelPointerEnter(event: PointerEvent) {
+    callListener(rootInheritedAttrs.value.onPointerenter, event);
+
+    if (event.pointerType !== "touch") {
+      pauseDismissTimer("hover");
+    }
+  }
+
+  function handlePanelPointerLeave(event: PointerEvent) {
+    callListener(rootInheritedAttrs.value.onPointerleave, event);
+
+    if (event.pointerType !== "touch") {
+      resumeDismissTimer("hover");
+    }
+  }
+
   function handlePanelFocusIn(event: FocusEvent) {
     callListener(rootInheritedAttrs.value.onFocusin, event);
     pauseDismissTimer("focus");
@@ -655,8 +658,11 @@ export function useSnackbar(
     { immediate: true },
   );
 
+  // `swipes` creates the gesture again after a swipe that left the snackbar
+  // open (reopened at once, or a parent that ignored the close), which puts
+  // the styles of the panel back.
   watch(
-    [show, rendered, swipeEnabled, panelRef],
+    [show, rendered, swipeEnabled, panelRef, swipes],
     ([isShown, isRendered, enabled, panel], _previous, onCleanup) => {
       if (!isShown || !isRendered || !enabled || !panel) {
         return;
@@ -668,6 +674,7 @@ export function useSnackbar(
         fade: true,
         onSwipe: () => {
           requestClose();
+          swipes.value += 1;
         },
       });
 
@@ -722,9 +729,9 @@ export function useSnackbar(
         onFocusin: handlePanelFocusIn,
         onFocusout: handlePanelFocusOut,
         "data-state": transitionState.value,
+        onPointerenter: handlePanelPointerEnter,
+        onPointerleave: handlePanelPointerLeave,
         onTransitionend: handlePanelTransitionEnd,
-        onMouseenter: () => pauseDismissTimer("hover"),
-        onMouseleave: () => resumeDismissTimer("hover"),
         "aria-busy": merged.value.loading ? true : undefined,
         role: rootInheritedAttrs.value.role ?? liveRegion.value.role,
         "aria-live":

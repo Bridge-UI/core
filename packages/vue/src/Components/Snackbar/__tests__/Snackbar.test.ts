@@ -522,9 +522,9 @@ test("it should wait for both the pointer and the focus to leave", async () => {
   });
 
   await nextTick();
-  getPanel().dispatchEvent(new MouseEvent("mouseenter"));
+  getPanel().dispatchEvent(new PointerEvent("pointerenter"));
   getCloseButton().focus();
-  getPanel().dispatchEvent(new MouseEvent("mouseleave"));
+  getPanel().dispatchEvent(new PointerEvent("pointerleave"));
   await vi.advanceTimersByTimeAsync(5000);
 
   expect(wrapper.emitted("close")).toBeUndefined();
@@ -745,4 +745,42 @@ test("it should not close on a swipe when swipeToClose is false", async () => {
 
   expect(wrapper.emitted("close")).toBeUndefined();
   expect(panel.className).not.toContain("touch-pan-y");
+});
+
+test("it should come back into view when the parent ignores a swipe", async () => {
+  const wrapper = mount(Snackbar, {
+    attachTo: document.body,
+    props: {
+      title: "Saved",
+      duration: false,
+      modelValue: true,
+      "onUpdate:modelValue": () => {},
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+  await flushPromises();
+
+  swipePanel(getPanel(), [{ x: -40 }, { x: -120 }]);
+  await flushPromises();
+
+  expect(getPanel().style.opacity).toBe("");
+  expect(getPanel().style.transform).toBe("");
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not pause the timer on a tap", async () => {
+  vi.useFakeTimers();
+
+  const wrapper = mountSnackbar({
+    props: { title: "Tap", duration: 1000, modelValue: true },
+  });
+
+  await nextTick();
+  getPanel().dispatchEvent(
+    new PointerEvent("pointerenter", { pointerType: "touch" }),
+  );
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
 });
