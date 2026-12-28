@@ -103,6 +103,10 @@ export function useDataTableColumnsMenu(
   }
 
   const orderedItems = computed(() => {
+    if (!props.reorderable) {
+      return props.items;
+    }
+
     return resolveDataTableColumnOrder(props.items, currentOrder());
   });
 

@@ -47,6 +47,8 @@ import {
 // ** Core Imports
 import {
   applyDataTableColumnWidths,
+  arrangeDataTableColumns,
+  createDataTableRangeFilter,
   DATATABLE_AMBIGUOUS_PAGING_WARNING,
   DATATABLE_EXPAND_COLUMN_ID,
   DATATABLE_SELECTION_COLUMN_ID,
@@ -81,13 +83,11 @@ import {
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
   isDataTableVisibilityEnabled,
-  resolveDataTableColumnOrder,
   resolveDataTableHeaderViews,
   resolveDataTableRowCells,
   resolveDataTableRowId,
   resolveDataTableSummaryCells,
   resolveDataTableVisibilityItems,
-  rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
@@ -116,6 +116,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useDateAdapter } from "@/Adapters/Date";
 import type {
   DataTableActionContext,
   DataTableActionGroup,
@@ -133,6 +134,7 @@ import { useDataTableColumnResize } from "@/Components/DataTable/hooks/useDataTa
 import { useDataTableHeaderWidths } from "@/Components/DataTable/hooks/useDataTableHeaderWidths";
 import { useDataTableSelection } from "@/Components/DataTable/hooks/useDataTableSelection";
 import { useDataTableValue } from "@/Components/DataTable/hooks/useDataTableValue";
+import { useBridgeUI } from "@/Provider/useBridgeUI";
 import {
   derived,
   mergePartBind,
@@ -340,6 +342,9 @@ export function useDataTable<T extends Record<string, unknown>>(
     return merged.slots;
   });
 
+  const dates = useDateAdapter();
+  const timeZone = useBridgeUI()?.global.timeZone;
+
   const mergedRef = useRef(merged);
   mergedRef.current = merged;
 
@@ -453,11 +458,12 @@ export function useDataTable<T extends Record<string, unknown>>(
   });
 
   const columns = useMemo(() => {
-    return resolveDataTableColumnOrder(
+    return arrangeDataTableColumns(
       applyDataTableColumnWidths(baseColumns, columnWidths),
       columnOrder,
+      merged.reorderable === true,
     );
-  }, [baseColumns, columnOrder, columnWidths]);
+  }, [baseColumns, columnOrder, columnWidths, merged.reorderable]);
 
   const defaultColumnOrder = useMemo(() => {
     return map(baseColumns, "id");
@@ -671,6 +677,12 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const tableRowModelRows = table.getRowModel().rows;
 
+  // The adapter keeps its identity when the time zone changes, so the zone is
+  // a dependency too.
+  const matchesRanges = useMemo(() => {
+    return createDataTableRangeFilter(columns, columnRanges, dates);
+  }, [dates, columns, timeZone, columnRanges]);
+
   const searchedRows = useMemo(() => {
     if (serverPaged) {
       return tableRowModelRows;
@@ -679,9 +691,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     const query = resolvedSearch;
 
     return tableRowModelRows.filter((row) => {
-      if (
-        !rowMatchesDataTableColumnRanges(row.original, columns, columnRanges)
-      ) {
+      if (!matchesRanges(row.original)) {
         return false;
       }
 
@@ -706,9 +716,9 @@ export function useDataTable<T extends Record<string, unknown>>(
   }, [
     columns,
     serverPaged,
-    columnRanges,
     columnSearch,
     hiddenColumns,
+    matchesRanges,
     resolvedSearch,
     tableRowModelRows,
   ]);

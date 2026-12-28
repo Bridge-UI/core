@@ -15,6 +15,7 @@ import type { DataTableColumn } from "@/Components/DataTable/dataTable.types";
 import { Pagination } from "@/Components/Pagination";
 import { RadioGroup } from "@/Components/RadioGroup";
 import { Select } from "@/Components/Select";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -2407,4 +2408,142 @@ test("it should keep room for the columns without a width in a fixed layout", ()
       .get("table")
       .element.style.getPropertyValue("--bridge-data-table-min-width"),
   ).toBe("400px");
+});
+
+test("it should keep a pinned column in its place without an order", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows,
+      showColumnVisibility: true,
+      columns: [
+        { id: "id", header: "Id" },
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ],
+    },
+  });
+
+  const headers = wrapper.findAll("th").map((header) => {
+    return header.text();
+  });
+
+  await findColumnsButton(wrapper).trigger("click");
+  await flushPromises();
+
+  const items = Array.from(
+    document.body.querySelectorAll('[role="menuitemcheckbox"]'),
+  ).map((item) => {
+    return item.textContent?.trim();
+  });
+
+  expect(headers).toEqual(["Id", "Name", "Role"]);
+  expect(items.slice(-3)).toEqual(["Id", "Name", "Role"]);
+});
+
+test("it should filter a date range by the days of the Bridge time zone", () => {
+  const mountTable = (timeZone: string) => {
+    return mount(BridgeUIProvider, {
+      props: { global: { timeZone } },
+      slots: {
+        default: () => {
+          return h(DataTable, {
+            columnRanges: { at: { to: new Date("2026-03-14T15:00:00Z") } },
+            columns: [
+              { id: "id", header: "Order" },
+              { id: "at", header: "At", range: "date" },
+            ],
+            rows: [
+              { id: "same-day", at: "2026-03-15T10:00:00Z" },
+              { id: "next-day", at: "2026-03-15T15:00:00Z" },
+            ],
+          });
+        },
+      },
+    });
+  };
+
+  // Midnight of March 15 in Tokyo, 3pm of March 14 in UTC.
+  const tokyo = mountTable("Asia/Tokyo");
+  const utc = mountTable("UTC");
+
+  expect(tokyo.text()).toContain("same-day");
+  expect(utc.text()).not.toContain("same-day");
+  expect(tokyo.text()).not.toContain("next-day");
+
+  utc.unmount();
+  tokyo.unmount();
+});
+
+test("it should show a timestamp in the date fields of the filter", async () => {
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    props: {
+      rows: orders,
+      columns: orderColumns.slice(3),
+      columnRanges: { createdAt: { from: new Date(2026, 2, 15).getTime() } },
+    },
+  });
+
+  await wrapper.get('[aria-label="Filter column"]').trigger("click");
+  await flushPromises();
+
+  const values = Array.from(document.body.querySelectorAll("input")).map(
+    (input) => {
+      return input.value;
+    },
+  );
+
+  expect(values.join()).toContain("2026");
+});
+
+test("it should not measure the headers of a table in an expanded row", async () => {
+  const callbacks: (() => void)[] = [];
+
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      disconnect() {}
+      observe() {}
+      unobserve() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.closest("[data-nested]") ? 50 : 300;
+    },
+  );
+
+  const wrapper = mountDataTable({
+    attachTo: document.body,
+    slots: {
+      expanded: () => {
+        return h("div", { "data-nested": "" }, [
+          h(DataTable, { rows, columns }),
+        ]);
+      },
+    },
+    props: {
+      expanded: ["1"],
+      rows: rows.slice(0, 1),
+      columns: [
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role", sticky: "start" },
+      ],
+    },
+  });
+
+  await flushPromises();
+  callbacks.forEach((callback) => callback());
+  await flushPromises();
+
+  const role = wrapper.get<HTMLElement>('th[data-column-id="role"]');
+
+  expect(role.element.style.left).toBe("600px");
+
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

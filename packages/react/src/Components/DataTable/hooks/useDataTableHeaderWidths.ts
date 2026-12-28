@@ -8,6 +8,9 @@ import {
   type RefObject,
 } from "react";
 
+// ** Core Imports
+import { getDataTableHeaderCells } from "@bridge-ui/core/Domain";
+
 const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
@@ -49,7 +52,7 @@ export function useDataTableHeaderWidths({
 
     const next: Record<string, number> = {};
 
-    el.querySelectorAll<HTMLElement>("th[data-column-id]").forEach((cell) => {
+    getDataTableHeaderCells(el).forEach((cell) => {
       next[cell.dataset.columnId ?? ""] = Math.round(cell.offsetWidth);
     });
 
@@ -65,7 +68,7 @@ export function useDataTableHeaderWidths({
 
     const observer = new ResizeObserver(measure);
 
-    el.querySelectorAll("th[data-column-id]").forEach((cell) => {
+    getDataTableHeaderCells(el).forEach((cell) => {
       observer.observe(cell);
     });
 

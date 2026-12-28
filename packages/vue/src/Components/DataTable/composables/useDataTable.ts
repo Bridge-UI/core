@@ -49,6 +49,8 @@ import {
 // ** Core Imports
 import {
   applyDataTableColumnWidths,
+  arrangeDataTableColumns,
+  createDataTableRangeFilter,
   DATATABLE_AMBIGUOUS_PAGING_WARNING,
   DATATABLE_EXPAND_COLUMN_ID,
   DATATABLE_SELECTION_COLUMN_ID,
@@ -84,13 +86,11 @@ import {
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
   isDataTableVisibilityEnabled,
-  resolveDataTableColumnOrder,
   resolveDataTableHeaderViews,
   resolveDataTableRowCells,
   resolveDataTableRowId,
   resolveDataTableSummaryCells,
   resolveDataTableVisibilityItems,
-  rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
@@ -126,6 +126,7 @@ import {
 } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import { useDateAdapter } from "@/Adapters/Date";
 import { useDataTableActiveFilters } from "@/Components/DataTable/composables/useDataTableActiveFilters";
 import { useDataTableColumnResize } from "@/Components/DataTable/composables/useDataTableColumnResize";
 import { useDataTableHeaderWidths } from "@/Components/DataTable/composables/useDataTableHeaderWidths";
@@ -137,6 +138,7 @@ import type {
   DataTableOwnProps,
   DataTableProps,
 } from "@/Components/DataTable/dataTable.types";
+import { useBridgeUI } from "@/Provider/useBridgeUI";
 import {
   mergePartBind,
   useBridgeUIComponent,
@@ -354,14 +356,18 @@ export function useDataTable<T extends Record<string, unknown>>(
     return get(variantClasses.value, merged.value.variant);
   });
 
+  const dates = useDateAdapter();
+  const bridge = useBridgeUI();
+
   const baseColumns = computed(() => {
     return merged.value.columns ?? EMPTY_COLUMNS;
   });
 
   const columns = computed(() => {
-    return resolveDataTableColumnOrder(
+    return arrangeDataTableColumns(
       applyDataTableColumnWidths(baseColumns.value, columnWidthsModel.value),
       columnOrderModel.value,
+      merged.value.reorderable === true,
     );
   });
 
@@ -583,6 +589,18 @@ export function useDataTable<T extends Record<string, unknown>>(
     },
   });
 
+  const matchesRanges = computed(() => {
+    // The adapter keeps its identity when the time zone changes, so the zone
+    // is read here to build the filter again.
+    void bridge?.global.value.timeZone;
+
+    return createDataTableRangeFilter(
+      columns.value,
+      columnRangesModel.value,
+      dates.value,
+    );
+  });
+
   const searchedRows = computed(() => {
     const source = table.getRowModel().rows;
 
@@ -594,13 +612,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     const hidden = hiddenColumns.value;
 
     return source.filter((row) => {
-      if (
-        !rowMatchesDataTableColumnRanges(
-          row.original,
-          columns.value,
-          columnRangesModel.value,
-        )
-      ) {
+      if (!matchesRanges.value(row.original)) {
         return false;
       }
 

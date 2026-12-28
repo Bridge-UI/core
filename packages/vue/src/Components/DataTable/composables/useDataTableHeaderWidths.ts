@@ -9,6 +9,9 @@ import {
   type Ref,
 } from "vue";
 
+// ** Core Imports
+import { getDataTableHeaderCells } from "@bridge-ui/core/Domain";
+
 const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
@@ -46,11 +49,9 @@ export function useDataTableHeaderWidths({
 
     const next: Record<string, number> = {};
 
-    el.value
-      .querySelectorAll<HTMLElement>("th[data-column-id]")
-      .forEach((cell) => {
-        next[cell.dataset.columnId ?? ""] = Math.round(cell.offsetWidth);
-      });
+    getDataTableHeaderCells(el.value).forEach((cell) => {
+      next[cell.dataset.columnId ?? ""] = Math.round(cell.offsetWidth);
+    });
 
     if (!isEqual(widths.value, next)) {
       widths.value = next;
@@ -70,7 +71,7 @@ export function useDataTableHeaderWidths({
       }
 
       observer = new ResizeObserver(measure);
-      root.querySelectorAll("th[data-column-id]").forEach((cell) => {
+      getDataTableHeaderCells(root).forEach((cell) => {
         observer?.observe(cell);
       });
     },

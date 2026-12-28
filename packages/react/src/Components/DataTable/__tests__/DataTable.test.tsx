@@ -1,5 +1,6 @@
 // ** External Imports
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -2378,4 +2379,130 @@ test("it should keep room for the columns without a width in a fixed layout", ()
       .getByRole("table")
       .style.getPropertyValue("--bridge-data-table-min-width"),
   ).toBe("400px");
+});
+
+test("it should keep a pinned column in its place without an order", () => {
+  render(
+    <DataTable
+      rows={rows}
+      showColumnVisibility
+      columns={[
+        { id: "id", header: "Id" },
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role" },
+      ]}
+    />,
+  );
+
+  const headers = screen.getAllByRole("columnheader").map((header) => {
+    return header.textContent;
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+
+  const items = screen.getAllByRole("menuitemcheckbox").map((item) => {
+    return item.textContent;
+  });
+
+  expect(headers).toEqual(["Id", "Name", "Role"]);
+  expect(items.slice(-3)).toEqual(["Id", "Name", "Role"]);
+});
+
+test("it should filter a date range by the days of the Bridge time zone", () => {
+  const table = (timeZone: string) => (
+    <BridgeUIProvider global={{ timeZone }}>
+      <DataTable
+        columnRanges={{ at: { to: new Date("2026-03-14T15:00:00Z") } }}
+        columns={[
+          { id: "id", header: "Order" },
+          { id: "at", header: "At", range: "date" },
+        ]}
+        rows={[
+          { id: "same-day", at: "2026-03-15T10:00:00Z" },
+          { id: "next-day", at: "2026-03-15T15:00:00Z" },
+        ]}
+      />
+    </BridgeUIProvider>
+  );
+
+  // Midnight of March 15 in Tokyo, 3pm of March 14 in UTC.
+  const { unmount } = render(table("Asia/Tokyo"));
+
+  expect(screen.getByText("same-day")).toBeTruthy();
+  expect(screen.queryByText("next-day")).toBeNull();
+
+  unmount();
+  render(table("UTC"));
+
+  expect(screen.queryByText("same-day")).toBeNull();
+});
+
+test("it should show a timestamp in the date fields of the filter", () => {
+  render(
+    <DataTable
+      rows={orders}
+      columns={orderColumns.slice(3)}
+      columnRanges={{ createdAt: { from: new Date(2026, 2, 15).getTime() } }}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Filter column" }));
+
+  const values = Array.from(document.querySelectorAll("input")).map((input) => {
+    return input.value;
+  });
+
+  expect(values.join()).toContain("2026");
+});
+
+test("it should not measure the headers of a table in an expanded row", () => {
+  const callbacks: (() => void)[] = [];
+
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      disconnect() {}
+      observe() {}
+      unobserve() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.closest("[data-nested]") ? 50 : 300;
+    },
+  );
+
+  render(
+    <DataTable
+      expanded={["1"]}
+      rows={rows.slice(0, 1)}
+      columns={[
+        { id: "name", header: "Name", sticky: "start" },
+        { id: "role", header: "Role", sticky: "start" },
+      ]}
+      slots={{
+        expanded: () => (
+          <div data-nested="">
+            <DataTable rows={rows} columns={columns} />
+          </div>
+        ),
+      }}
+    />,
+  );
+
+  act(() => {
+    callbacks.forEach((callback) => callback());
+  });
+
+  const role = screen.getAllByRole("columnheader").filter((header) => {
+    return header.dataset.columnId === "role";
+  })[0]!;
+
+  expect(role.style.left).toBe("600px");
+
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

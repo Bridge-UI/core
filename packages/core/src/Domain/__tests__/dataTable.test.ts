@@ -1,7 +1,10 @@
+// @vitest-environment happy-dom
+
 // ** External Imports
 import { describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
+import { createNativeDateAdapter } from "@/Adapters/date";
 import {
   DATATABLE_CHROME_COLUMN_WIDTH_PX,
   DATATABLE_EXPAND_COLUMN_ID,
@@ -10,7 +13,9 @@ import {
   DATATABLE_STICKY_WIDTH_PX,
   DEFAULT_DATATABLE_PER_PAGE,
   applyDataTableColumnWidths,
+  arrangeDataTableColumns,
   clampDataTableColumnWidth,
+  createDataTableRangeFilter,
   filterDataTableFilterOptions,
   flattenDataTableFilterOptionValues,
   getDataTableAriaSort,
@@ -28,6 +33,7 @@ import {
   getDataTableFooterLayout,
   getDataTableFooterTextClass,
   getDataTableGridTemplate,
+  getDataTableHeaderCells,
   getDataTableHiddenColumnIds,
   getDataTablePaginationSlotProps,
   getDataTablePerPageOptions,
@@ -72,7 +78,6 @@ import {
   moveDataTableColumn,
   resolveDataTableColumnOrder,
   resolveDataTableRowId,
-  rowMatchesDataTableColumnRanges,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
@@ -84,6 +89,7 @@ import {
   setDataTableFilterDraftAll,
   setDataTableRowSelection,
   sliceDataTablePage,
+  toDataTableRangeDate,
   toggleDataTableColumnVisibility,
   toggleDataTableFilterDraft,
   toggleDataTablePageSelection,
@@ -92,6 +98,7 @@ import {
   toggleDataTableRowExpansion,
   toggleDataTableRowSelection,
   toggleDataTableSorting,
+  type DataTableColumnRanges,
 } from "@/Domain/dataTable";
 
 describe("getDataTableControlSize", () => {
@@ -1143,21 +1150,133 @@ describe("isDataTableValueInRange", () => {
   });
 });
 
-describe("rowMatchesDataTableColumnRanges", () => {
+describe("createDataTableRangeFilter", () => {
   test("it should check every column with a range", () => {
-    const columns = [{ id: "name" }, { id: "total", range: "number" as const }];
     const row = { total: 150, name: "Ana" };
+    const columns = [{ id: "name" }, { id: "total", range: "number" as const }];
 
-    expect(rowMatchesDataTableColumnRanges(row, columns, undefined)).toBe(true);
-    expect(
-      rowMatchesDataTableColumnRanges(row, columns, { total: { from: 100 } }),
-    ).toBe(true);
-    expect(
-      rowMatchesDataTableColumnRanges(row, columns, { total: { to: 100 } }),
-    ).toBe(false);
-    expect(
-      rowMatchesDataTableColumnRanges(row, columns, { name: { to: 100 } }),
-    ).toBe(true);
+    const matches = (ranges?: DataTableColumnRanges) => {
+      return createDataTableRangeFilter(columns, ranges)(row);
+    };
+
+    expect(matches()).toBe(true);
+    expect(matches({ name: { to: 100 } })).toBe(true);
+    expect(matches({ total: { to: 100 } })).toBe(false);
+    expect(matches({ total: { from: 100 } })).toBe(true);
+  });
+
+  test("it should read the days in the time zone of the date adapter", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+
+    const dates = createNativeDateAdapter();
+
+    dates.setTimeZone?.("Asia/Tokyo");
+
+    const day = dates.parse("2026-03-15")!;
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { to: day, from: day } },
+      dates,
+    );
+
+    expect(day.toISOString()).toBe("2026-03-14T15:00:00.000Z");
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(matches({ at: "2026-03-16" })).toBe(false);
+    expect(matches({ at: "2026-03-15T10:00:00Z" })).toBe(true);
+    expect(matches({ at: "2026-03-14T14:59:59Z" })).toBe(false);
+    expect(matches({ at: "2026-03-15T15:00:00Z" })).toBe(false);
+
+    vi.unstubAllEnvs();
+  });
+
+  test("it should include the whole day around a midnight that is skipped", () => {
+    const dates = createNativeDateAdapter();
+
+    dates.setTimeZone?.("America/Santiago");
+
+    const matches = (day: string, at: string) => {
+      const range = { at: { to: dates.parse(day)! } };
+      const columns = [{ id: "at", range: "date" as const }];
+
+      return createDataTableRangeFilter(columns, range, dates)({ at });
+    };
+
+    // Clocks go from 00:00 to 01:00 on September 6.
+    expect(matches("2026-09-05", "2026-09-06T03:30:00Z")).toBe(true);
+    expect(matches("2026-09-05", "2026-09-06T04:00:00Z")).toBe(false);
+    expect(matches("2026-09-06", "2026-09-07T02:59:00Z")).toBe(true);
+    expect(matches("2026-09-06", "2026-09-07T03:00:00Z")).toBe(false);
+  });
+
+  test("it should parse each day once", () => {
+    const dates = createNativeDateAdapter();
+    const parse = vi.spyOn(dates, "parse");
+
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { from: new Date(2026, 2, 1) } },
+      dates,
+    );
+
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(parse).toHaveBeenCalledTimes(1);
+  });
+
+  test("it should match no row for an invalid date", () => {
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { to: new Date("nope") } },
+    );
+
+    expect(matches({ at: "2026-03-15" })).toBe(false);
+  });
+});
+
+describe("toDataTableRangeDate", () => {
+  test("it should turn a timestamp into a date", () => {
+    const date = new Date(2026, 2, 15);
+
+    expect(toDataTableRangeDate(date)).toEqual(date);
+    expect(toDataTableRangeDate(undefined)).toBeNull();
+    expect(toDataTableRangeDate(date.getTime())).toEqual(date);
+  });
+});
+
+describe("getDataTableHeaderCells", () => {
+  test("it should leave out the headers of a nested table", () => {
+    const root = document.createElement("div");
+
+    root.innerHTML = `<table>
+      <thead><tr><th id="outer" data-column-id="name"></th></tr></thead>
+      <tbody><tr><td>
+        <table><thead><tr><th data-column-id="name"></th></tr></thead></table>
+      </td></tr></tbody>
+    </table>`;
+
+    const ids = getDataTableHeaderCells(root).map((cell) => cell.id);
+
+    expect(ids).toEqual(["outer"]);
+  });
+});
+
+describe("arrangeDataTableColumns", () => {
+  const columns = [{ id: "a" }, { id: "b", sticky: "start" as const }];
+
+  const arrange = (order: string[] | undefined, reorderable: boolean) => {
+    return arrangeDataTableColumns(columns, order, reorderable).map(
+      (column) => column.id,
+    );
+  };
+
+  test("it should keep the order of columns without an order", () => {
+    expect(arrange([], false)).toEqual(["a", "b"]);
+    expect(arrange(undefined, false)).toEqual(["a", "b"]);
+  });
+
+  test("it should group the pinned columns with an order or reorderable", () => {
+    expect(arrange(["a", "b"], false)).toEqual(["b", "a"]);
+    expect(arrange(undefined, true)).toEqual(["b", "a"]);
   });
 });
 

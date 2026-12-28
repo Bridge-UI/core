@@ -1,6 +1,6 @@
 // ** External Imports
 import { isDate, isNumber } from "es-toolkit/compat";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 // ** Core Imports
 import {
@@ -8,6 +8,7 @@ import {
   getFieldOverlayControlSize,
   resolveFieldOverlay,
   setDataTableFilterDraftAll,
+  toDataTableRangeDate,
   toggleDataTableFilterDraft,
   type DataTableColumnRange,
   type DataTableColumnRangeType,
@@ -69,6 +70,13 @@ export function DataTableFilterMenu({
   const [rangeDraft, setRangeDraft] = useState<DataTableColumnRange>({});
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const rangeDates = useMemo(() => {
+    return {
+      to: toDataTableRangeDate(rangeDraft.to),
+      from: toDataTableRangeDate(rangeDraft.from),
+    };
+  }, [rangeDraft]);
+
   const optionValues = derived(() => {
     return flattenDataTableFilterOptionValues(options);
   });
@@ -122,7 +130,7 @@ export function DataTableFilterMenu({
           label={label}
           hideErrorMessage
           size={controlSize}
-          value={isDate(value) ? value : null}
+          value={rangeDates[end]}
           onChange={(next) => {
             setRangeEnd(end, next);
           }}

@@ -16,6 +16,7 @@ import {
   isString,
   isUndefined,
   map,
+  memoize,
   omit,
   omitBy,
   take,
@@ -24,6 +25,7 @@ import {
 } from "es-toolkit/compat";
 
 // ** Local Imports
+import { defaultNativeDateAdapter, type DateAdapter } from "@/Adapters/date";
 import type { BridgeUIComponentsConfig } from "@/Config/types";
 import type { PaginationCursor } from "@/Domain/pagination";
 import { sizeProps as labelSizeProps } from "@/Tokens/Label";
@@ -1288,6 +1290,25 @@ export function resolveDataTableColumnOrder<
 }
 
 /**
+ * Columns in the order the table renders them. Without a `columnOrder`, a
+ * table that is not reorderable keeps the order of `columns`, so a pinned
+ * column in the middle stays there.
+ */
+export function arrangeDataTableColumns<
+  C extends { id: string; sticky?: DataTableStickyEdge },
+>(
+  columns: readonly C[],
+  columnOrder: undefined | readonly string[],
+  reorderable: boolean,
+): C[] {
+  if (!reorderable && isEmpty(columnOrder)) {
+    return [...columns];
+  }
+
+  return resolveDataTableColumnOrder(columns, columnOrder);
+}
+
+/**
  * Next `columnOrder` after moving a column to `toIndex` of the resolved
  * order. The index is kept inside the group of the column.
  */
@@ -1317,6 +1338,19 @@ export function moveDataTableColumn(
   ids.splice(clamp(toIndex, first, last), 0, moved);
 
   return ids;
+}
+
+/**
+ * Header cells of the table inside `root`, without those of a table nested in
+ * one of its rows, which may use the same column ids.
+ */
+export function getDataTableHeaderCells(root: HTMLElement): HTMLElement[] {
+  const table = root.querySelector("table");
+  const cells = root.querySelectorAll<HTMLElement>("th[data-column-id]");
+
+  return Array.from(cells).filter((cell) => {
+    return cell.closest("table") === table;
+  });
 }
 
 /** Pixel slack so subpixel scroll does not flicker the edge shadow. */
@@ -1826,32 +1860,109 @@ function toDataTableRangeNumber(value: unknown): number | undefined {
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Cell value as a time for a date range: dates, timestamps and date strings.
- * A string without a time is that day in the local time zone, as the range
- * is, and not in UTC. `undefined` when it is not a valid date.
+ * The date adapter methods a date range needs, so its days follow the time
+ * zone of the app and not the one of the browser.
  */
-function toDataTableRangeTime(value: unknown): number | undefined {
+export type DataTableRangeDates = Pick<
+  DateAdapter,
+  "parse" | "addDays" | "startOfDay"
+>;
+
+/**
+ * Cell value as a time for a date range: dates, timestamps and date strings.
+ * A string without a time goes through `parseDay`, to be that day in the zone
+ * of the range and not in UTC. `undefined` when it is not a valid date.
+ */
+function toDataTableRangeTime(
+  value: unknown,
+  parseDay: (day: string) => number | undefined,
+): number | undefined {
   if (!isDate(value) && !isNumber(value) && !isString(value)) {
     return undefined;
   }
 
-  const local = isString(value) && DATE_ONLY.test(value);
-  const time = new Date(local ? `${value}T00:00:00` : value).getTime();
+  if (isString(value) && DATE_ONLY.test(value)) {
+    return parseDay(value);
+  }
+
+  const time = new Date(value).getTime();
 
   return Number.isNaN(time) ? undefined : time;
 }
 
 /**
  * First instant after the day of `date`, so a date `to` includes the whole
- * day.
+ * day. `NaN` for an invalid date.
  */
-function getDataTableDayEnd(date: Date | number): number {
-  const end = new Date(date);
+function getDataTableDayEnd(
+  date: Date | number,
+  dates: DataTableRangeDates,
+): number {
+  const day = new Date(date);
 
-  end.setHours(0, 0, 0, 0);
-  end.setDate(end.getDate() + 1);
+  if (Number.isNaN(day.getTime())) {
+    return Number.NaN;
+  }
 
-  return end.getTime();
+  // The next day may start later than midnight, or this one may have.
+  const next = dates.addDays(dates.startOfDay(day), 1);
+
+  return dates.startOfDay(next).getTime();
+}
+
+/**
+ * End of a date range as a `Date` for the date field, which takes no
+ * timestamp. `null` when the end is not set.
+ */
+export function toDataTableRangeDate(
+  value: DataTableColumnRange["to"],
+): Date | null {
+  return isNil(value) ? null : new Date(value);
+}
+
+/**
+ * Builds the check of one range. The limits are read once, so a table checks
+ * every row without converting them again.
+ */
+function createDataTableRangeCheck(
+  range: DataTableColumnRange,
+  type: DataTableColumnRangeType,
+  dates: DataTableRangeDates,
+): (value: unknown) => boolean {
+  const { to, from } = range;
+
+  if (!isDataTableRangeSet(range)) {
+    return () => true;
+  }
+
+  if (type === "date") {
+    const end = isNil(to) ? undefined : getDataTableDayEnd(to, dates);
+
+    // Rows share their days, and reading one in a time zone is slow.
+    const parseDay = memoize((day: string) => {
+      return dates.parse(day)?.getTime();
+    });
+
+    return (value) => {
+      const time = toDataTableRangeTime(value, parseDay);
+
+      if (isNil(time) || (!isNil(from) && time < Number(from))) {
+        return false;
+      }
+
+      return isUndefined(end) || time < end;
+    };
+  }
+
+  return (value) => {
+    const current = toDataTableRangeNumber(value);
+
+    if (isNil(current) || (!isNil(from) && current < Number(from))) {
+      return false;
+    }
+
+    return isNil(to) || current <= Number(to);
+  };
 }
 
 /**
@@ -1863,58 +1974,38 @@ export function isDataTableValueInRange(
   value: unknown,
   range: DataTableColumnRange,
   type: DataTableColumnRangeType,
+  dates: DataTableRangeDates = defaultNativeDateAdapter,
 ): boolean {
-  if (!isDataTableRangeSet(range)) {
-    return true;
-  }
-
-  const date = type === "date";
-  const current = date
-    ? toDataTableRangeTime(value)
-    : toDataTableRangeNumber(value);
-
-  if (isNil(current)) {
-    return false;
-  }
-
-  if (!isNil(range.from) && current < Number(range.from)) {
-    return false;
-  }
-
-  if (isNil(range.to)) {
-    return true;
-  }
-
-  return date
-    ? current < getDataTableDayEnd(range.to)
-    : current <= Number(range.to);
+  return createDataTableRangeCheck(range, type, dates)(value);
 }
 
 /**
- * Whether `row` is inside the range of every column that has one. Unlike the
- * column search, a range keeps filtering while its column is hidden, as the
- * option filters do.
+ * Builds the filter that keeps the rows inside the range of every column that
+ * has one. Unlike the column search, a range keeps filtering while its column
+ * is hidden, as the option filters do.
  */
-export function rowMatchesDataTableColumnRanges<T>(
-  row: T,
+export function createDataTableRangeFilter<T>(
   columns: Array<Pick<DataTableColumnBase<T>, "id" | "range" | "accessor">>,
   columnRanges: undefined | DataTableColumnRanges,
-): boolean {
-  if (!columnRanges) {
-    return true;
-  }
+  dates: DataTableRangeDates = defaultNativeDateAdapter,
+): (row: T) => boolean {
+  const checks = columns.flatMap((column) => {
+    const range = getDataTableColumnRange(columnRanges, column.id);
 
-  return columns.every((column) => {
-    if (!column.range) {
-      return true;
+    if (!column.range || !isDataTableRangeSet(range)) {
+      return [];
     }
 
-    return isDataTableValueInRange(
-      getDataTableColumnAccessor(row, column),
-      getDataTableColumnRange(columnRanges, column.id),
-      column.range,
-    );
+    return [
+      { column, check: createDataTableRangeCheck(range, column.range, dates) },
+    ];
   });
+
+  return (row) => {
+    return checks.every(({ check, column }) => {
+      return check(getDataTableColumnAccessor(row, column));
+    });
+  };
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   getFieldOverlayControlSize,
   resolveFieldOverlay,
   setDataTableFilterDraftAll,
+  toDataTableRangeDate,
   toggleDataTableFilterDraft,
   type DataTableColumnRange,
   type DataTableColumnRangeType,
@@ -101,6 +102,7 @@ const rangeEnds = computed(() => {
     return {
       end,
       value: rangeDraft.value[end],
+      date: toDataTableRangeDate(rangeDraft.value[end]),
       label: resolveMessage(end === "from" ? "From" : "To"),
     };
   });
@@ -210,7 +212,7 @@ function onApply() {
               :label="item.label"
               :size="controlSize"
               v-if="range === 'date'"
-              :model-value="isDate(item.value) ? item.value : null"
+              :model-value="item.date"
               v-on:update:model-value="onSetRangeEnd(item.end, $event)"
             />
 

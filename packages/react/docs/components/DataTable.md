@@ -404,7 +404,7 @@ A yes / no column needs no new API: two options with `filterMultiple: false`.
 
 ### Ranges
 
-Set `range: "number"` or `range: "date"` on a column to add **From** and **To** fields to its filter panel. Both ends are optional and inclusive, and a date **To** includes the whole day. Ranges are stored in `columnRanges` (column id → `{ from, to }`), apart from `filters`, and keep filtering while their column is hidden, as the option filters do.
+Set `range: "number"` or `range: "date"` on a column to add **From** and **To** fields to its filter panel. Both ends are optional and inclusive, and a date **To** includes the whole day, in the time zone of the provider. Ranges are stored in `columnRanges` (column id → `{ from, to }`), apart from `filters`, and keep filtering while their column is hidden, as the option filters do.
 
 ```tsx
 <DataTable
@@ -430,7 +430,7 @@ With server paging, send the range to the endpoint. A date `to` is the start of 
 
 ### Sticky columns
 
-`sticky="start"` or `sticky="end"` pins a column while the table scrolls horizontally. Selection and expand chrome pin to start when any data column uses `sticky="start"`.
+`sticky="start"` or `sticky="end"` pins a column while the table scrolls horizontally. Selection and expand chrome pin to start when any data column uses `sticky="start"`. A pinned column keeps its place in `columns`; with `columnOrder` or `reorderable`, the columns pinned to the start come first and those pinned to the end come last.
 
 ```tsx
 <DataTable
