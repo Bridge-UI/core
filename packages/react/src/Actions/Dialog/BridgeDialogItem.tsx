@@ -1,5 +1,5 @@
 // ** External Imports
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // ** Core Imports
 import {
@@ -8,6 +8,7 @@ import {
   mergeLayerShellProps,
   runDialogAction,
 } from "@bridge-ui/core/Layer";
+import { restoreLostFocus } from "@bridge-ui/core/Runtime";
 
 // ** Local Imports
 import type {
@@ -17,6 +18,14 @@ import type {
 import { resolveBridgeDialogFooter } from "@/Actions/Dialog/resolveBridgeDialogFooter";
 import { Card } from "@/Components/Card";
 import { Modal } from "@/Components/Modal";
+
+/**
+ * An async action in progress, with what had the focus when it started.
+ */
+type RunningAction = {
+  focused: null | Element;
+  role: DialogActionRole;
+};
 
 /**
  * One dialog of `BridgeDialogHost`.
@@ -37,7 +46,21 @@ export function BridgeDialogItem({
     color = "primary",
   } = entry.props;
 
-  const [pending, setPending] = useState<null | DialogActionRole>(null);
+  const [running, setRunning] = useState<null | RunningAction>(null);
+
+  const pending = running?.role ?? null;
+
+  // The button of a running action is disabled and loses the focus: it gets it
+  // back when the action ends.
+  useEffect(() => {
+    if (running === null) {
+      return;
+    }
+
+    return () => {
+      restoreLostFocus(running.focused);
+    };
+  }, [running]);
 
   function run(actionRole: DialogActionRole) {
     if (pending !== null) {
@@ -49,7 +72,11 @@ export function BridgeDialogItem({
         api.close(entryId);
       },
       setPending: (isPending) => {
-        setPending(isPending ? actionRole : null);
+        setRunning(
+          isPending
+            ? { role: actionRole, focused: document.activeElement }
+            : null,
+        );
       },
     });
   }
@@ -103,6 +130,7 @@ export function BridgeDialogItem({
             actions,
             pending,
             acceptColor: color,
+            closing: !entry.show,
           }),
         }}
       >

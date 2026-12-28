@@ -17,11 +17,18 @@ export function BridgeDialogAction({
   role,
   onRun,
   action,
+  closing,
   loading,
   disabled,
   acceptColor,
 }: BridgeDialogActionControlProps) {
   const buttonColor = role === "accept" ? acceptColor : "secondary";
+
+  function handleRun() {
+    if (!closing) {
+      onRun();
+    }
+  }
 
   if (action.link) {
     const { onClick: linkOnClick, ...linkProps } = action.link;
@@ -39,7 +46,7 @@ export function BridgeDialogAction({
         onClick={(event: MouseEvent<HTMLAnchorElement>) => {
           event.preventDefault();
 
-          if (linkDisabled) {
+          if (closing || linkDisabled) {
             return;
           }
 
@@ -55,7 +62,7 @@ export function BridgeDialogAction({
   return (
     <Button
       size="sm"
-      onClick={onRun}
+      onClick={handleRun}
       color={buttonColor}
       variant={action.solid ? "outline" : "flat"}
       {...mergeNestedComponentProps(action.button, {

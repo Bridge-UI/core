@@ -779,6 +779,7 @@ export {
   resetBreakpointCachesForTests,
   resolveBreakpoints,
   resolveModalPortalElement,
+  restoreLostFocus,
 } from "@/Runtime";
 export type {
   BreakpointObserver,

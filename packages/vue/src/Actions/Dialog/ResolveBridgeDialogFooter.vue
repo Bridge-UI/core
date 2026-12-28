@@ -13,6 +13,7 @@ const props = defineProps<ResolveBridgeDialogFooterOptions>();
   >
     <BridgeDialogAction
       role="reject"
+      :closing="props.closing"
       :action="props.actions.reject"
       :accept-color="props.acceptColor"
       v-if="props.actions?.reject?.label"
@@ -23,6 +24,7 @@ const props = defineProps<ResolveBridgeDialogFooterOptions>();
 
     <BridgeDialogAction
       role="accept"
+      :closing="props.closing"
       :action="props.actions.accept"
       :accept-color="props.acceptColor"
       v-if="props.actions?.accept?.label"

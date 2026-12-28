@@ -401,3 +401,70 @@ test("it should apply the variant from the action button props", async () => {
 
   expect(action?.props("variant")).toBe("solid");
 });
+
+test("it should not run an action again while the dialog leaves", async () => {
+  const onClick = vi.fn(async () => {});
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      modal: { transition: "fade" },
+      actions: { accept: { onClick, label: "Delete" } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Delete")!.click();
+  await flushPromises();
+
+  expect(findButton("Delete")?.disabled).toBe(false);
+
+  findButton("Delete")!.click();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("it should not run a link action again while the dialog leaves", async () => {
+  const onClick = vi.fn();
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Leave?",
+      modal: { transition: "fade" },
+      actions: { accept: { label: "Leave", link: { onClick } } },
+    });
+  });
+  await flushPromises();
+
+  findLink("Leave")!.click();
+  await nextTick();
+  findLink("Leave")!.click();
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("it should focus the action again when it keeps the dialog open", async () => {
+  const action = Promise.withResolvers<boolean>();
+
+  mountDialogHost((dialog) => {
+    dialog.open({
+      title: "Save?",
+      actions: { accept: { label: "Save", onClick: () => action.promise } },
+    });
+  });
+  await flushPromises();
+
+  findButton("Save")!.focus();
+  findButton("Save")!.click();
+  await nextTick();
+
+  expect(findButton("Save")?.disabled).toBe(true);
+
+  // The browser drops the focus of a disabled button, happy-dom keeps it.
+  (document.activeElement as HTMLElement).blur();
+  action.resolve(false);
+  await flushPromises();
+
+  expect(findButton("Save")?.disabled).toBe(false);
+  expect(document.activeElement).toBe(findButton("Save"));
+});

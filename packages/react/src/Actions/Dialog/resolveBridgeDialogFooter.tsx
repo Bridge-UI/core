@@ -8,6 +8,7 @@ import type { ResolveBridgeDialogFooterOptions } from "@/Actions/Dialog/bridgeDi
 export function resolveBridgeDialogFooter({
   run,
   actions,
+  closing,
   pending,
   acceptColor,
 }: ResolveBridgeDialogFooterOptions): ReactNode | undefined {
@@ -20,6 +21,7 @@ export function resolveBridgeDialogFooter({
       {actions.reject?.label && (
         <BridgeDialogAction
           role="reject"
+          closing={closing}
           action={actions.reject}
           acceptColor={acceptColor}
           onRun={() => run("reject")}
@@ -31,6 +33,7 @@ export function resolveBridgeDialogFooter({
       {actions.accept?.label && (
         <BridgeDialogAction
           role="accept"
+          closing={closing}
           action={actions.accept}
           acceptColor={acceptColor}
           onRun={() => run("accept")}

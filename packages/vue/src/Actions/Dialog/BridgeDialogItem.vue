@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 // ** Core Imports
 import {
@@ -9,6 +9,7 @@ import {
   mergeLayerShellProps,
   runDialogAction,
 } from "@bridge-ui/core/Layer";
+import { restoreLostFocus } from "@bridge-ui/core/Runtime";
 import type { ButtonColor } from "@bridge-ui/core/Tokens";
 
 // ** Local Imports
@@ -23,6 +24,12 @@ import { Modal } from "@/Components/Modal";
 const props = defineProps<BridgeDialogItemProps>();
 
 const pending = ref<null | DialogActionRole>(null);
+
+/**
+ * What had the focus when the action started: its button is disabled while it
+ * runs, and loses it.
+ */
+let focused: null | Element = null;
 
 const acceptColor = computed(() => {
   return (props.entry.props.color ?? "primary") as keyof ButtonColor;
@@ -75,6 +82,22 @@ const dismissFromModal = () => {
   invokeLayerDismiss(props.api.entries.value, props.entry.id);
 };
 
+watch(
+  pending,
+  (value) => {
+    if (value !== null) {
+      return;
+    }
+
+    if (props.entry.show) {
+      restoreLostFocus(focused);
+    }
+
+    focused = null;
+  },
+  { flush: "post" },
+);
+
 function run(role: DialogActionRole) {
   if (pending.value !== null) {
     return;
@@ -85,6 +108,10 @@ function run(role: DialogActionRole) {
       props.api.close(props.entry.id);
     },
     setPending: (isPending) => {
+      if (isPending) {
+        focused = document.activeElement;
+      }
+
       pending.value = isPending ? role : null;
     },
   });
@@ -123,6 +150,7 @@ function run(role: DialogActionRole) {
         <ResolveBridgeDialogFooter
           :run="run"
           :pending="pending"
+          :closing="!entry.show"
           :accept-color="acceptColor"
           :actions="entry.props.actions"
         />

@@ -442,3 +442,65 @@ test("it should run the modal onClose and the entry onClose on dismiss", async (
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(onModalClose).toHaveBeenCalledTimes(1);
 });
+
+test("it should not run an action again while the dialog leaves", async () => {
+  const onClick = vi.fn(async () => {});
+
+  renderDialogHost((dialog) => {
+    dialog.open({
+      title: "Delete item?",
+      modal: { transition: "fade" },
+      actions: { accept: { onClick, label: "Delete" } },
+    });
+  });
+
+  await waitFor(() => expect(findButton("Delete")).toBeDefined());
+  fireEvent.click(findButton("Delete")!);
+  await waitFor(() => {
+    expect(findButton("Delete")?.getAttribute("aria-busy")).toBeNull();
+  });
+  fireEvent.click(findButton("Delete")!);
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("it should not run a link action again while the dialog leaves", async () => {
+  const onClick = vi.fn();
+
+  renderDialogHost((dialog) => {
+    dialog.open({
+      title: "Leave?",
+      modal: { transition: "fade" },
+      actions: { accept: { label: "Leave", link: { onClick } } },
+    });
+  });
+
+  await waitFor(() => expect(findLink("Leave")).toBeDefined());
+  fireEvent.click(findLink("Leave")!);
+  fireEvent.click(findLink("Leave")!);
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("it should focus the action again when it keeps the dialog open", async () => {
+  const action = Promise.withResolvers<boolean>();
+
+  renderDialogHost((dialog) => {
+    dialog.open({
+      title: "Save?",
+      actions: { accept: { label: "Save", onClick: () => action.promise } },
+    });
+  });
+
+  await waitFor(() => expect(findButton("Save")).toBeDefined());
+  findButton("Save")!.focus();
+  fireEvent.click(findButton("Save")!);
+  await waitFor(() => expect(findButton("Save")?.disabled).toBe(true));
+
+  // The browser drops the focus of a disabled button, happy-dom keeps it.
+  (document.activeElement as HTMLElement).blur();
+  action.resolve(false);
+  await waitFor(() => expect(findButton("Save")?.disabled).toBe(false));
+
+  expect(document.activeElement).toBe(findButton("Save"));
+});

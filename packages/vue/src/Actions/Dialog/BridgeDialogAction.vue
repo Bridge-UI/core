@@ -12,6 +12,7 @@ import { Link } from "@/Components/Link";
 import { mergeNestedComponentProps } from "@/Utils";
 
 const props = withDefaults(defineProps<BridgeDialogActionProps>(), {
+  closing: false,
   loading: false,
   disabled: false,
 });
@@ -63,13 +64,15 @@ const buttonBind = computed(() => {
 });
 
 function onRun() {
-  emit("run");
+  if (!props.closing) {
+    emit("run");
+  }
 }
 
 function onLinkClick(event: PointerEvent) {
   event.preventDefault();
 
-  if (linkDisabled.value) {
+  if (props.closing || linkDisabled.value) {
     return;
   }
 

@@ -29,6 +29,7 @@ export {
   createFocusTrap,
   createFocusable,
   getFocusableElements,
+  restoreLostFocus,
   type FocusTrap,
   type FocusTrapOptions,
   type FocusableHandle,

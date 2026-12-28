@@ -64,6 +64,7 @@ export type DialogActionRole = "accept" | "reject";
 export type ResolveBridgeDialogFooterOptions = {
   acceptColor: keyof ButtonColor;
   actions?: DialogActions;
+  closing: boolean;
   pending: null | DialogActionRole;
   run: (role: DialogActionRole) => void;
 };
@@ -78,6 +79,12 @@ export type BridgeDialogActionProps = {
    * Footer action configuration (label, button/link, handlers).
    */
   action: DialogAction;
+
+  /**
+   * Whether the dialog is already closing: the action does not run again
+   * while the dialog leaves.
+   */
+  closing?: boolean;
 
   /**
    * Disables the action while the other one runs.
