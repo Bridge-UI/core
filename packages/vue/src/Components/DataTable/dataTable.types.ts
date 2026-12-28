@@ -3,15 +3,20 @@ import type { HTMLAttributes, Slot, VNodeChild } from "vue";
 
 // ** Core Imports
 import type {
+  DataTableActionContext,
+  DataTableActionItemBase,
   DataTableColumnBase,
   DataTableColumnClasses,
+  DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
@@ -29,6 +34,7 @@ import type {
 import type { MergeHtmlProps, MergeProps } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
+import type { IconSource } from "@/Adapters/Icon";
 import type { CheckboxProps } from "@/Components/Checkbox/checkbox.types";
 import type { DataTablePaginationOwnProps } from "@/Components/DataTable/dataTablePagination.types";
 import type { PaginationOwnProps } from "@/Components/Pagination/pagination.types";
@@ -44,21 +50,36 @@ import type {
 import type { TextFieldOwnProps } from "@/Components/TextField/textField.types";
 
 export type {
+  DataTableActionContext,
   DataTableColumnBase,
   DataTableColumnClasses,
+  DataTableColumnRanges,
   DataTableColumnSearch,
+  DataTableColumnWidths,
   DataTableFilterOption,
   DataTableFilters,
   DataTableItemSlotProps,
   DataTableLoadingVariant,
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSorting,
   DataTableStickyEdge,
   DataTableStickyHeader,
 };
+
+/**
+ * One action of the actions menu. `onSelect` receives the state of the table.
+ */
+export type DataTableActionItem =
+  DataTableActionItemBase<DataTableActionContext> & {
+    /**
+     * Leading icon.
+     */
+    icon?: IconSource;
+  };
 
 /**
  * Column definition with Vue renderers.
@@ -90,7 +111,24 @@ export type DataTableColumn<T> = Omit<DataTableColumnBase<T>, "align"> & {
   summary?: (rows: T[]) => VNodeChild;
 };
 
+export interface DataTableActionGroup {
+  /**
+   * The actions of the group.
+   */
+  items: DataTableActionItem[];
+
+  /**
+   * Title shown above the actions.
+   */
+  title?: string;
+}
+
 export interface DataTableClasses {
+  /**
+   * Classes merged onto the active filters row.
+   */
+  activeFilters?: string;
+
   /**
    * Classes merged onto the body rowgroup.
    */
@@ -158,6 +196,12 @@ export interface DataTableClasses {
   search?: string;
 
   /**
+   * Classes merged onto the line above the header that offers to select
+   * every result.
+   */
+  selectAll?: string;
+
+  /**
    * Classes merged onto the selection summary in the chrome footer.
    */
   selected?: string;
@@ -179,6 +223,13 @@ export interface DataTableClasses {
 }
 
 export interface DataTableCustomProps {
+  /**
+   * Props forwarded to the active filters row.
+   *
+   * @default undefined
+   */
+  activeFilters?: HTMLAttributes;
+
   /**
    * Props forwarded to the body rowgroup.
    *
@@ -312,6 +363,14 @@ export interface DataTableCustomProps {
   search?: Partial<Omit<TextFieldOwnProps, "modelValue">>;
 
   /**
+   * Props forwarded to the line above the header that offers to select every
+   * result.
+   *
+   * @default undefined
+   */
+  selectAll?: HTMLAttributes;
+
+  /**
    * Props forwarded to the selection summary in the chrome footer.
    *
    * @default undefined
@@ -342,9 +401,26 @@ export interface DataTableCustomProps {
 
 export interface DataTableEmits {
   /**
+   * Emitted with the new column order after a column is moved in the Columns
+   * panel (`v-model:column-order`).
+   */
+  "update:columnOrder": [order: string[]];
+
+  /**
+   * Emitted when the column ranges should update (`v-model:column-ranges`).
+   */
+  "update:columnRanges": [ranges: DataTableColumnRanges];
+
+  /**
    * Emitted when per-column text search should update (`v-model:column-search`).
    */
   "update:columnSearch": [search: DataTableColumnSearch];
+
+  /**
+   * Emitted with the new widths when a resize ends
+   * (`v-model:column-widths`).
+   */
+  "update:columnWidths": [widths: DataTableColumnWidths];
 
   /**
    * Emitted with `nextCursor` / `prevCursor` when the cursor pager navigates
@@ -379,6 +455,12 @@ export interface DataTableEmits {
   "update:perPage": [perPage: number];
 
   /**
+   * Emitted when every result is selected, or when that selection changes or
+   * ends (`v-model:resultsSelection`).
+   */
+  "update:resultsSelection": [resultsSelection: DataTableResultsSelection];
+
+  /**
    * Emitted when the toolbar search query should update (`v-model:search`).
    */
   "update:search": [query: string];
@@ -399,11 +481,37 @@ export interface DataTableEmits {
  */
 export interface DataTableOwnProps<T> {
   /**
+   * Groups of actions shown in an Actions menu in the toolbar. Each action
+   * receives the selection, filters, search and sorting of the table.
+   *
+   * @default undefined
+   */
+  actions?: DataTableActionGroup[];
+
+  /**
    * Classes for DataTable regions.
    *
    * @default undefined
    */
   classes?: DataTableClasses;
+
+  /**
+   * Controlled column order: column ids. Omit to let the table own it. Ids
+   * missing from the list go to the end, in the order of `columns`, and
+   * columns move only inside their group (pinned to the start, not pinned,
+   * pinned to the end).
+   *
+   * @default undefined
+   */
+  columnOrder?: string[];
+
+  /**
+   * Controlled column ranges: column id → `{ from, to }`. Set `range` on a
+   * column to show the "From" and "To" fields in that header's filter menu.
+   *
+   * @default undefined
+   */
+  columnRanges?: DataTableColumnRanges;
 
   /**
    * Column definitions (Bridge shape).
@@ -437,6 +545,14 @@ export interface DataTableOwnProps<T> {
    * @default undefined
    */
   columnsShowFooter?: boolean;
+
+  /**
+   * Controlled column widths: column id → width in px. Wins over the `width`
+   * of the column. Omit to let the table own them.
+   *
+   * @default undefined
+   */
+  columnWidths?: DataTableColumnWidths;
 
   /**
    * Current cursor, bound with `v-model:cursor`. Binding it (even to `null`)
@@ -564,6 +680,32 @@ export interface DataTableOwnProps<T> {
   prevCursor?: PaginationCursor;
 
   /**
+   * Adds a drag handle to each item of the Columns panel, and turns that
+   * panel on. Arrow up and down on the handle move the column too.
+   *
+   * @default false
+   */
+  reorderable?: boolean;
+
+  /**
+   * Adds a resize handle at the end of each header. Double click, or Enter,
+   * on the handle goes back to the original width; arrow keys resize.
+   *
+   * @default false
+   */
+  resizable?: boolean;
+
+  /**
+   * Every result selected through "Select all results" on server data:
+   * `null` for only the ids in `selection`, or every row that matches the
+   * current filters and search except the `excluded` ids. Binding it turns
+   * on the offer. Changing the filters or the search sets it back to `null`.
+   *
+   * @default undefined
+   */
+  resultsSelection?: DataTableResultsSelection;
+
+  /**
    * Corner radius of the table wrapper, header, and footer.
    *
    * @default "lg"
@@ -587,7 +729,8 @@ export interface DataTableOwnProps<T> {
   search?: string;
 
   /**
-   * Controlled selected row ids.
+   * Controlled selected row ids. Stays `[]` while every result is selected
+   * (see `resultsSelection`).
    *
    * @default undefined
    */
@@ -599,6 +742,14 @@ export interface DataTableOwnProps<T> {
    * @default "multiple"
    */
   selectionMode?: DataTableSelectionMode;
+
+  /**
+   * Shows a row of chips under the toolbar, one per filtered column, each
+   * with a remove button, and "Clear filters" at the end.
+   *
+   * @default false
+   */
+  showActiveFilters?: boolean;
 
   /**
    * Show the column visibility toolbar button without a `hiddenColumns`

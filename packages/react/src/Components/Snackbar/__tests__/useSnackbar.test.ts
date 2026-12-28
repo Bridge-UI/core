@@ -235,9 +235,9 @@ test("it should freeze progress bar scale when hover pauses the timer", async ()
   mockedNow = 3_500;
 
   act(() => {
-    result.current.panelBind.onMouseEnter?.(
+    result.current.panelBind.onPointerEnter?.(
       {} as Parameters<
-        NonNullable<typeof result.current.panelBind.onMouseEnter>
+        NonNullable<typeof result.current.panelBind.onPointerEnter>
       >[0],
     );
   });

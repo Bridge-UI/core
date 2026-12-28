@@ -1,21 +1,25 @@
 // ** External Imports
+import { takeRight } from "es-toolkit/compat";
 import { shallowRef } from "vue";
 
 // ** Core Imports
 import {
-  closeLayer,
-  closeTopLayer,
+  createDialogPrompts,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
   updateLayerMerged,
+  type LayerEntriesStore,
   type LayerId,
 } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
 import type {
+  BridgeDialogConfirmOptions,
   BridgeDialogController,
   BridgeDialogEntry,
   BridgeDialogOpenOptions,
@@ -36,8 +40,21 @@ function toEntry(
   });
 }
 
-export function createBridgeDialogApi(): BridgeDialogController {
+/**
+ * Creates the dialog controller of a `BridgeDialogHost`. `resolveMessage`
+ * translates the default labels of `confirm()`.
+ */
+export function createBridgeDialogApi(
+  resolveMessage?: (message: string) => string,
+): BridgeDialogController {
   const entries = shallowRef<BridgeDialogEntry[]>([]);
+
+  const store: LayerEntriesStore<BridgeDialogEntry> = {
+    get: () => entries.value,
+    set: (next) => {
+      entries.value = next;
+    },
+  };
 
   function open(options: BridgeDialogOpenOptions): LayerId {
     const id = createLayerId();
@@ -48,11 +65,11 @@ export function createBridgeDialogApi(): BridgeDialogController {
   }
 
   function close(id: LayerId) {
-    entries.value = closeLayer(entries.value, id);
+    dismissLayers(store, [id]);
   }
 
   function closeTop() {
-    entries.value = closeTopLayer(entries.value);
+    dismissLayers(store, takeRight(getVisibleLayerIds(entries.value)));
   }
 
   function isOpen(id: LayerId) {
@@ -74,14 +91,22 @@ export function createBridgeDialogApi(): BridgeDialogController {
     entries.value = syncLayerShow(entries.value, id, show);
   }
 
+  const { confirm, settlePending } =
+    createDialogPrompts<BridgeDialogConfirmOptions>(
+      (options) => open(options as BridgeDialogOpenOptions),
+      resolveMessage,
+    );
+
   return {
     open,
     close,
     isOpen,
     update,
     entries,
+    confirm,
     closeTop,
     syncShow,
     removeEntry,
+    settlePending,
   };
 }

@@ -3,6 +3,7 @@ import { get, isNil, isString } from "es-toolkit/compat";
 
 // ** Local Imports
 import { prefersReducedMotion } from "@/Runtime/color";
+import type { SwipeDirection } from "@/Runtime/swipe";
 import {
   transitionProps,
   type DrawerPlacement,
@@ -71,4 +72,21 @@ export function resolveEffectiveDrawerTransition(
   transition: keyof DrawerTransition,
 ): keyof DrawerTransition {
   return prefersReducedMotion() ? "none" : transition;
+}
+
+const DRAWER_SWIPE_DIRECTIONS: Record<string, SwipeDirection> = {
+  top: { sign: -1, axis: "y" },
+  left: { sign: -1, axis: "x" },
+  right: { sign: 1, axis: "x" },
+  bottom: { sign: 1, axis: "y" },
+};
+
+/**
+ * Where a swipe closes a drawer: toward the edge it comes from. `null` for a
+ * placement added through overrides.
+ */
+export function getDrawerSwipeDirection(
+  placement: string | undefined,
+): null | SwipeDirection {
+  return get(DRAWER_SWIPE_DIRECTIONS, placement ?? "") ?? null;
 }

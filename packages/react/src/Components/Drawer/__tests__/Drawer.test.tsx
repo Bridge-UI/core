@@ -13,6 +13,7 @@ import { afterEach, expect, test, vi } from "vitest";
 // ** Local Imports
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
+import { useModalClose } from "@/Components/Modal";
 import {
   LAYER_STACK_BASE_Z_INDEX,
   resetLayerStackForTests,
@@ -442,6 +443,100 @@ test("it should keep focus inside the inner nested drawer", () => {
   inner.focus();
 
   expect(document.activeElement).toBe(inner);
+});
+
+test("it should describe the dialog", () => {
+  render(
+    <Drawer show ariaDescribedBy="filters-description">
+      Content
+    </Drawer>,
+  );
+
+  expect(screen.getByRole("dialog").getAttribute("aria-describedby")).toBe(
+    "filters-description",
+  );
+});
+
+test("it should run beforeClose for a close requested from the content", () => {
+  const onShowChange = vi.fn();
+  const beforeClose = vi.fn(() => false);
+
+  function CancelButton() {
+    const { requestClose } = useModalClose();
+
+    return <button onClick={requestClose}>Cancel</button>;
+  }
+
+  render(
+    <Drawer
+      show
+      transition="none"
+      beforeClose={beforeClose}
+      onShowChange={onShowChange}
+    >
+      <CancelButton />
+    </Drawer>,
+  );
+
+  fireEvent.click(screen.getByText("Cancel"));
+
+  expect(onShowChange).not.toHaveBeenCalled();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  fireEvent.touchStart(panel, { touches: [{ clientX: 0, clientY: 0 }] });
+
+  points.forEach((point) => {
+    fireEvent.touchMove(panel, {
+      touches: [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }],
+    });
+  });
+
+  fireEvent.touchEnd(panel, { touches: [] });
+}
+
+test("it should close a drawer swiped toward its edge", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Drawer
+      show
+      swipeToClose
+      placement="left"
+      transition="none"
+      onShowChange={onShowChange}
+    >
+      Menu
+    </Drawer>,
+  );
+
+  const panel = screen.getByRole("dialog");
+
+  swipePanel(panel, [{ x: -40 }, { x: -200 }]);
+
+  expect(onShowChange).toHaveBeenCalledWith(false);
+  expect(panel.className).toContain("touch-pan-y");
+});
+
+test("it should ignore a swipe away from the edge of the drawer", () => {
+  const onShowChange = vi.fn();
+
+  render(
+    <Drawer
+      show
+      swipeToClose
+      placement="left"
+      transition="none"
+      onShowChange={onShowChange}
+    >
+      Menu
+    </Drawer>,
+  );
+
+  swipePanel(screen.getByRole("dialog"), [{ x: 40 }, { x: 200 }]);
+
+  expect(onShowChange).not.toHaveBeenCalled();
 });
 
 test.each([

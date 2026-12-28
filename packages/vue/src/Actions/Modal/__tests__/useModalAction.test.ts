@@ -12,6 +12,7 @@ import {
   BridgeModalHostMissingError,
   useModalAction,
 } from "@/Actions/Modal";
+import { useModalClose } from "@/Components/Modal";
 import {
   LAYER_STACK_BASE_Z_INDEX,
   resetLayerStackForTests,
@@ -478,4 +479,40 @@ test("it should warn in development", async () => {
   );
 
   warn.mockRestore();
+});
+
+test("it should close an opened component through useModalClose", async () => {
+  const onClose = vi.fn();
+
+  const CancelForm = defineComponent({
+    setup() {
+      const { requestClose } = useModalClose();
+
+      return () => h("button", { onClick: requestClose }, "Cancel");
+    },
+  });
+
+  const Consumer = defineComponent({
+    template: "<div />",
+    setup() {
+      const modal = useModalAction();
+
+      onMounted(() => {
+        modal.open({
+          onClose,
+          component: CancelForm,
+          modal: { transition: "none" },
+        });
+      });
+    },
+  });
+
+  mountWithModalHost(Consumer);
+  await flushPromises();
+
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 });

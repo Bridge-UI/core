@@ -1,12 +1,14 @@
 // ** External Imports
+import { takeRight } from "es-toolkit/compat";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 // ** Core Imports
 import {
-  closeLayer,
-  closeTopLayer,
+  createDialogPrompts,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
@@ -16,11 +18,14 @@ import {
 
 // ** Local Imports
 import type {
+  BridgeDialogConfirmOptions,
   BridgeDialogController,
   BridgeDialogEntry,
   BridgeDialogOpenOptions,
   BridgeDialogUpdateOptions,
 } from "@/Actions/Dialog/bridgeDialog.types";
+import { useLayerEntries } from "@/Actions/useLayerEntries";
+import { useResolveMessage } from "@/Adapters/I18n/useI18nAdapter";
 
 function toEntry(
   id: LayerId,
@@ -37,48 +42,73 @@ function toEntry(
 }
 
 export function useBridgeDialogController(): BridgeDialogController {
-  const [entries, setEntries] = useState<BridgeDialogEntry[]>([]);
+  const { store, entries } = useLayerEntries<BridgeDialogEntry>();
 
-  const entriesRef = useRef(entries);
+  const resolveMessage = useResolveMessage();
 
-  entriesRef.current = entries;
+  const resolveMessageRef = useRef(resolveMessage);
 
-  const open = useCallback((options: BridgeDialogOpenOptions): LayerId => {
-    const id = createLayerId();
+  resolveMessageRef.current = resolveMessage;
 
-    setEntries((current) => [...current, toEntry(id, options)]);
+  const open = useCallback(
+    (options: BridgeDialogOpenOptions): LayerId => {
+      const id = createLayerId();
 
-    return id;
-  }, []);
+      store.set([...store.get(), toEntry(id, options)]);
 
-  const close = useCallback((id: LayerId) => {
-    setEntries((current) => closeLayer(current, id));
-  }, []);
+      return id;
+    },
+    [store],
+  );
+
+  const close = useCallback(
+    (id: LayerId) => {
+      dismissLayers(store, [id]);
+    },
+    [store],
+  );
 
   const closeTop = useCallback(() => {
-    setEntries((current) => closeTopLayer(current));
-  }, []);
+    dismissLayers(store, takeRight(getVisibleLayerIds(store.get())));
+  }, [store]);
 
-  const isOpen = useCallback((id: LayerId) => {
-    return isLayerMounted(entriesRef.current, id);
-  }, []);
+  const isOpen = useCallback(
+    (id: LayerId) => {
+      return isLayerMounted(store.get(), id);
+    },
+    [store],
+  );
 
-  const removeEntry = useCallback((id: LayerId) => {
-    setEntries((current) => removeLayer(current, id));
-  }, []);
+  const removeEntry = useCallback(
+    (id: LayerId) => {
+      store.set(removeLayer(store.get(), id));
+    },
+    [store],
+  );
 
   const update = useCallback(
     (id: LayerId, options: BridgeDialogUpdateOptions) => {
-      setEntries((current) =>
-        updateLayerMerged(current, id, options, ["props", "modal"]),
+      store.set(
+        updateLayerMerged(store.get(), id, options, ["props", "modal"]),
       );
     },
-    [],
+    [store],
   );
 
-  const syncShow = useCallback((id: LayerId, show: boolean) => {
-    setEntries((current) => syncLayerShow(current, id, show));
-  }, []);
+  // Created once: it keeps the pending prompts, settled when the host unmounts.
+  const [prompts] = useState(() => {
+    return createDialogPrompts<BridgeDialogConfirmOptions>(
+      (options) => open(options as BridgeDialogOpenOptions),
+      (message) => resolveMessageRef.current(message),
+    );
+  });
+
+  const syncShow = useCallback(
+    (id: LayerId, show: boolean) => {
+      store.set(syncLayerShow(store.get(), id, show));
+    },
+    [store],
+  );
 
   return useMemo(() => {
     return {
@@ -90,6 +120,18 @@ export function useBridgeDialogController(): BridgeDialogController {
       closeTop,
       syncShow,
       removeEntry,
+      confirm: prompts.confirm,
+      settlePending: prompts.settlePending,
     };
-  }, [open, close, isOpen, update, entries, closeTop, syncShow, removeEntry]);
+  }, [
+    open,
+    close,
+    isOpen,
+    update,
+    prompts,
+    entries,
+    closeTop,
+    syncShow,
+    removeEntry,
+  ]);
 }

@@ -8,6 +8,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   getLayerStackEntry,
   getLayerStackSnapshot,
+  getModalSwipeDirection,
   hasHigherFocusTrap,
   isFocusInHigherLayer,
   isInsideNestedLayer,
@@ -573,4 +574,10 @@ test("it should leave an Escape already handled where it was pressed", () => {
   expect(onEscape).toHaveBeenCalledOnce();
 
   handle.release();
+});
+
+test("it should close a modal aligned to the bottom with a swipe down", () => {
+  expect(getModalSwipeDirection("top-center")).toBeNull();
+  expect(getModalSwipeDirection("middle-center")).toBeNull();
+  expect(getModalSwipeDirection("bottom-end")).toEqual({ sign: 1, axis: "y" });
 });

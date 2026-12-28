@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<ModalOwnProps>(), {
   hideBackdrop: false,
   closeOnEscape: true,
   closeOnOverlay: true,
+  swipeToClose: undefined,
   disableScrollLock: false,
   disableEnforceFocus: false,
   disableRestoreFocus: false,

@@ -165,6 +165,17 @@ describe("createNativeDateAdapter", () => {
     expect(created).toBeLessThanOrEqual(1);
   });
 
+  test.each([
+    ["America/Santiago", "2026-09-06"],
+    ["Asia/Beirut", "2026-03-29"],
+  ])("it should start a day without a midnight at 01:00 in %s", (zone, day) => {
+    const zoned = createNativeDateAdapter();
+    const date = zoned.parse(day, zone)!;
+
+    expect(zoned.getHours(date, zone)).toBe(1);
+    expect(zoned.getDate(date, zone)).toBe(Number(day.slice(-2)));
+  });
+
   test("it should keep the zoned parts of one instant apart by zone", () => {
     const zoned = createNativeDateAdapter();
     const date = new Date("2024-01-15T02:00:00.000Z");

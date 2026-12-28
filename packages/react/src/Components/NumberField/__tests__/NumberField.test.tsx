@@ -166,3 +166,20 @@ test("it should forward customProps to the input and the root", () => {
   expect(input.classList.contains("custom-input")).toBe(true);
   expect(container.querySelector('[data-part="root"]')).not.toBeNull();
 });
+
+test("it should emit null when a controlled field is cleared", () => {
+  const onChange = vi.fn();
+
+  const { rerender, container } = render(
+    <NumberField value={5} onChange={onChange} />,
+  );
+
+  const input = container.querySelector("input") as HTMLInputElement;
+
+  fireEvent.change(input, { target: { value: "" } });
+
+  rerender(<NumberField value={null} onChange={onChange} />);
+
+  expect(input.value).toBe("");
+  expect(onChange).toHaveBeenCalledWith(null);
+});

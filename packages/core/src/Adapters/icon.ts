@@ -55,9 +55,11 @@ export const SEMANTIC_ICON_NAMES = [
   "listOrdered",
   "chevronRight",
   "chevronsLeft",
+  "gripVertical",
   "chevronsRight",
   "chevronUpDown",
   "strikethrough",
+  "moreHorizontal",
 ] as const;
 
 /**

@@ -1,5 +1,12 @@
 // ** External Imports
-import { isEmpty, isNaN, isNil, isNumber, isString } from "es-toolkit/compat";
+import {
+  isEmpty,
+  isNaN,
+  isNil,
+  isNumber,
+  isString,
+  isUndefined,
+} from "es-toolkit/compat";
 import type { ChangeEvent } from "react";
 import { useCallback, useRef, useState } from "react";
 
@@ -55,23 +62,23 @@ export function useNumberField(props: NumberFieldProps) {
     return toNumericValue(defaultValue);
   });
 
-  const controlledValue = toNumericValue(value);
-  const currentValue = controlledValue ?? internalValue;
+  const controlled = !isUndefined(value);
+  const currentValue = controlled ? toNumericValue(value) : internalValue;
 
   const currentValueRef = useRef(currentValue);
   currentValueRef.current = currentValue;
 
   const setValue = useCallback(
-    (next: number) => {
-      currentValueRef.current = next;
+    (next: null | number) => {
+      currentValueRef.current = next ?? undefined;
 
-      if (isNil(controlledValue)) {
-        setInternalValue(next);
+      if (!controlled) {
+        setInternalValue(next ?? undefined);
       }
 
       onChange?.(next);
     },
-    [onChange, controlledValue],
+    [onChange, controlled],
   );
 
   const handleChange = useCallback(
@@ -79,9 +86,7 @@ export function useNumberField(props: NumberFieldProps) {
       const raw = event.target.value;
 
       if (raw === "") {
-        if (isNil(controlledValue)) {
-          setInternalValue(undefined);
-        }
+        setValue(null);
 
         return;
       }
@@ -94,7 +99,7 @@ export function useNumberField(props: NumberFieldProps) {
 
       setValue(parsed);
     },
-    [setValue, controlledValue],
+    [setValue],
   );
 
   const stepBy = useCallback(

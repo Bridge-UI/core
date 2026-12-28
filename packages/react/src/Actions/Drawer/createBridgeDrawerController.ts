@@ -1,12 +1,13 @@
 // ** External Imports
-import { useCallback, useMemo, useRef, useState } from "react";
+import { takeRight } from "es-toolkit/compat";
+import { useCallback, useMemo } from "react";
 
 // ** Core Imports
 import {
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
@@ -21,6 +22,7 @@ import type {
   BridgeDrawerOpenOptions,
   BridgeDrawerUpdateOptions,
 } from "@/Actions/Drawer/bridgeDrawer.types";
+import { useLayerEntries } from "@/Actions/useLayerEntries";
 
 function toEntry<TProps>(
   id: LayerId,
@@ -36,49 +38,57 @@ function toEntry<TProps>(
 }
 
 export function useBridgeDrawerController(): BridgeDrawerController {
-  const [entries, setEntries] = useState<BridgeDrawerEntry[]>([]);
-
-  const entriesRef = useRef(entries);
-
-  entriesRef.current = entries;
+  const { store, entries } = useLayerEntries<BridgeDrawerEntry>();
 
   const open = useCallback(
     <TProps>(options: BridgeDrawerOpenOptions<TProps>): LayerId => {
       const id = createLayerId();
 
-      setEntries((current) => [...current, toEntry(id, options)]);
+      store.set([...store.get(), toEntry(id, options)]);
 
       return id;
     },
-    [],
+    [store],
   );
 
-  const close = useCallback((id: LayerId) => {
-    setEntries((current) => closeLayer(current, id));
-  }, []);
+  const close = useCallback(
+    (id: LayerId) => {
+      dismissLayers(store, [id]);
+    },
+    [store],
+  );
 
   const closeTop = useCallback(() => {
-    setEntries((current) => closeTopLayer(current));
-  }, []);
+    dismissLayers(store, takeRight(getVisibleLayerIds(store.get())));
+  }, [store]);
 
-  const isOpen = useCallback((id: LayerId) => {
-    return isLayerMounted(entriesRef.current, id);
-  }, []);
+  const isOpen = useCallback(
+    (id: LayerId) => {
+      return isLayerMounted(store.get(), id);
+    },
+    [store],
+  );
 
-  const removeEntry = useCallback((id: LayerId) => {
-    setEntries((current) => removeLayer(current, id));
-  }, []);
+  const removeEntry = useCallback(
+    (id: LayerId) => {
+      store.set(removeLayer(store.get(), id));
+    },
+    [store],
+  );
 
   const update = useCallback(
     (id: LayerId, options: BridgeDrawerUpdateOptions) => {
-      setEntries((current) => updateLayer(current, id, options));
+      store.set(updateLayer(store.get(), id, options));
     },
-    [],
+    [store],
   );
 
-  const syncShow = useCallback((id: LayerId, show: boolean) => {
-    setEntries((current) => syncLayerShow(current, id, show));
-  }, []);
+  const syncShow = useCallback(
+    (id: LayerId, show: boolean) => {
+      store.set(syncLayerShow(store.get(), id, show));
+    },
+    [store],
+  );
 
   return useMemo(() => {
     return {

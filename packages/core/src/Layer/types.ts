@@ -14,6 +14,14 @@ export type LayerRegistryEntry = {
 };
 
 /**
+ * Reads and replaces the entries of an action host.
+ */
+export type LayerEntriesStore<T extends LayerRegistryEntry> = {
+  get: () => T[];
+  set: (entries: T[]) => void;
+};
+
+/**
  * Partial update payload for a layer entry.
  */
 export type LayerPatch<T extends LayerRegistryEntry> = Partial<Omit<T, "id">>;

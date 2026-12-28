@@ -2,6 +2,7 @@
 export type {
   BridgeDialogActionProps,
   BridgeDialogApi,
+  BridgeDialogConfirmOptions,
   BridgeDialogContentProps,
   BridgeDialogEntry,
   BridgeDialogHostProps,
@@ -10,6 +11,7 @@ export type {
   BridgeDialogShellProps,
   BridgeDialogUpdateOptions,
   DialogAction,
+  DialogActionRole,
   DialogActions,
 } from "@/Actions/Dialog/bridgeDialog.types";
 export { default as BridgeDialogHost } from "@/Actions/Dialog/BridgeDialogHost.vue";

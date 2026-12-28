@@ -1,16 +1,18 @@
 // ** External Imports
+import { takeRight } from "es-toolkit/compat";
 import { markRaw, shallowRef } from "vue";
 
 // ** Core Imports
 import {
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
+  getVisibleLayerIds,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
   updateLayer,
+  type LayerEntriesStore,
   type LayerId,
 } from "@bridge-ui/core/Layer";
 
@@ -38,6 +40,13 @@ function toEntry(
 export function createBridgeDrawerApi(): BridgeDrawerController {
   const entries = shallowRef<BridgeDrawerEntry[]>([]);
 
+  const store: LayerEntriesStore<BridgeDrawerEntry> = {
+    get: () => entries.value,
+    set: (next) => {
+      entries.value = next;
+    },
+  };
+
   function open<TProps = Record<string, unknown>>(
     options: BridgeDrawerOpenOptions<TProps>,
   ): LayerId {
@@ -54,11 +63,11 @@ export function createBridgeDrawerApi(): BridgeDrawerController {
   }
 
   function close(id: LayerId) {
-    entries.value = closeLayer(entries.value, id);
+    dismissLayers(store, [id]);
   }
 
   function closeTop() {
-    entries.value = closeTopLayer(entries.value);
+    dismissLayers(store, takeRight(getVisibleLayerIds(entries.value)));
   }
 
   function isOpen(id: LayerId) {

@@ -11,7 +11,11 @@ import { Button } from "@/Components/Button";
 import { Link } from "@/Components/Link";
 import { mergeNestedComponentProps } from "@/Utils";
 
-const props = defineProps<BridgeDialogActionProps>();
+const props = withDefaults(defineProps<BridgeDialogActionProps>(), {
+  closing: false,
+  loading: false,
+  disabled: false,
+});
 
 const emit = defineEmits<{
   run: [];
@@ -35,24 +39,43 @@ const linkProps = computed(() => {
   return rest;
 });
 
+const linkDisabled = computed(() => {
+  return props.loading || props.disabled || props.action.link?.disabled;
+});
+
 const linkBind = computed(() => {
-  return mergeNestedComponentProps(linkProps.value, {
+  const bind = mergeNestedComponentProps(linkProps.value, {
     classes: { root: props.action.className },
   });
+
+  return { ...bind, disabled: linkDisabled.value };
 });
 
 const buttonBind = computed(() => {
-  return mergeNestedComponentProps(props.action.button, {
+  const bind = mergeNestedComponentProps(props.action.button, {
     classes: { root: props.action.className },
   });
+
+  return {
+    ...bind,
+    loading: props.loading || props.action.button?.loading,
+    disabled: props.disabled || props.action.button?.disabled,
+  };
 });
 
 function onRun() {
-  emit("run");
+  if (!props.closing) {
+    emit("run");
+  }
 }
 
 function onLinkClick(event: PointerEvent) {
   event.preventDefault();
+
+  if (props.closing || linkDisabled.value) {
+    return;
+  }
+
   props.action.link?.onClick?.(event);
   onRun();
 }

@@ -23,10 +23,10 @@ export interface NumberFieldCustomProps extends StepperFieldCustomProps {}
 
 export interface NumberFieldEmits {
   /**
-   * Emitted with the numeric value when it changes.
-   * Listen with `@change` / `v-on:change`.
+   * Emitted with the numeric value when it changes, or `null` when the field
+   * is cleared. Listen with `@change` / `v-on:change`.
    */
-  change: [value: number];
+  change: [value: null | number];
 
   /**
    * Emitted when `v-model` should update.

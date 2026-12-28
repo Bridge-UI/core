@@ -8,6 +8,7 @@ import { Tooltip } from "@/Components/Tooltip";
 defineOptions({ inheritAttrs: false, name: "DataTableCellContent" });
 
 defineProps<{
+  clipped: boolean;
   ellipsis: boolean;
   tooltip?: string;
 }>();
@@ -18,7 +19,11 @@ const tooltipShow = ref(false);
 </script>
 
 <template>
-  <slot v-if="!ellipsis" />
+  <div v-if="!ellipsis && clipped" class="overflow-hidden text-ellipsis">
+    <slot />
+  </div>
+
+  <slot v-else-if="!ellipsis" />
 
   <div
     v-else

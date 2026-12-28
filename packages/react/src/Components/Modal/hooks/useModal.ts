@@ -7,6 +7,7 @@ import {
   countModalTransitionLayers,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   hasModalTransition,
   MODAL_LEAVE_FALLBACK_MS,
   resolveEffectiveModalTransition,
@@ -42,15 +43,20 @@ const modalBridgeKeys = [
   "scroll",
   "classes",
   "stackId",
+  "ariaLabel",
   "autoFocus",
   "persistent",
   "teleportTo",
   "transition",
+  "beforeClose",
   "customProps",
   "keepMounted",
   "hideBackdrop",
+  "swipeToClose",
   "closeOnEscape",
+  "ariaLabelledBy",
   "closeOnOverlay",
+  "ariaDescribedBy",
   "disableScrollLock",
   "disableEnforceFocus",
   "disableRestoreFocus",
@@ -183,11 +189,20 @@ export function useModal(
   const overlayTransitionClass =
     getModalOverlayTransitionClass(effectiveTransition);
 
+  const swipeDirection = derived(() => {
+    if (merged.swipeToClose !== true) {
+      return null;
+    }
+
+    return getModalSwipeDirection(merged.align);
+  });
+
   const {
     mounted,
     rootRef,
     panelRef,
     stackZIndex,
+    closeContext,
     transitionState,
     handleOverlayClick,
     handleWrapperClick,
@@ -198,10 +213,12 @@ export function useModal(
     onClose,
     stackId,
     onShowChange,
+    swipeDirection,
     transitionEnabled,
     partDataKey: "modalPart",
     autoFocus: merged.autoFocus,
     persistent: merged.persistent,
+    beforeClose: merged.beforeClose,
     keepMounted: merged.keepMounted,
     closeOnEscape: merged.closeOnEscape,
     closeOnOverlay: merged.closeOnOverlay,
@@ -268,6 +285,9 @@ export function useModal(
         ref: panelRef,
         role: "dialog",
         "aria-modal": true,
+        "aria-label": merged.ariaLabel,
+        "aria-labelledby": merged.ariaLabelledBy,
+        "aria-describedby": merged.ariaDescribedBy,
       },
       {
         "data-modal-part": "panel",
@@ -291,6 +311,7 @@ export function useModal(
     panelBind,
     overlayBind,
     wrapperBind,
+    closeContext,
     handleOverlayClick,
     handleWrapperClick,
   };

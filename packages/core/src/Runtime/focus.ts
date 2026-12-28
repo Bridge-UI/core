@@ -1,5 +1,5 @@
 // ** External Imports
-import { isFunction } from "es-toolkit/compat";
+import { isFunction, isNil } from "es-toolkit/compat";
 
 // ** Local Imports
 import { hasDocument } from "@/Runtime/env";
@@ -354,4 +354,17 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   }
 
   return result;
+}
+
+/**
+ * Focuses `element` again when the page lost the focus, as when a focused
+ * button gets disabled. A focus that moved somewhere else is kept.
+ */
+export function restoreLostFocus(element: null | Element): void {
+  const active = document.activeElement;
+  const lost = isNil(active) || active === document.body;
+
+  if (lost && element instanceof HTMLElement) {
+    element.focus();
+  }
 }

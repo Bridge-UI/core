@@ -10,48 +10,62 @@ import { cn } from "@bridge-ui/core/Utils";
 import { useResolveMessage } from "@/Adapters/I18n";
 import { Button } from "@/Components/Button";
 import type { ButtonOwnProps } from "@/Components/Button/button.types";
-import { Checkbox } from "@/Components/Checkbox";
 import { useDataTableColumnsMenu } from "@/Components/DataTable/composables/useDataTableColumnsMenu";
 import DataTableToolbarButton from "@/Components/DataTable/DataTableToolbarButton.vue";
 import { FieldOverlay } from "@/Components/FieldOverlay";
-import { resetControlGroups } from "@/Components/FormControl/composables/resetControlGroups";
+import { Icon } from "@/Components/Icon";
+import { List } from "@/Components/List";
+import { ListItem } from "@/Components/ListItem";
+import { ListSection } from "@/Components/ListSection";
 
 defineOptions({ inheritAttrs: false, name: "DataTableColumnsMenu" });
-
-resetControlGroups();
 
 const props = withDefaults(
   defineProps<{
     buttonSize?: ButtonOwnProps["size"];
+    defaultOrder: string[];
     items: DataTableVisibilityItem[];
     overlay?: FieldOverlayMode;
+    reorderable?: boolean;
     showFooter?: boolean;
   }>(),
   {
     overlay: "auto",
+    reorderable: false,
     showFooter: undefined,
   },
 );
 
 const emit = defineEmits<{
   change: [hiddenIds: string[]];
+  orderChange: [order: string[]];
 }>();
 
 const resolveMessage = useResolveMessage();
 const {
   show,
+  listRef,
   onApply,
   onReset,
-  isHidden,
   triggerRef,
   controlSize,
-  onToggleItem,
+  getItemBind,
+  announcement,
   onToggleShow,
+  orderedItems,
+  onHandleKeyDown,
   overlayCustomProps,
+  onHandlePointerDown,
   showFooter: showFooterResolved,
-} = useDataTableColumnsMenu(props, (hiddenIds) => {
-  emit("change", hiddenIds);
-});
+} = useDataTableColumnsMenu(
+  props,
+  (hiddenIds) => {
+    emit("change", hiddenIds);
+  },
+  (order) => {
+    emit("orderChange", order);
+  },
+);
 </script>
 
 <template>
@@ -79,7 +93,12 @@ const {
           })
         "
       >
+        <div role="status" class="sr-only" v-if="reorderable">
+          {{ announcement }}
+        </div>
+
         <div
+          ref="listRef"
           :class="
             cn({
               'flex max-h-60 flex-col overflow-y-auto overscroll-contain bridge-soft-scrollbar': true,
@@ -87,24 +106,46 @@ const {
             })
           "
         >
-          <div
-            :key="item.id"
-            v-for="item in items"
-            role="menuitemcheckbox"
-            :aria-checked="!isHidden(item)"
-            v-on:click="onToggleItem(item)"
-            class="flex w-full cursor-pointer items-center rounded-md px-2 py-1.5 text-start hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            <Checkbox
-              variant="default"
-              hide-error-message
-              :size="controlSize"
-              :end-label="item.label"
-              :disabled="!item.hideable"
-              :model-value="!isHidden(item)"
-              :classes="{ root: 'pointer-events-none' }"
+          <List dense role="none" :size="controlSize">
+            <ListSection
+              :title="resolveMessage('Toggle columns')"
+              :custom-props="{ root: { role: 'none' } }"
             />
-          </div>
+
+            <template :key="item.id" v-for="item in orderedItems">
+              <li
+                role="none"
+                v-if="reorderable"
+                :data-column-id="item.id"
+                class="flex items-center gap-1"
+              >
+                <ListItem interactive v-bind="getItemBind(item)">
+                  <template #start>
+                    <Icon size="sm" icon="check" />
+                  </template>
+                </ListItem>
+
+                <button
+                  type="button"
+                  data-column-handle=""
+                  v-on:keydown="onHandleKeyDown($event, item)"
+                  v-on:pointerdown="onHandlePointerDown($event, item)"
+                  :aria-label="
+                    resolveMessage('Move {{column}}', { column: item.label })
+                  "
+                  class="inline-flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-dark-400 hover:bg-black/5 hover:text-dark-600 focus-visible:outline-2 focus-visible:outline-primary-500 active:cursor-grabbing dark:text-dark-500 dark:hover:bg-white/10 dark:hover:text-dark-300"
+                >
+                  <Icon size="sm" icon="gripVertical" />
+                </button>
+              </li>
+
+              <ListItem v-else interactive v-bind="getItemBind(item)">
+                <template #start>
+                  <Icon size="sm" icon="check" />
+                </template>
+              </ListItem>
+            </template>
+          </List>
         </div>
 
         <div

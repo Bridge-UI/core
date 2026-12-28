@@ -632,3 +632,29 @@ test("it should hide columns from onToggleColumnVisibility when uncontrolled", (
     result.current.headerViews.some((header) => header.id === "role"),
   ).toBe(false);
 });
+
+test("it should give actions the state the table keeps without bindings", () => {
+  const { result } = renderHook(() => {
+    return useDataTable(
+      {
+        onSelectionChange: vi.fn(),
+        getRowId: (row: User) => row.id,
+        rows: [{ id: "1", name: "Ada" }],
+        columns: [{ ...columns[0]!, searchable: true }],
+      },
+      libDefaults,
+    );
+  });
+
+  act(() => {
+    result.current.onToggleRow("1", true);
+    result.current.onCommitColumnFilter("name", [], "Ada");
+  });
+
+  expect(result.current.getActionContext()).toEqual(
+    expect.objectContaining({
+      selection: ["1"],
+      columnSearch: { name: "Ada" },
+    }),
+  );
+});

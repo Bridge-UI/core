@@ -1,7 +1,10 @@
+// @vitest-environment happy-dom
+
 // ** External Imports
 import { describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
+import { createNativeDateAdapter } from "@/Adapters/date";
 import {
   DATATABLE_CHROME_COLUMN_WIDTH_PX,
   DATATABLE_EXPAND_COLUMN_ID,
@@ -9,6 +12,10 @@ import {
   DATATABLE_SELECTION_COLUMN_ID,
   DATATABLE_STICKY_WIDTH_PX,
   DEFAULT_DATATABLE_PER_PAGE,
+  applyDataTableColumnWidths,
+  arrangeDataTableColumns,
+  clampDataTableColumnWidth,
+  createDataTableRangeFilter,
   filterDataTableFilterOptions,
   flattenDataTableFilterOptionValues,
   getDataTableAriaSort,
@@ -16,6 +23,8 @@ import {
   getDataTableColumnAccessor,
   getDataTableColumnCssWidth,
   getDataTableColumnFilterValues,
+  getDataTableColumnGroup,
+  getDataTableColumnRange,
   getDataTableColumnSearch,
   getDataTableColumnTrack,
   getDataTableColumnWidthPx,
@@ -24,6 +33,7 @@ import {
   getDataTableFooterLayout,
   getDataTableFooterTextClass,
   getDataTableGridTemplate,
+  getDataTableHeaderCells,
   getDataTableHiddenColumnIds,
   getDataTablePaginationSlotProps,
   getDataTablePerPageOptions,
@@ -31,45 +41,64 @@ import {
   getDataTableResetHiddenColumnIds,
   getDataTableResolvedPageCount,
   getDataTableResolvedPerPage,
+  getDataTableResultsSelectAllState,
+  getDataTableSelectAllOffer,
   getDataTableSelectAllState,
+  getDataTableSelectedCount,
   getDataTableSelectionTotal,
   getDataTableSortIcon,
   getDataTableSortLabel,
   getDataTableStickyInsets,
   getDataTableStickyPing,
+  hasDataTableSelectionActions,
+  isDataTableActionDisabled,
   isDataTableClientPaged,
   isDataTableColumnFilterable,
   isDataTableColumnFiltered,
+  isDataTableColumnRangeSet,
+  isDataTableColumnRanged,
+  isDataTableColumnResizable,
   isDataTableColumnSearchable,
   isDataTableColumnSearched,
   isDataTableCursorPaged,
   isDataTableExpandEnabled,
   isDataTablePagingAmbiguous,
   isDataTablePerPageEnabled,
+  isDataTableResultsSelectionEnabled,
+  isDataTableRowInResults,
   isDataTableSearchEnabled,
   isDataTableSelectionEnabled,
   isDataTableSelectionMultiple,
   isDataTableServerPaged,
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
+  isDataTableValueInRange,
   isDataTableVisibilityEnabled,
   matchDataTableSearch,
+  moveDataTableColumn,
+  resolveDataTableColumnOrder,
   resolveDataTableRowId,
   rowMatchesDataTableColumnSearch,
   rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
   selectionToRowSelection,
   setDataTableColumnFilter,
+  setDataTableColumnRange,
   setDataTableColumnSearch,
+  setDataTableColumnWidth,
   setDataTableFilterDraftAll,
   setDataTableRowSelection,
   sliceDataTablePage,
+  toDataTableRangeDate,
   toggleDataTableColumnVisibility,
   toggleDataTableFilterDraft,
   toggleDataTablePageSelection,
+  toggleDataTableResultsPage,
+  toggleDataTableResultsRow,
   toggleDataTableRowExpansion,
   toggleDataTableRowSelection,
   toggleDataTableSorting,
+  type DataTableColumnRanges,
 } from "@/Domain/dataTable";
 
 describe("getDataTableControlSize", () => {
@@ -159,11 +188,11 @@ describe("getDataTableFooterLayout", () => {
 });
 
 describe("getDataTableSelectionTotal", () => {
-  test("it should prefer totalCount over the filtered count", () => {
-    expect(
-      getDataTableSelectionTotal({ totalCount: 68, filteredCount: 10 }),
-    ).toBe(68);
-    expect(getDataTableSelectionTotal({ filteredCount: 10 })).toBe(10);
+  test("it should prefer totalCount over the row count", () => {
+    expect(getDataTableSelectionTotal({ rowCount: 10 })).toBe(10);
+    expect(getDataTableSelectionTotal({ rowCount: 10, totalCount: 68 })).toBe(
+      68,
+    );
   });
 });
 
@@ -713,6 +742,7 @@ describe("setDataTableColumnFilter", () => {
       isDataTableColumnFilterable({ filters: [{ label: "A", value: "a" }] }),
     ).toBe(true);
     expect(isDataTableColumnFilterable({ filters: [] })).toBe(false);
+    expect(isDataTableColumnFilterable({ range: "date" })).toBe(true);
     expect(isDataTableColumnFilterable({ searchable: true })).toBe(true);
     expect(isDataTableColumnSearchable({ searchable: true })).toBe(true);
     expect(isDataTableColumnSearchable({ searchable: false })).toBe(false);
@@ -820,5 +850,536 @@ describe("getDataTableColumnCssWidth", () => {
     expect(getDataTableColumnCssWidth(120)).toBe("120px");
     expect(getDataTableColumnCssWidth("8rem")).toBe("8rem");
     expect(getDataTableColumnCssWidth(undefined, true)).toBe("3rem");
+  });
+});
+
+describe("isDataTableResultsSelectionEnabled", () => {
+  test("it should enable results selection when the value or its handler is bound", () => {
+    expect(isDataTableResultsSelectionEnabled(null, false)).toBe(true);
+    expect(isDataTableResultsSelectionEnabled(undefined, true)).toBe(true);
+    expect(isDataTableResultsSelectionEnabled(undefined, false)).toBe(false);
+  });
+});
+
+describe("isDataTableRowInResults", () => {
+  test("it should select every row but the excluded ones", () => {
+    expect(isDataTableRowInResults(null, "1")).toBe(false);
+    expect(isDataTableRowInResults({ excluded: ["2"] }, "1")).toBe(true);
+    expect(isDataTableRowInResults({ excluded: ["2"] }, "2")).toBe(false);
+  });
+});
+
+describe("toggleDataTableResultsRow", () => {
+  test("it should exclude an unchecked row and include it again when checked", () => {
+    expect(toggleDataTableResultsRow(null, "1", false, 10)).toBeNull();
+    expect(
+      toggleDataTableResultsRow({ excluded: ["1"] }, "1", true, 10),
+    ).toEqual({
+      excluded: [],
+    });
+    expect(toggleDataTableResultsRow({ excluded: [] }, "1", false, 10)).toEqual(
+      {
+        excluded: ["1"],
+      },
+    );
+  });
+
+  test("it should clear the results selection once every result is unchecked", () => {
+    expect(
+      toggleDataTableResultsRow({ excluded: ["1"] }, "2", false, 2),
+    ).toBeNull();
+  });
+});
+
+describe("toggleDataTableResultsPage", () => {
+  test("it should exclude or include every row of the page", () => {
+    expect(
+      toggleDataTableResultsPage({ excluded: ["9"] }, ["1", "2"], false, 10),
+    ).toEqual({ excluded: ["9", "1", "2"] });
+    expect(
+      toggleDataTableResultsPage(
+        { excluded: ["1", "9"] },
+        ["1", "2"],
+        true,
+        10,
+      ),
+    ).toEqual({ excluded: ["9"] });
+  });
+});
+
+describe("getDataTableSelectedCount", () => {
+  test("it should count the selection or every result but the excluded ones", () => {
+    expect(
+      getDataTableSelectedCount({
+        totalCount: 50,
+        selection: ["1", "2"],
+        resultsSelection: null,
+      }),
+    ).toBe(2);
+    expect(
+      getDataTableSelectedCount({
+        selection: [],
+        totalCount: 50,
+        resultsSelection: { excluded: ["1"] },
+      }),
+    ).toBe(49);
+  });
+});
+
+describe("getDataTableResultsSelectAllState", () => {
+  test("it should check the page rows that are not excluded", () => {
+    expect(getDataTableResultsSelectAllState(["1", "2"], null)).toEqual({
+      checked: false,
+      indeterminate: false,
+    });
+    expect(
+      getDataTableResultsSelectAllState(["1", "2"], { excluded: [] }),
+    ).toEqual({ checked: true, indeterminate: false });
+    expect(
+      getDataTableResultsSelectAllState(["1", "2"], { excluded: ["2"] }),
+    ).toEqual({ checked: false, indeterminate: true });
+  });
+});
+
+describe("getDataTableSelectAllOffer", () => {
+  const base = {
+    multiple: true,
+    serverPaged: false,
+    pageIds: ["1", "2"],
+    resultsEnabled: false,
+    resultsSelection: null,
+  };
+
+  test("it should offer every filtered row once the client page is selected", () => {
+    const resultIds = ["1", "2", "3"];
+
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: ["1"],
+      }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: ["1", "2"],
+      }),
+    ).toBe("offer");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        resultIds,
+        totalCount: 3,
+        selection: resultIds,
+      }),
+    ).toBe("selected");
+  });
+
+  test("it should not offer anything when the results fit in one page", () => {
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        totalCount: 2,
+        resultIds: ["1", "2"],
+        selection: ["1", "2"],
+      }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...base,
+        totalCount: 3,
+        multiple: false,
+        selection: ["1", "2"],
+        resultIds: ["1", "2", "3"],
+      }),
+    ).toBe("none");
+  });
+
+  test("it should offer every server result only when results selection is enabled", () => {
+    const server = { ...base, totalCount: 40, serverPaged: true };
+
+    expect(
+      getDataTableSelectAllOffer({ ...server, selection: ["1", "2"] }),
+    ).toBe("none");
+    expect(
+      getDataTableSelectAllOffer({
+        ...server,
+        resultsEnabled: true,
+        selection: ["1", "2"],
+      }),
+    ).toBe("offer");
+    expect(
+      getDataTableSelectAllOffer({
+        ...server,
+        selection: [],
+        resultsEnabled: true,
+        resultsSelection: { excluded: [] },
+      }),
+    ).toBe("selected");
+  });
+});
+
+describe("isDataTableActionDisabled", () => {
+  test("it should disable an action always or while nothing is selected", () => {
+    expect(isDataTableActionDisabled({}, 0)).toBe(false);
+    expect(isDataTableActionDisabled({ disabled: true }, 3)).toBe(true);
+    expect(isDataTableActionDisabled({ needsSelection: true }, 0)).toBe(true);
+    expect(isDataTableActionDisabled({ needsSelection: true }, 1)).toBe(false);
+  });
+});
+
+describe("hasDataTableSelectionActions", () => {
+  test("it should tell whether any action needs the selection", () => {
+    expect(hasDataTableSelectionActions([{ items: [{}] }])).toBe(false);
+    expect(
+      hasDataTableSelectionActions([{ items: [{}, { needsSelection: true }] }]),
+    ).toBe(true);
+  });
+});
+
+describe("setDataTableColumnRange", () => {
+  test("it should keep only the ends that are set", () => {
+    expect(setDataTableColumnRange({}, "total", { from: 1 })).toEqual({
+      total: { from: 1 },
+    });
+    expect(
+      setDataTableColumnRange({}, "total", { to: 9, from: undefined }),
+    ).toEqual({ total: { to: 9 } });
+  });
+
+  test("it should remove the column when both ends are empty", () => {
+    expect(
+      setDataTableColumnRange({ total: { from: 1 } }, "total", {}),
+    ).toEqual({});
+  });
+});
+
+describe("getDataTableColumnRange", () => {
+  test("it should read a range and tell whether it is set", () => {
+    const ranges = { total: { to: 9 } };
+
+    expect(getDataTableColumnRange(ranges, "age")).toEqual({});
+    expect(isDataTableColumnRangeSet(ranges, "age")).toBe(false);
+    expect(isDataTableColumnRangeSet(ranges, "total")).toBe(true);
+    expect(getDataTableColumnRange(ranges, "total")).toEqual({ to: 9 });
+  });
+
+  test("it should accept only the number and date range types", () => {
+    expect(isDataTableColumnRanged({})).toBe(false);
+    expect(isDataTableColumnRanged({ range: "date" })).toBe(true);
+    expect(isDataTableColumnRanged({ range: "number" })).toBe(true);
+  });
+});
+
+describe("isDataTableValueInRange", () => {
+  test("it should include both ends of a number range", () => {
+    const range = { to: 200, from: 100 };
+
+    expect(isDataTableValueInRange(100, range, "number")).toBe(true);
+    expect(isDataTableValueInRange(200, range, "number")).toBe(true);
+    expect(isDataTableValueInRange(99, range, "number")).toBe(false);
+    expect(isDataTableValueInRange(201, range, "number")).toBe(false);
+    expect(isDataTableValueInRange("150", range, "number")).toBe(true);
+  });
+
+  test("it should leave one end of a range open", () => {
+    expect(isDataTableValueInRange(5, { to: 5 }, "number")).toBe(true);
+    expect(isDataTableValueInRange(-9, { to: 5 }, "number")).toBe(true);
+    expect(isDataTableValueInRange(1e9, { from: 5 }, "number")).toBe(true);
+  });
+
+  test("it should include the whole day of a date to", () => {
+    const range = {
+      to: new Date(2026, 2, 31),
+      from: new Date(2026, 2, 1),
+    };
+
+    expect(
+      isDataTableValueInRange(new Date(2026, 1, 28, 23), range, "date"),
+    ).toBe(false);
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 1, 0), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 31, 23, 59), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(new Date(2026, 3, 1, 0), range, "date"),
+    ).toBe(false);
+  });
+
+  test("it should read dates from strings and timestamps", () => {
+    const range = { from: new Date(2026, 2, 1) };
+
+    expect(
+      isDataTableValueInRange(new Date(2026, 2, 5).getTime(), range, "date"),
+    ).toBe(true);
+    expect(
+      isDataTableValueInRange(
+        new Date(2026, 2, 5).toISOString(),
+        range,
+        "date",
+      ),
+    ).toBe(true);
+  });
+
+  test("it should read a date string without a time as a local day", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+
+    const day = "2026-03-15";
+    const from = new Date(2026, 2, 15);
+    const before = new Date(2026, 2, 14);
+
+    expect(from.getTimezoneOffset()).toBe(180);
+    expect(isDataTableValueInRange(day, { from }, "date")).toBe(true);
+    expect(isDataTableValueInRange(day, { to: from }, "date")).toBe(true);
+    expect(isDataTableValueInRange(day, { to: before }, "date")).toBe(false);
+
+    vi.unstubAllEnvs();
+  });
+
+  test("it should match values that are not numbers only to an empty range", () => {
+    expect(isDataTableValueInRange("abc", {}, "number")).toBe(true);
+    expect(isDataTableValueInRange("abc", { to: 5 }, "date")).toBe(false);
+    expect(isDataTableValueInRange(null, { to: 5 }, "number")).toBe(false);
+    expect(isDataTableValueInRange("abc", { to: 5 }, "number")).toBe(false);
+  });
+});
+
+describe("createDataTableRangeFilter", () => {
+  test("it should check every column with a range", () => {
+    const row = { total: 150, name: "Ana" };
+    const columns = [{ id: "name" }, { id: "total", range: "number" as const }];
+
+    const matches = (ranges?: DataTableColumnRanges) => {
+      return createDataTableRangeFilter(columns, ranges)(row);
+    };
+
+    expect(matches()).toBe(true);
+    expect(matches({ name: { to: 100 } })).toBe(true);
+    expect(matches({ total: { to: 100 } })).toBe(false);
+    expect(matches({ total: { from: 100 } })).toBe(true);
+  });
+
+  test("it should read the days in the time zone of the date adapter", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+
+    const dates = createNativeDateAdapter();
+
+    dates.setTimeZone?.("Asia/Tokyo");
+
+    const day = dates.parse("2026-03-15")!;
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { to: day, from: day } },
+      dates,
+    );
+
+    expect(day.toISOString()).toBe("2026-03-14T15:00:00.000Z");
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(matches({ at: "2026-03-16" })).toBe(false);
+    expect(matches({ at: "2026-03-15T10:00:00Z" })).toBe(true);
+    expect(matches({ at: "2026-03-14T14:59:59Z" })).toBe(false);
+    expect(matches({ at: "2026-03-15T15:00:00Z" })).toBe(false);
+
+    vi.unstubAllEnvs();
+  });
+
+  test("it should include the whole day around a midnight that is skipped", () => {
+    const dates = createNativeDateAdapter();
+
+    dates.setTimeZone?.("America/Santiago");
+
+    const matches = (day: string, at: string) => {
+      const range = { at: { to: dates.parse(day)! } };
+      const columns = [{ id: "at", range: "date" as const }];
+
+      return createDataTableRangeFilter(columns, range, dates)({ at });
+    };
+
+    // Clocks go from 00:00 to 01:00 on September 6.
+    expect(matches("2026-09-05", "2026-09-06T03:30:00Z")).toBe(true);
+    expect(matches("2026-09-05", "2026-09-06T04:00:00Z")).toBe(false);
+    expect(matches("2026-09-06", "2026-09-07T02:59:00Z")).toBe(true);
+    expect(matches("2026-09-06", "2026-09-07T03:00:00Z")).toBe(false);
+  });
+
+  test("it should parse each day once", () => {
+    const dates = createNativeDateAdapter();
+    const parse = vi.spyOn(dates, "parse");
+
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { from: new Date(2026, 2, 1) } },
+      dates,
+    );
+
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(matches({ at: "2026-03-15" })).toBe(true);
+    expect(parse).toHaveBeenCalledTimes(1);
+  });
+
+  test("it should match no row for an invalid date", () => {
+    const matches = createDataTableRangeFilter(
+      [{ id: "at", range: "date" as const }],
+      { at: { to: new Date("nope") } },
+    );
+
+    expect(matches({ at: "2026-03-15" })).toBe(false);
+  });
+});
+
+describe("toDataTableRangeDate", () => {
+  test("it should turn a timestamp into a date", () => {
+    const date = new Date(2026, 2, 15);
+
+    expect(toDataTableRangeDate(date)).toEqual(date);
+    expect(toDataTableRangeDate(undefined)).toBeNull();
+    expect(toDataTableRangeDate(date.getTime())).toEqual(date);
+  });
+});
+
+describe("getDataTableHeaderCells", () => {
+  test("it should leave out the headers of a nested table", () => {
+    const root = document.createElement("div");
+
+    root.innerHTML = `<table>
+      <thead><tr><th id="outer" data-column-id="name"></th></tr></thead>
+      <tbody><tr><td>
+        <table><thead><tr><th data-column-id="name"></th></tr></thead></table>
+      </td></tr></tbody>
+    </table>`;
+
+    const ids = getDataTableHeaderCells(root).map((cell) => cell.id);
+
+    expect(ids).toEqual(["outer"]);
+  });
+});
+
+describe("arrangeDataTableColumns", () => {
+  const columns = [{ id: "a" }, { id: "b", sticky: "start" as const }];
+
+  const arrange = (order: string[] | undefined, reorderable: boolean) => {
+    return arrangeDataTableColumns(columns, order, reorderable).map(
+      (column) => column.id,
+    );
+  };
+
+  test("it should keep the order of columns without an order", () => {
+    expect(arrange([], false)).toEqual(["a", "b"]);
+    expect(arrange(undefined, false)).toEqual(["a", "b"]);
+  });
+
+  test("it should group the pinned columns with an order or reorderable", () => {
+    expect(arrange(["a", "b"], false)).toEqual(["b", "a"]);
+    expect(arrange(undefined, true)).toEqual(["b", "a"]);
+  });
+});
+
+describe("isDataTableColumnResizable", () => {
+  test("it should need a resizable table and a column that does not opt out", () => {
+    expect(isDataTableColumnResizable(true, {})).toBe(true);
+    expect(isDataTableColumnResizable(false, {})).toBe(false);
+    expect(isDataTableColumnResizable(true, undefined)).toBe(false);
+    expect(isDataTableColumnResizable(true, { resizable: false })).toBe(false);
+  });
+});
+
+describe("clampDataTableColumnWidth", () => {
+  test("it should keep a width inside the column limits", () => {
+    expect(clampDataTableColumnWidth(10, {})).toBe(64);
+    expect(clampDataTableColumnWidth(120.4, {})).toBe(120);
+    expect(clampDataTableColumnWidth(90, { minWidth: 100 })).toBe(100);
+    expect(clampDataTableColumnWidth(400, { maxWidth: 300 })).toBe(300);
+  });
+});
+
+describe("setDataTableColumnWidth", () => {
+  test("it should set a width or go back to the column width", () => {
+    expect(setDataTableColumnWidth({}, "name", 200)).toEqual({ name: 200 });
+    expect(setDataTableColumnWidth({ name: 200 }, "name", null)).toEqual({});
+  });
+});
+
+describe("applyDataTableColumnWidths", () => {
+  test("it should put the widths in place of the column widths", () => {
+    const columns = [{ id: "name", width: 100 }, { id: "role" }];
+
+    expect(applyDataTableColumnWidths(columns, undefined)).toBe(columns);
+    expect(applyDataTableColumnWidths(columns, { role: 240 })).toEqual([
+      { id: "name", width: 100 },
+      { id: "role", width: 240 },
+    ]);
+  });
+});
+
+describe("getDataTableStickyInsets", () => {
+  test("it should prefer a measured width for the offsets", () => {
+    const insets = getDataTableStickyInsets(
+      [
+        { id: "a", widthPx: 180, sticky: "start" },
+        { id: "b", sticky: "start" },
+      ],
+      10,
+    );
+
+    expect(insets.b.style?.left).toBe(180);
+  });
+});
+
+describe("resolveDataTableColumnOrder", () => {
+  const columns = [
+    { id: "a" },
+    { id: "b", sticky: "end" as const },
+    { id: "c" },
+    { id: "d", sticky: "start" as const },
+    { id: "e" },
+  ];
+
+  test("it should keep each column inside its group", () => {
+    expect(getDataTableColumnGroup({})).toBe(1);
+    expect(getDataTableColumnGroup({ sticky: "end" })).toBe(2);
+    expect(getDataTableColumnGroup({ sticky: "start" })).toBe(0);
+    expect(
+      resolveDataTableColumnOrder(columns, undefined).map(
+        (column) => column.id,
+      ),
+    ).toEqual(["d", "a", "c", "e", "b"]);
+  });
+
+  test("it should put the ids missing from the order at the end of their group", () => {
+    expect(
+      resolveDataTableColumnOrder(columns, ["b", "e", "a"]).map(
+        (column) => column.id,
+      ),
+    ).toEqual(["d", "e", "a", "c", "b"]);
+  });
+
+  test("it should move a column only inside its group", () => {
+    expect(moveDataTableColumn(columns, [], "e", 1)).toEqual([
+      "d",
+      "e",
+      "a",
+      "c",
+      "b",
+    ]);
+    expect(moveDataTableColumn(columns, [], "a", 0)).toEqual([
+      "d",
+      "a",
+      "c",
+      "e",
+      "b",
+    ]);
+    expect(moveDataTableColumn(columns, [], "a", 9)).toEqual([
+      "d",
+      "c",
+      "e",
+      "a",
+      "b",
+    ]);
   });
 });

@@ -1,6 +1,9 @@
 // ** Exports
 export { default as DataTable } from "@/Components/DataTable/DataTable";
 export type {
+  DataTableActionContext,
+  DataTableActionGroup,
+  DataTableActionItem,
   DataTableCallbacks,
   DataTableClasses,
   DataTableColumn,
@@ -16,6 +19,7 @@ export type {
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
   DataTableProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSlots,

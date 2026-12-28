@@ -1,6 +1,9 @@
 // ** Exports
 export { useDataTable } from "@/Components/DataTable/composables/useDataTable";
 export type {
+  DataTableActionContext,
+  DataTableActionGroup,
+  DataTableActionItem,
   DataTableClasses,
   DataTableColumn,
   DataTableColumnBase,
@@ -16,6 +19,7 @@ export type {
   DataTablePaginationSlotProps,
   DataTablePerPageSlotProps,
   DataTableProps,
+  DataTableResultsSelection,
   DataTableSelectedSlotProps,
   DataTableSelectionMode,
   DataTableSlots,

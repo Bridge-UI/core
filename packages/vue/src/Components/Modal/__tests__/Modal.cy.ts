@@ -1,5 +1,5 @@
 // ** External Imports
-import { h } from "vue";
+import { defineComponent, h, ref } from "vue";
 
 // ** Local Imports
 import { Card } from "@/Components/Card";
@@ -113,4 +113,66 @@ test("it should render a Card inside the default slot", () => {
 
   cy.contains("Body").should("be.visible");
   cy.contains("In modal").should("be.visible");
+});
+
+/**
+ * Drags the element sideways or down with a finger, from its middle, by
+ * `distance` px in two moves.
+ */
+function swipe(selector: string, axis: "x" | "y", distance: number) {
+  cy.get(selector).then(($element) => {
+    const rect = $element[0].getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + Math.min(rect.height / 2, 40);
+    const at = (step: number) => {
+      return {
+        touches: [
+          {
+            clientX: axis === "x" ? x + step : x,
+            clientY: axis === "y" ? y + step : y,
+          },
+        ],
+      };
+    };
+
+    cy.wrap($element)
+      .trigger("touchstart", at(0))
+      .trigger("touchmove", at(distance / 2))
+      .trigger("touchmove", at(distance))
+      .trigger("touchend", { touches: [] });
+  });
+}
+
+const Sheet = defineComponent(() => {
+  const show = ref(true);
+
+  return () => {
+    return h(
+      Modal,
+      {
+        scroll: "paper",
+        swipeToClose: true,
+        align: "bottom-center",
+        modelValue: show.value,
+        "onUpdate:modelValue": (value: boolean) => {
+          show.value = value;
+        },
+      },
+      () => h("div", { style: { height: "2000px" } }, "Long content"),
+    );
+  };
+});
+
+test("it should close a sheet swiped down only when its content is at the top", () => {
+  cy.mount(Sheet);
+
+  cy.get('[role="dialog"]').scrollTo(0, 200);
+  swipe('[role="dialog"]', "y", 300);
+
+  cy.get('[role="dialog"]').should("have.attr", "data-state", "open");
+
+  cy.get('[role="dialog"]').scrollTo(0, 0);
+  swipe('[role="dialog"]', "y", 300);
+
+  cy.get('[role="dialog"]').should("not.exist");
 });

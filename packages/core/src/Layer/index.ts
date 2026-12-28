@@ -5,10 +5,27 @@ export {
 } from "@/Layer/actionHost";
 export type { ActionHostRegistry } from "@/Layer/actionHost";
 export {
+  createDialogPrompts,
+  createModalCloseGuard,
+  reportLayerError,
+  runDialogAction,
+} from "@/Layer/dialog";
+export type {
+  DialogActionRunCallbacks,
+  DialogPromptAction,
+  DialogPromptBaseOptions,
+  DialogPrompts,
+  ModalBeforeClose,
+  ModalBeforeCloseContext,
+  ModalCloseGuard,
+  ModalCloseReason,
+} from "@/Layer/dialog";
+export {
   DRAWER_LEAVE_FALLBACK_MS,
   countDrawerTransitionLayers,
   getDrawerOverlayTransitionClass,
   getDrawerPanelTransitionClass,
+  getDrawerSwipeDirection,
   hasDrawerTransition,
   resolveEffectiveDrawerTransition,
 } from "@/Layer/drawer";
@@ -35,6 +52,7 @@ export {
   getLayerStackSnapshot,
   getModalOverlayTransitionClass,
   getModalPanelTransitionClass,
+  getModalSwipeDirection,
   hasHigherFocusTrap,
   hasModalTransition,
   isFocusInHigherLayer,
@@ -48,25 +66,49 @@ export {
   type LayerStackSnapshotEntry,
 } from "@/Layer/modal";
 export {
-  closeAllLayers,
-  closeLayer,
-  closeTopLayer,
   createLayerId,
   createOpenLayerEntry,
+  dismissLayers,
   getLayerCount,
+  getLayerIdsOverMax,
+  getVisibleLayerIds,
   hideLayer,
   isLayerMounted,
   removeLayer,
   syncLayerShow,
-  trimLayersToMax,
   updateLayer,
   updateLayerMerged,
 } from "@/Layer/registry";
 export { mergeLayerShellProps } from "@/Layer/shell";
 export {
   SNACKBAR_LEAVE_FALLBACK_MS,
+  SNACKBAR_STACK_GAP,
+  SNACKBAR_STACK_PEEK,
+  SNACKBAR_STACK_VISIBLE,
+  createSnackbarShortcuts,
+  getSnackbarLiveRegion,
+  getSnackbarStackLayout,
   getSnackbarTransitionClass,
+  groupSnackbarsByPosition,
   hasSnackbarTransition,
+  reopenSnackbar,
   resolveEffectiveSnackbarTransition,
+  resolveSnackbarPromiseState,
 } from "@/Layer/snackbar";
-export type { LayerId } from "@/Layer/types";
+export type {
+  SnackbarPauseReason,
+  SnackbarPositionGroup,
+  SnackbarPromiseState,
+  SnackbarPromiseStates,
+  SnackbarShortcutBaseOptions,
+  SnackbarShortcuts,
+  SnackbarStackEntry,
+  SnackbarStackItem,
+  SnackbarStackLayout,
+  SnackbarStackState,
+} from "@/Layer/snackbar";
+export type {
+  LayerEntriesStore,
+  LayerId,
+  LayerRegistryEntry,
+} from "@/Layer/types";

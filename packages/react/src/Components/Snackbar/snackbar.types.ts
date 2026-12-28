@@ -2,6 +2,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 // ** Core Imports
+import type { SnackbarStackState } from "@bridge-ui/core/Layer";
 import type {
   SnackbarColor,
   SnackbarPadding,
@@ -163,6 +164,13 @@ export interface SnackbarOwnProps {
   img?: string;
 
   /**
+   * Whether to show a spinner in place of the icon, for work in progress.
+   *
+   * @default false
+   */
+  loading?: boolean;
+
+  /**
    * Padding for the content area.
    *
    * @default "medium"
@@ -186,7 +194,7 @@ export interface SnackbarOwnProps {
   /**
    * The roundedness of the snackbar panel.
    *
-   * @default "lg"
+   * @default "xl"
    */
   rounded?: MergeProps<SnackbarRounded, SnackbarRoundedOverrides>;
 
@@ -201,11 +209,33 @@ export interface SnackbarOwnProps {
   stackId?: string;
 
   /**
+   * State of the host stack the snackbar is in. `expanded` pauses the timer.
+   *
+   * @internal Set by `BridgeSnackbarHost`.
+   */
+  stackState?: SnackbarStackState;
+
+  /**
+   * Closes the snackbar when it is dragged sideways with a finger. A mouse or
+   * a pen never drags it. Turn it off for a snackbar that has to be answered.
+   *
+   * @default true
+   */
+  swipeToClose?: boolean;
+
+  /**
    * Portal target. `false` renders inline without layer stack.
    *
    * @default "body"
    */
   teleportTo?: false | string;
+
+  /**
+   * The dismiss timer restarts when this changes.
+   *
+   * @internal Set by `BridgeSnackbarHost` when `open({ id })` reuses a snackbar.
+   */
+  timerKey?: number;
 
   /**
    * Headline text.

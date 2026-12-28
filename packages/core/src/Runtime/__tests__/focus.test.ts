@@ -9,6 +9,7 @@ import {
   createFocusable,
   createFocusTrap,
   getFocusableElements,
+  restoreLostFocus,
 } from "@/Runtime/focus";
 
 afterEach(() => {
@@ -307,4 +308,22 @@ test("it should activate the card input on the second click of a double click", 
   document.getSelection()!.selectAllChildren(document.getElementById("text")!);
   activateControlCard(card, createClick("text", 2), "control");
   expect(input.checked).toBe(false);
+});
+
+test("it should focus an element again only when the focus was lost", () => {
+  document.body.innerHTML = "<button>One</button><button>Two</button>";
+
+  const [first, second] = Array.from(document.querySelectorAll("button"));
+
+  second!.focus();
+  restoreLostFocus(first!);
+
+  expect(document.activeElement).toBe(second);
+
+  second!.blur();
+  restoreLostFocus(first!);
+
+  expect(document.activeElement).toBe(first);
+
+  document.body.innerHTML = "";
 });

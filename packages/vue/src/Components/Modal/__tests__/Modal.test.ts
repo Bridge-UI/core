@@ -13,7 +13,7 @@ import {
 import { Card } from "@/Components/Card";
 import { Drawer } from "@/Components/Drawer";
 import { Menu } from "@/Components/Menu";
-import { Modal } from "@/Components/Modal";
+import { Modal, useModalClose } from "@/Components/Modal";
 import { Select } from "@/Components/Select";
 
 afterEach(async () => {
@@ -670,6 +670,225 @@ test("it should close on Escape while focus is on a closed Select", async () => 
   expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([false]);
 });
 
+test("it should name and describe the dialog", () => {
+  mountModal({
+    props: {
+      modelValue: true,
+      ariaLabel: "Settings",
+      ariaLabelledBy: "settings-title",
+      ariaDescribedBy: "settings-description",
+    },
+  });
+
+  const dialog = document.body.querySelector('[role="dialog"]')!;
+
+  expect(dialog.getAttribute("aria-label")).toBe("Settings");
+  expect(dialog.getAttribute("aria-labelledby")).toBe("settings-title");
+  expect(dialog.getAttribute("aria-describedby")).toBe("settings-description");
+});
+
+const CancelButton = defineComponent({
+  setup() {
+    const { requestClose } = useModalClose();
+
+    return () => h("button", { onClick: requestClose }, "Cancel");
+  },
+});
+
+function pressEscape() {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+}
+
+test("it should keep the modal open when beforeClose returns false", async () => {
+  const beforeClose = vi.fn(() => false);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "escape" });
+});
+
+test("it should close after an async beforeClose allows it", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  document.body
+    .querySelector<HTMLElement>('[data-modal-part="overlay"]')!
+    .click();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "overlay" });
+
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+});
+
+test("it should not call beforeClose again while the modal is leaving", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  mountModal({ props: { beforeClose, modelValue: true } });
+
+  await flushPromises();
+  pressEscape();
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+});
+
+test("it should ignore a beforeClose answer from an earlier open", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  await wrapper.setProps({ modelValue: false });
+  await wrapper.setProps({ modelValue: true });
+
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+
+  pressEscape();
+
+  expect(beforeClose).toHaveBeenCalledTimes(2);
+});
+
+test("it should not call beforeClose when persistent blocks Escape", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  mountModal({
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  pressEscape();
+  await flushPromises();
+
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("it should request the close from the content through beforeClose", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  const wrapper = mountModal({
+    slots: { default: () => h(CancelButton) },
+    props: {
+      beforeClose,
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+    },
+  });
+
+  await flushPromises();
+  document.body.querySelector("button")!.click();
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "request" });
+});
+
+test("it should do nothing when useModalClose is used outside a modal", () => {
+  const wrapper = mount(CancelButton);
+
+  expect(() => wrapper.find("button").element.click()).not.toThrow();
+});
+
+function swipePanel(panel: Element, points: { x?: number; y?: number }[]) {
+  const send = (
+    type: string,
+    touches: { clientX: number; clientY: number }[],
+  ) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+
+    Object.defineProperty(event, "touches", { value: touches });
+    panel.dispatchEvent(event);
+  };
+
+  send("touchstart", [{ clientX: 0, clientY: 0 }]);
+
+  points.forEach((point) => {
+    send("touchmove", [{ clientX: point.x ?? 0, clientY: point.y ?? 0 }]);
+  });
+
+  send("touchend", []);
+}
+
+function findDialog() {
+  return document.body.querySelector('[role="dialog"]')!;
+}
+
+test("it should close a bottom modal swiped down with the swipe reason", async () => {
+  const beforeClose = vi.fn(() => true);
+
+  const wrapper = mountModal({
+    props: {
+      beforeClose,
+      modelValue: true,
+      transition: "none",
+      swipeToClose: true,
+      align: "bottom-center",
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toHaveLength(1);
+  expect(beforeClose).toHaveBeenCalledWith({ reason: "swipe" });
+});
+
+test("it should ignore a swipe on a modal that is not at the bottom", async () => {
+  const wrapper = mountModal({
+    props: { modelValue: true, transition: "none", swipeToClose: true },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+});
+
+test("it should ignore a swipe on a persistent modal", async () => {
+  const wrapper = mountModal({
+    props: {
+      persistent: true,
+      modelValue: true,
+      transition: "none",
+      swipeToClose: true,
+      align: "bottom-center",
+    },
+  });
+
+  await flushPromises();
+  swipePanel(findDialog(), [{ y: 40 }, { y: 200 }]);
+  await flushPromises();
+
+  expect(wrapper.emitted("close")).toBeUndefined();
+});
+
 test.each([
   ["overlay", ".bg-black\\/50"],
   ["wrapper", ".flex.min-h-full.w-full"],
@@ -697,3 +916,20 @@ test.each([
     expect(wrapper.props("modelValue")).toBe(false);
   },
 );
+
+test("it should drop a beforeClose answer that arrives after it unmounts", async () => {
+  const answer = Promise.withResolvers<boolean>();
+  const beforeClose = vi.fn(() => answer.promise);
+
+  const wrapper = mountModal({
+    props: { beforeClose, modelValue: true, transition: "none" },
+  });
+
+  pressEscape();
+  wrapper.unmount();
+  answer.resolve(true);
+  await flushPromises();
+
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  expect(wrapper.emitted("close")).toBeUndefined();
+});

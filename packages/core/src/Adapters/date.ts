@@ -859,7 +859,9 @@ function weekdayLabelToIndex(label: string | undefined): number {
 /**
  * Builds a `Date` whose wall clock in `timeZone` is `year`/`month`/`day`
  * `hours`:`minutes`:`seconds`. Uses iterative UTC anchoring (good enough for
- * picker UI; prefer luxon/dayjs adapters for exact offsets).
+ * picker UI; prefer luxon/dayjs adapters for exact offsets). A time that a
+ * daylight saving change skips moves forward, so a midnight that does not
+ * exist stays on its day.
  */
 function zonedDateTime(
   year: number,
@@ -871,6 +873,7 @@ function zonedDateTime(
   timeZone: string,
 ): Date {
   let utc = Date.UTC(year, month, day, hours, minutes, seconds);
+  let previous = utc;
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const parts = getZonedParts(new Date(utc), timeZone);
@@ -886,11 +889,14 @@ function zonedDateTime(
     const delta = target - seen;
 
     if (delta === 0) {
-      break;
+      return new Date(utc);
     }
 
+    previous = utc;
     utc += delta;
   }
 
-  return new Date(utc);
+  // A skipped time never matches: the attempts alternate between the instants
+  // before and after the change.
+  return new Date(Math.max(previous, utc));
 }

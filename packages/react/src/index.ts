@@ -499,11 +499,15 @@ export type {
   MenuShadowOverrides,
   MenuSlots,
 } from "@/Components/Menu";
-export { Modal, useModal } from "@/Components/Modal";
+export { Modal, useModal, useModalClose } from "@/Components/Modal";
 export type {
   ModalAlignOverrides,
+  ModalBeforeClose,
+  ModalBeforeCloseContext,
   ModalBlurOverrides,
   ModalClasses,
+  ModalCloseApi,
+  ModalCloseReason,
   ModalCustomProps,
   ModalOwnProps,
   ModalProps,

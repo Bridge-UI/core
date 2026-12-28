@@ -15,7 +15,7 @@ export interface SnackbarColorItem {
   "progressColor": string;
 
   /**
-   * Title text color classes.
+   * Title text color classes. Neutral by default: the icon carries the color.
    */
   "titleColor": string;
 }
@@ -68,39 +68,39 @@ export const colorProps: SnackbarColor = {
     "progressColor": "bg-black dark:bg-white",
     "titleColor": "text-black dark:text-white",
   },
-  "dark": {
-    "iconColor": "text-dark-800 dark:text-dark-200",
-    "progressColor": "bg-dark-800 dark:bg-dark-200",
-    "titleColor": "text-dark-800 dark:text-dark-200",
-  },
   "info": {
     "iconColor": "text-info-800 dark:text-info-200",
     "progressColor": "bg-info-800 dark:bg-info-200",
-    "titleColor": "text-info-800 dark:text-info-200",
+    "titleColor": "text-dark-900 dark:text-dark-100",
+  },
+  "dark": {
+    "iconColor": "text-dark-800 dark:text-dark-200",
+    "progressColor": "bg-dark-800 dark:bg-dark-200",
+    "titleColor": "text-dark-900 dark:text-dark-100",
   },
   "error": {
+    "titleColor": "text-dark-900 dark:text-dark-100",
     "iconColor": "text-error-800 dark:text-error-200",
     "progressColor": "bg-error-800 dark:bg-error-200",
-    "titleColor": "text-error-800 dark:text-error-200",
   },
   "primary": {
+    "titleColor": "text-dark-900 dark:text-dark-100",
     "iconColor": "text-primary-800 dark:text-primary-200",
     "progressColor": "bg-primary-800 dark:bg-primary-200",
-    "titleColor": "text-primary-800 dark:text-primary-200",
   },
   "success": {
+    "titleColor": "text-dark-900 dark:text-dark-100",
     "iconColor": "text-success-800 dark:text-success-200",
     "progressColor": "bg-success-800 dark:bg-success-200",
-    "titleColor": "text-success-800 dark:text-success-200",
   },
   "warning": {
+    "titleColor": "text-dark-900 dark:text-dark-100",
     "iconColor": "text-warning-800 dark:text-warning-200",
     "progressColor": "bg-warning-800 dark:bg-warning-200",
-    "titleColor": "text-warning-800 dark:text-warning-200",
   },
   "secondary": {
+    "titleColor": "text-dark-900 dark:text-dark-100",
     "iconColor": "text-secondary-800 dark:text-secondary-200",
     "progressColor": "bg-secondary-800 dark:bg-secondary-200",
-    "titleColor": "text-secondary-800 dark:text-secondary-200",
   },
 };

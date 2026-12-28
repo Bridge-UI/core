@@ -9,12 +9,14 @@ export {
 export type {
   BridgeDialogActionProps,
   BridgeDialogApi,
+  BridgeDialogConfirmOptions,
   BridgeDialogEntry,
   BridgeDialogHostProps,
   BridgeDialogOpenOptions,
   BridgeDialogShellProps,
   BridgeDialogUpdateOptions,
   DialogAction,
+  DialogActionRole,
   DialogActions,
 } from "@/Actions/Dialog";
 export {
