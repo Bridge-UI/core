@@ -53,6 +53,7 @@ const customProps = derived(() => {
 
 - `componentProps` feeds `useBridgeUIComponent` and `useBridgeUIMergedRegistryClasses`. `customProps` (from `merged`) feeds `mergePartBind` for each part (`root`, `input`, `icon`, …). `inheritedAttrs` goes to the root or the input.
 - Vue: the same contract, with `split.value.componentProps` and `merged.value.customProps`.
+- Vue: a prop that the provider can set is `undefined` in `withDefaults`, and its default goes in the `libDefaults` of the composable. Vue casts a missing boolean to `false`, which would win over the provider.
 - Aliases are fine when needed (`{ componentProps: selectMerged }`).
 - `*BridgeKeys` always includes `"customProps"` when the component exposes it.
 
