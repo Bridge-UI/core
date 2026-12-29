@@ -12,6 +12,7 @@ import {
   getCarouselTrackOffset,
   isCarouselSlideInView,
   resolveCarouselAutoPlayInterval,
+  resolveCarouselKeyAction,
   resolveCarouselSwipeDirection,
   shouldPauseCarouselAutoPlay,
 } from "@/Domain/carousel";
@@ -260,5 +261,39 @@ describe("shouldPauseCarouselAutoPlay", () => {
         reducedMotion: true,
       }),
     ).toBe(true);
+  });
+});
+
+describe("resolveCarouselKeyAction", () => {
+  test("it should follow the axis of the carousel", () => {
+    const vertical = { orientation: "vertical" as const };
+
+    expect(resolveCarouselKeyAction({ key: "ArrowUp" })).toBeUndefined();
+    expect(resolveCarouselKeyAction({ key: "ArrowRight" })).toBe("next");
+    expect(resolveCarouselKeyAction({ key: "ArrowLeft" })).toBe("previous");
+    expect(resolveCarouselKeyAction({ ...vertical, key: "ArrowDown" })).toBe(
+      "next",
+    );
+    expect(resolveCarouselKeyAction({ ...vertical, key: "ArrowUp" })).toBe(
+      "previous",
+    );
+    expect(
+      resolveCarouselKeyAction({ ...vertical, key: "ArrowRight" }),
+    ).toBeUndefined();
+  });
+
+  test("it should mirror the horizontal arrows in RTL", () => {
+    expect(resolveCarouselKeyAction({ rtl: true, key: "ArrowLeft" })).toBe(
+      "next",
+    );
+    expect(resolveCarouselKeyAction({ rtl: true, key: "ArrowRight" })).toBe(
+      "previous",
+    );
+  });
+
+  test("it should go to the ends with Home and End", () => {
+    expect(resolveCarouselKeyAction({ key: "End" })).toBe("last");
+    expect(resolveCarouselKeyAction({ key: "Home" })).toBe("first");
+    expect(resolveCarouselKeyAction({ key: "Enter" })).toBeUndefined();
   });
 });

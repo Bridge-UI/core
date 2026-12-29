@@ -368,3 +368,18 @@ export function restoreLostFocus(element: null | Element): void {
     element.focus();
   }
 }
+
+/**
+ * Whether `target` takes typed text, so its keys are not shortcuts.
+ */
+export function isEditableTarget(target: null | EventTarget): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  if (target.isContentEditable) {
+    return true;
+  }
+
+  return ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
+}

@@ -1,5 +1,5 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isFunction, isNil } from "es-toolkit/compat";
 
 // ** Local Imports
 import type { ChartRenderTheme } from "@/Domain/chart";
@@ -223,4 +223,29 @@ export function prefersReducedMotion(): boolean {
   }
 
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Calls `callback` with the reduced motion preference, now and whenever it
+ * changes. Returns a cleanup function. No-op during SSR.
+ */
+export function observeReducedMotion(
+  callback: (reduced: boolean) => void,
+): () => void {
+  if (!hasWindow() || !isFunction(window.matchMedia)) {
+    return () => {};
+  }
+
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const sync = () => {
+    callback(media.matches);
+  };
+
+  sync();
+  media.addEventListener("change", sync);
+
+  return () => {
+    media.removeEventListener("change", sync);
+  };
 }

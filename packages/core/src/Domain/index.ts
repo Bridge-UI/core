@@ -24,12 +24,14 @@ export {
   isCarouselSlideInView,
   resolveCarouselAutoPlayInterval,
   resolveCarouselGap,
+  resolveCarouselKeyAction,
   resolveCarouselSlidesPerView,
   resolveCarouselSwipeDirection,
   shouldPauseCarouselAutoPlay,
 } from "@/Domain/carousel";
 export type {
   CanMoveCarouselOptions,
+  CarouselKeyAction,
   CarouselOrientation,
   CarouselSwipeOptions,
   CarouselTrackOffsetOptions,

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   normalizeCssColor,
   observeColorScheme,
+  observeReducedMotion,
   prefersReducedMotion,
   readChartTheme,
   readCssBackground,
@@ -98,4 +99,22 @@ describe("prefersReducedMotion", () => {
   test("it should return a boolean", () => {
     expect(typeof prefersReducedMotion()).toBe("boolean");
   });
+});
+
+test("it should report the reduced motion preference and its changes", () => {
+  const media = Object.assign(new EventTarget(), { matches: false });
+  const spy = vi
+    .spyOn(window, "matchMedia")
+    .mockReturnValue(media as unknown as MediaQueryList);
+  const callback = vi.fn();
+  const cleanup = observeReducedMotion(callback);
+
+  media.matches = true;
+  media.dispatchEvent(new Event("change"));
+  cleanup();
+  media.dispatchEvent(new Event("change"));
+
+  expect(callback.mock.calls).toEqual([[false], [true]]);
+
+  spy.mockRestore();
 });
