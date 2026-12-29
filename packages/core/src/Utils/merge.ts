@@ -3,6 +3,7 @@ import type { ClassValue } from "clsx";
 import clsx from "clsx";
 import {
   compact,
+  defaults,
   find,
   flatMap,
   get,
@@ -229,23 +230,9 @@ export function applyBridgeUIRegistryDefaults<P extends object>({
   components: null | undefined | BridgeUIComponentsConfig;
   props: P;
 }): P {
-  const resolved = { ...props };
+  const registryProps = get(components, [componentName, "defaultProps"], {});
 
-  for (const key of bridgeKeys) {
-    if (isUndefined(resolved[key])) {
-      const value = getBridgeUIRegistryDefaultProp<P[keyof P]>({
-        components,
-        componentName,
-        prop: String(key),
-      });
-
-      if (!isUndefined(value)) {
-        resolved[key] = value;
-      }
-    }
-  }
-
-  return resolved;
+  return defaults({ ...props }, pick(registryProps, bridgeKeys)) as P;
 }
 
 /**
