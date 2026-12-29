@@ -268,8 +268,8 @@ describe("resolveCarouselKeyAction", () => {
   test("it should follow the axis of the carousel", () => {
     const vertical = { orientation: "vertical" as const };
 
-    expect(resolveCarouselKeyAction({ key: "ArrowUp" })).toBeUndefined();
     expect(resolveCarouselKeyAction({ key: "ArrowRight" })).toBe("next");
+    expect(resolveCarouselKeyAction({ key: "ArrowUp" })).toBeUndefined();
     expect(resolveCarouselKeyAction({ key: "ArrowLeft" })).toBe("previous");
     expect(resolveCarouselKeyAction({ ...vertical, key: "ArrowDown" })).toBe(
       "next",

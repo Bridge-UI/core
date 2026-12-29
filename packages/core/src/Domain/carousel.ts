@@ -473,19 +473,23 @@ export function resolveCarouselKeyAction({
   }
 
   if (orientation === "vertical") {
+    if (key === "ArrowUp") {
+      return "previous";
+    }
+
     if (key === "ArrowDown") {
       return "next";
     }
 
-    return key === "ArrowUp" ? "previous" : undefined;
+    return undefined;
   }
 
-  if (key === "ArrowRight") {
-    return rtl ? "previous" : "next";
+  if (key === (rtl ? "ArrowLeft" : "ArrowRight")) {
+    return "next";
   }
 
-  if (key === "ArrowLeft") {
-    return rtl ? "next" : "previous";
+  if (key === (rtl ? "ArrowRight" : "ArrowLeft")) {
+    return "previous";
   }
 
   return undefined;
