@@ -18,6 +18,7 @@ import type {
   DateRangeFieldOwnProps,
 } from "@/Components/DateRangeField/dateRangeField.types";
 import { usePickerField } from "@/Components/FormField/composables/usePickerField";
+import { usePickerFieldProps } from "@/Utils";
 import { useBreakpoint } from "@/Utils/useBreakpoint";
 
 const dateRangeFieldBridgeKeys = [
@@ -64,8 +65,10 @@ export function useDateRangeField(
     });
   });
 
-  const dateOnly = computed(() => {
-    return split.value.componentProps;
+  const dateOnly = usePickerFieldProps({
+    componentName: "DateRangeField",
+    bridgeKeys: dateRangeFieldBridgeKeys,
+    props: () => split.value.componentProps,
   });
 
   const timeZone = computed((): string | undefined => {

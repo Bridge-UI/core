@@ -1,0 +1,193 @@
+// ** External Imports
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as mount,
+} from "@testing-library/react";
+import type { ElementType } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+// ** Core Imports
+import type { BridgeUIComponentsConfig } from "@bridge-ui/core/Config";
+import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
+
+// ** Local Imports
+import { ColorField } from "@/Components/ColorField";
+import { DateField } from "@/Components/DateField";
+import { DateRangeField } from "@/Components/DateRangeField";
+import { DateTimeField } from "@/Components/DateTimeField";
+import { DateTimeRangeField } from "@/Components/DateTimeRangeField";
+import { TimeField } from "@/Components/TimeField";
+import { TimeRangeField } from "@/Components/TimeRangeField";
+import { BridgeUIProvider } from "@/Provider";
+
+// The pickers mark the current day, which can change between two renders.
+beforeEach(() => {
+  vi.useFakeTimers({ now: day, toFake: ["Date"] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+type Case = {
+  component: ElementType;
+  name: keyof BridgeUIComponentsConfig;
+  value: unknown;
+  values: Record<string, unknown>;
+};
+
+const calendar = {
+  hideYears: true,
+  hideMonths: true,
+  hideWeekdays: true,
+  hideOutsideDays: true,
+};
+
+const clock = { ampm: true, interval: 15, showSeconds: true };
+
+const day = new Date(2026, 0, 15, 10, 30);
+const dayRange = [day, new Date(2026, 1, 20, 16, 45)];
+
+const cases: Case[] = [
+  {
+    value: day,
+    name: "DateField",
+    component: DateField,
+    values: {
+      ...calendar,
+      editable: true,
+      startOfWeek: 1,
+      granularity: "month",
+    },
+  },
+  {
+    value: dayRange,
+    name: "DateRangeField",
+    component: DateRangeField,
+    values: {
+      ...calendar,
+      editable: true,
+      startOfWeek: 1,
+      orientation: "vertical",
+    },
+  },
+  {
+    value: day,
+    name: "DateTimeField",
+    component: DateTimeField,
+    values: { ...calendar, ...clock, editable: true, startOfWeek: 1 },
+  },
+  {
+    value: dayRange,
+    name: "DateTimeRangeField",
+    component: DateTimeRangeField,
+    values: {
+      ...calendar,
+      ...clock,
+      editable: true,
+      startOfWeek: 1,
+      orientation: "vertical",
+    },
+  },
+  {
+    value: day,
+    name: "TimeField",
+    component: TimeField,
+    values: { ...clock, editable: true },
+  },
+  {
+    value: dayRange,
+    name: "TimeRangeField",
+    component: TimeRangeField,
+    values: { ...clock, editable: true },
+  },
+  {
+    value: "#ff0000",
+    name: "ColorField",
+    component: ColorField,
+    values: { alpha: true, format: "rgb", editable: true, showSwatch: false },
+  },
+];
+
+const rows = cases.flatMap(({ values, ...item }) => {
+  return Object.entries(values).map(([prop, value]) => {
+    return { ...item, prop, setting: value };
+  });
+});
+
+/**
+ * Drops the generated ids, which change on every render.
+ */
+function readBody() {
+  return document.body.innerHTML.replace(
+    / (id|for|name|aria-[a-z]+)="[^"]*(_r_|v-)[^"]*"/g,
+    "",
+  );
+}
+
+async function render(
+  { name, value, component: Field }: Omit<Case, "values">,
+  defaultProps: Record<string, unknown>,
+  ownProps: Record<string, unknown>,
+  components: BridgeUIComponentsConfig = {},
+) {
+  const { container } = mount(
+    <BridgeUIProvider components={{ ...components, [name]: { defaultProps } }}>
+      <Field value={value} overlay="menu" {...ownProps} />
+    </BridgeUIProvider>,
+  );
+
+  await act(async () => {
+    fireEvent.focus(container.querySelector("input")!);
+  });
+
+  const html = readBody();
+
+  cleanup();
+  resetLayerStackForTests();
+  document.body.innerHTML = "";
+
+  return html;
+}
+
+test.each(rows)(
+  "it should apply $prop from the defaultProps of $name in the provider",
+  async ({ prop, setting, ...item }) => {
+    const initial = await render(item, {}, {});
+    const fromProp = await render(item, {}, { [prop]: setting });
+    const fromProvider = await render(item, { [prop]: setting }, {});
+
+    expect(fromProvider).toBe(fromProp);
+    expect(fromProvider).not.toBe(initial);
+  },
+);
+
+test("it should let the prop of the field win over the provider", async () => {
+  const item = { value: day, component: DateField, name: "DateField" as const };
+
+  const initial = await render(item, {}, {});
+  const overridden = await render(
+    item,
+    { hideWeekdays: true },
+    { hideWeekdays: false },
+  );
+
+  expect(overridden).toBe(initial);
+});
+
+test("it should let the default of the field win over the one of the picker", async () => {
+  const item = { value: day, component: DateField, name: "DateField" as const };
+
+  const initial = await render(item, {}, {});
+  const resolved = await render(
+    item,
+    { hideWeekdays: false },
+    {},
+    { DatePicker: { defaultProps: { hideWeekdays: true } } },
+  );
+
+  expect(resolved).toBe(initial);
+});

@@ -17,7 +17,7 @@ import type {
   DateTimeRangeFieldProps,
 } from "@/Components/DateTimeRangeField/dateTimeRangeField.types";
 import { usePickerField } from "@/Components/FormField/hooks/usePickerField";
-import { derived, useBreakpoint } from "@/Utils";
+import { derived, useBreakpoint, usePickerFieldProps } from "@/Utils";
 
 const dateTimeRangeFieldBridgeKeys = [
   "ampm",
@@ -87,12 +87,18 @@ export function useDateTimeRangeField(props: DateTimeRangeFieldProps) {
 
   const { day: daySlot, footer: footerSlot, ...formFieldSlots } = slots ?? {};
 
-  const { inheritedAttrs, componentProps: dateTimeOnly } = splitComponentProps<
+  const { inheritedAttrs, componentProps } = splitComponentProps<
     DateTimeRangeFieldProps,
     typeof dateTimeRangeFieldBridgeKeys
   >({
     bridgeKeys: dateTimeRangeFieldBridgeKeys,
     props: propsForSplit as DateTimeRangeFieldProps,
+  });
+
+  const dateTimeOnly = usePickerFieldProps({
+    props: componentProps,
+    componentName: "DateTimeRangeField",
+    bridgeKeys: dateTimeRangeFieldBridgeKeys,
   });
 
   const timeZone = derived((): string | undefined => {

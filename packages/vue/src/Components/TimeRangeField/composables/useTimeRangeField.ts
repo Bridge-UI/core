@@ -18,6 +18,7 @@ import type {
   TimeRangeFieldEmits,
   TimeRangeFieldOwnProps,
 } from "@/Components/TimeRangeField/timeRangeField.types";
+import { usePickerFieldProps } from "@/Utils";
 
 const timeRangeFieldBridgeKeys = [
   "ampm",
@@ -72,8 +73,10 @@ export function useTimeRangeField(
     });
   });
 
-  const timeOnly = computed(() => {
-    return split.value.componentProps;
+  const timeOnly = usePickerFieldProps({
+    componentName: "TimeRangeField",
+    bridgeKeys: timeRangeFieldBridgeKeys,
+    props: () => split.value.componentProps,
   });
 
   const timeZone = computed((): string | undefined => {

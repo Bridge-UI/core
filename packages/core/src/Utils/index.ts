@@ -4,6 +4,7 @@ export {
   BRIDGE_UI_FORM_COMPONENT_NAMES,
   BRIDGE_UI_FORM_SHAPE_ROUNDED_NAMES,
   adjustAutosizeTextareaHeight,
+  applyBridgeUIRegistryDefaults,
   cn,
   createMergeNestedComponentProps,
   createMergePartBind,

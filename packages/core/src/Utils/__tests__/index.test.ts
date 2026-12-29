@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 // ** Local Imports
 import type { BridgeUIComponentsConfig } from "@/Config/types";
 import {
+  applyBridgeUIRegistryDefaults,
   cn,
   createMergeNestedComponentProps,
   createMergePartBind,
@@ -782,4 +783,35 @@ test("it should join id reference lists without duplicates", () => {
   expect(joinIdRefs()).toBeUndefined();
   expect(joinIdRefs("a", undefined, "  ")).toBe("a");
   expect(joinIdRefs("a b", "b  c", null, "a")).toBe("a b c");
+});
+
+test("it should fill the props left out with the registry defaults", () => {
+  const props: Record<string, unknown> = {
+    range: undefined,
+    hideYears: false,
+  };
+
+  const resolved = applyBridgeUIRegistryDefaults({
+    props,
+    componentName: "DateField",
+    bridgeKeys: ["range", "hideYears", "granularity"],
+    components: {
+      FormField: { defaultProps: { size: "lg" } },
+      DateField: { defaultProps: { size: "sm", range: true, hideYears: true } },
+    },
+  });
+
+  expect(props.range).toBeUndefined();
+  expect(resolved).toEqual({ range: true, hideYears: false });
+});
+
+test("it should keep the props when there is no registry", () => {
+  const resolved = applyBridgeUIRegistryDefaults({
+    components: null,
+    bridgeKeys: ["range"],
+    componentName: "DateField",
+    props: { range: undefined },
+  });
+
+  expect(resolved).toEqual({ range: undefined });
 });

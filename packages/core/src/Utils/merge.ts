@@ -214,6 +214,41 @@ export function getBridgeUIRegistryDefaultProp<T>({
 }
 
 /**
+ * Fills the props the instance left out with the registry `defaultProps` of the
+ * component. Only `bridgeKeys` are read, so the defaults of the chrome (`size`,
+ * `color`, …) stay with the component that renders it.
+ */
+export function applyBridgeUIRegistryDefaults<P extends object>({
+  props,
+  bridgeKeys,
+  components,
+  componentName,
+}: {
+  bridgeKeys: ReadonlyArray<keyof P>;
+  componentName: keyof BridgeUIComponentsConfig;
+  components: null | undefined | BridgeUIComponentsConfig;
+  props: P;
+}): P {
+  const resolved = { ...props };
+
+  for (const key of bridgeKeys) {
+    if (isUndefined(resolved[key])) {
+      const value = getBridgeUIRegistryDefaultProp<P[keyof P]>({
+        components,
+        componentName,
+        prop: String(key),
+      });
+
+      if (!isUndefined(value)) {
+        resolved[key] = value;
+      }
+    }
+  }
+
+  return resolved;
+}
+
+/**
  * Props that must not be deep-merged (`toMerged` / `es-toolkit`).
  * React nodes, DOM nodes, and refs can be plain objects with cycles
  * (e.g. fiber `_owner`) and would throw RangeError on merge.
