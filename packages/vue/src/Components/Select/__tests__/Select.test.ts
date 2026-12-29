@@ -675,32 +675,55 @@ test("it should not submit a disabled or empty Select", () => {
   expect(hiddenValues(disabled, "disabled")).toEqual([]);
 });
 
-test("it should match the field width from the provider and let the field override it", async () => {
-  for (const matchWidth of [undefined, false]) {
-    const wrapper = mount(BridgeUIProvider, {
-      attachTo: document.body,
-      props: {
-        components: { Listbox: { defaultProps: { matchWidth: true } } },
+test("it should match the field width when the provider sets matchWidth", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(SelectField, {
+          options,
+          overlay: "menu",
+        });
       },
-      slots: {
-        default: () => {
-          return h(SelectField, {
-            options,
-            overlay: "menu",
-            customProps: isNil(matchWidth) ? {} : { listbox: { matchWidth } },
-          });
-        },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await wrapper.get('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  const panel = document.body.querySelector('[role="menu"]');
+
+  expect(panel?.className).toContain("w-full");
+});
+
+test("it should let the field override the matchWidth of the provider", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(SelectField, {
+          options,
+          overlay: "menu",
+          customProps: { listbox: { matchWidth: false } },
+        });
       },
-    });
+    },
+  });
 
-    await wrapper.get('[role="combobox"]').trigger("click");
-    await flushPromises();
+  mountedWrappers.push(wrapper);
 
-    const panel = document.body.querySelector('[role="menu"]');
+  await wrapper.get('[role="combobox"]').trigger("click");
+  await flushPromises();
 
-    expect(panel?.className).toContain(isNil(matchWidth) ? "w-full" : "w-max");
+  const panel = document.body.querySelector('[role="menu"]');
 
-    wrapper.unmount();
-    await flushPromises();
-  }
+  expect(panel?.className).toContain("w-max");
 });

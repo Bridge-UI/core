@@ -253,9 +253,11 @@ function render(
           { default: content ?? (() => "Content") },
         );
 
-        return parent
-          ? h(parent, parentProps, { default: () => child })
-          : child;
+        if (!parent) {
+          return child;
+        }
+
+        return h(parent, parentProps, { default: () => child });
       },
     },
   });
