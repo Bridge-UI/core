@@ -3,7 +3,9 @@
   "license": "MIT",
   "version": "0.31.0",
   "author": "BridgeUI",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "name": "@bridge-ui/core",
   "homepage": "https://github.com/Bridge-UI/core#readme",
   "description": "Shared types, design tokens, and utilities for Bridge UI.",
