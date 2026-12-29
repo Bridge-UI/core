@@ -3,6 +3,10 @@ import { get, omit } from "es-toolkit/compat";
 import { useId, useMemo } from "react";
 
 // ** Core Imports
+import {
+  getFormFieldMessageIds,
+  resolveFormFieldMessages,
+} from "@bridge-ui/core/Domain";
 import { baseFieldSizeProps as sizeProps } from "@bridge-ui/core/Tokens";
 import {
   cn,
@@ -163,47 +167,29 @@ export function useBaseField(
     return get(classes, merged.size ?? "md");
   }, [merged.size, registryName, bridgeBaseField, bridgeBaseFieldChrome]);
 
-  const reservesErrorMessageSpace = derived(() => {
-    return (
-      !merged.hideErrorMessage &&
-      !hasSlotOrProp(slots, "description", merged.description)
-    );
+  const messages = derived(() => {
+    return resolveFormFieldMessages({
+      invalid: invalidated,
+      hideErrorMessage: merged.hideErrorMessage,
+      showDescriptionOnError: merged.showDescriptionOnError,
+      hasDescription: hasSlotOrProp(slots, "description", merged.description),
+      hasErrorMessage: hasSlotOrProp(
+        slots,
+        "errorMessage",
+        merged.errorMessage,
+      ),
+    });
   });
 
-  const showErrorMessageContent = derived(() => {
-    return (
-      invalidated &&
-      !merged.hideErrorMessage &&
-      hasSlotOrProp(slots, "errorMessage", merged.errorMessage)
-    );
-  });
-
-  const showDescriptionContent = derived(() => {
-    if (!hasSlotOrProp(slots, "description", merged.description)) {
-      return false;
-    }
-
-    if (!showErrorMessageContent) {
-      return true;
-    }
-
-    return merged.showDescriptionOnError === true;
-  });
-
-  const showErrorMessageRow = derived(() => {
-    return showErrorMessageContent || reservesErrorMessageSpace;
-  });
+  const {
+    showErrorMessageRow,
+    showDescriptionContent,
+    showErrorMessageContent,
+    reservesErrorMessageSpace,
+  } = messages;
 
   const ariaDescribedBy = derived(() => {
-    const ids: string[] = [];
-
-    if (showDescriptionContent) {
-      ids.push(`${controlId}-description`);
-    }
-
-    if (showErrorMessageContent) {
-      ids.push(`${controlId}-error`);
-    }
+    const ids = getFormFieldMessageIds(controlId, messages);
 
     return ids.length > 0 ? ids.join(" ") : undefined;
   });
