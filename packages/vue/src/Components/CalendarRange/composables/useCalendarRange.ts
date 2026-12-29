@@ -103,6 +103,8 @@ export function useCalendarRange(
   const adapter = useDateAdapter();
   const resolveMessage = useResolveMessage();
 
+  const uncontrolledPreview = ref<Date | null>(null);
+
   const split = computed(() => {
     return splitComponentProps<
       CalendarRangeOwnProps,
@@ -164,8 +166,6 @@ export function useCalendarRange(
     return !isNil(propsValue.value.previewDate);
   });
 
-  const uncontrolledPreview = ref<Date | null>(null);
-
   const granularity = computed(() => {
     return merged.value.granularity ?? "day";
   });
@@ -182,12 +182,16 @@ export function useCalendarRange(
     initialView:
       merged.value.defaultView ??
       calendarPanelViewFromGranularity(granularity.value),
-    viewDate: () => {
-      return isViewDateControlled.value ? propsValue.value.viewDate : undefined;
-    },
     initialViewDate:
       propsValue.value.viewDate ??
       resolveCalendarFocusDate(model.value, adapter.value, timeZone.value),
+    viewDate: () => {
+      if (!isViewDateControlled.value) {
+        return undefined;
+      }
+
+      return propsValue.value.viewDate;
+    },
     onCommit: (date) => {
       handleChange(
         applyDateSelection({

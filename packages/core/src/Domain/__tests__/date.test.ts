@@ -687,13 +687,13 @@ describe("resolveCalendarPanelCell", () => {
   };
 
   test("it should select the tile of value when the panel only navigates", () => {
+    expect(resolveCalendarPanelCell(year, base).selected).toBe(false);
     expect(resolveCalendarPanelCell(year, { ...base, value: 2021 })).toEqual({
       preview: false,
       selected: true,
       disabled: false,
       state: "selected",
     });
-    expect(resolveCalendarPanelCell(year, base).selected).toBe(false);
   });
 
   test("it should prefer the selection to value when the panel commits", () => {

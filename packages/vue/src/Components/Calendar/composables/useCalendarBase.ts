@@ -106,11 +106,12 @@ export function useCalendarBase(options: UseCalendarBaseOptions) {
   const adapter = useDateAdapter();
   const resolveMessage = useResolveMessage();
 
+  const rootRef = ref<null | HTMLElement>(null);
+  const yearPageStart = ref<null | number>(null);
+
   const config = computed(() => {
     return toValue(options.config);
   });
-
-  const yearPageStart = ref<null | number>(null);
 
   const uncontrolledView = ref<CalendarView>(
     resolveCalendarPanelView({
@@ -124,8 +125,6 @@ export function useCalendarBase(options: UseCalendarBaseOptions) {
   const uncontrolledViewDate = ref<Date>(
     adapter.value.startOfMonth(options.initialViewDate, config.value.timeZone),
   );
-
-  const rootRef = ref<null | HTMLElement>(null);
 
   const view = computed((): CalendarView => {
     return resolveCalendarPanelView({

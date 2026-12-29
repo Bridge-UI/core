@@ -176,19 +176,27 @@ export function useCalendar(
   const base = useCalendarBase({
     onViewChange: (next) => emit("viewChange", next),
     onViewDateChange: (next) => emit("viewDateChange", next),
-    view: () => {
-      return isViewControlled.value ? propsValue.value.view : undefined;
-    },
-    viewDate: () => {
-      return isViewDateControlled.value ? propsValue.value.viewDate : undefined;
-    },
     initialViewDate:
       propsValue.value.viewDate ??
       resolveCalendarFocusDate(model.value, adapter.value, timeZone.value),
+    view: () => {
+      if (!isViewControlled.value) {
+        return undefined;
+      }
+
+      return propsValue.value.view;
+    },
     initialView:
       propsValue.value.view ??
       merged.value.defaultView ??
       calendarPanelViewFromGranularity(granularity.value),
+    viewDate: () => {
+      if (!isViewDateControlled.value) {
+        return undefined;
+      }
+
+      return propsValue.value.viewDate;
+    },
     onCommit: (date) => {
       handleChange(
         applyDateSelection({
