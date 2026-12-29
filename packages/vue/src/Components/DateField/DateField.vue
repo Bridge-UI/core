@@ -35,8 +35,17 @@ const model = defineModel<DatePickerModel>();
 const props = withDefaults(defineProps<DateFieldOwnProps>(), {
   fill: undefined,
   clearable: false,
-  showErrorIcon: true,
+  range: undefined,
+  editable: undefined,
+  multiple: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  hideWeekdays: undefined,
+  showErrorIcon: undefined,
+  hideOutsideDays: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<DatePickerModel>(props.defaultValue ?? null);

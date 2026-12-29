@@ -8,10 +8,10 @@ defineSlots<TableSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TableOwnProps>(), {
-  full: true,
-  striped: false,
-  hoverable: false,
-  stickyHeader: false,
+  full: undefined,
+  striped: undefined,
+  hoverable: undefined,
+  stickyHeader: undefined,
 });
 
 const { wrapBind, rootBind, tableBind } = useTable(props, {

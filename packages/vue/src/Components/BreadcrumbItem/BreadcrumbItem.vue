@@ -14,8 +14,8 @@ defineSlots<BreadcrumbItemSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<BreadcrumbItemOwnProps<T>>(), {
-  current: false,
-  disabled: false,
+  current: undefined,
+  disabled: undefined,
 });
 
 const {

@@ -28,7 +28,10 @@ defineOptions({ inheritAttrs: false });
 const emit = defineEmits<SliderEmits>();
 
 const props = withDefaults(defineProps<SliderOwnProps>(), {
-  showTooltip: true,
+  showStops: undefined,
+  showTooltip: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const model = defineModel<number | undefined | SliderRangeValue>({

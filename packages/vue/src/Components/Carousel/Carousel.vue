@@ -12,7 +12,8 @@ defineOptions({ inheritAttrs: false });
 defineSlots<CarouselSlots>();
 
 const props = withDefaults(defineProps<CarouselOwnProps>(), {
-  indicators: true,
+  loop: undefined,
+  indicators: undefined,
 });
 
 const index = defineModel<number>("index");

@@ -35,8 +35,15 @@ const model = defineModel<null | DateRangeValue>();
 const props = withDefaults(defineProps<DateRangeFieldOwnProps>(), {
   fill: undefined,
   clearable: false,
-  showErrorIcon: true,
+  editable: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  hideWeekdays: undefined,
+  showErrorIcon: undefined,
+  hideOutsideDays: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | DateRangeValue>(

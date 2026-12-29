@@ -40,10 +40,12 @@ const props = withDefaults(defineProps<AutocompleteOwnProps>(), {
   freeSolo: true,
   clearable: false,
   searchable: true,
-  showErrorIcon: true,
   showFooter: undefined,
   minItemsForSearch: 11,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
   persistentPlaceholder: false,
+  showDescriptionOnError: undefined,
 });
 
 const resolveMessage = useResolveMessage();

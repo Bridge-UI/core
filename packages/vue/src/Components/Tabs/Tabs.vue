@@ -22,7 +22,7 @@ const emit = defineEmits<TabsEmits>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TabsOwnProps>(), {
-  keepMounted: true,
+  keepMounted: undefined,
 });
 
 const model = defineModel<string>({ default: "" });

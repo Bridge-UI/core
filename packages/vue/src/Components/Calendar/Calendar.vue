@@ -28,7 +28,13 @@ const emit = defineEmits<CalendarEmits>();
 
 const model = defineModel<DatePickerModel>();
 
-const props = defineProps<CalendarOwnProps>();
+const props = withDefaults(defineProps<CalendarOwnProps>(), {
+  fill: undefined,
+  hideYears: undefined,
+  hideMonths: undefined,
+  hideWeekdays: undefined,
+  hideOutsideDays: undefined,
+});
 
 const uncontrolledValue = ref<DatePickerModel>(props.defaultValue ?? null);
 

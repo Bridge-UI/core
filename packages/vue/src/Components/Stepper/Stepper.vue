@@ -14,7 +14,7 @@ const emit = defineEmits<StepperEmits>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<StepperOwnProps>(), {
-  linear: true,
+  linear: undefined,
 });
 
 const model = defineModel<number>({ default: 0 });

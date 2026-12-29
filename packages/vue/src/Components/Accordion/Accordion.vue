@@ -17,8 +17,8 @@ defineOptions({ inheritAttrs: false });
 const emit = defineEmits<AccordionEmits>();
 
 const props = withDefaults(defineProps<AccordionOwnProps>(), {
-  disabled: false,
-  multiple: false,
+  disabled: undefined,
+  multiple: undefined,
 });
 
 const model = defineModel<AccordionValue>({ default: "" });

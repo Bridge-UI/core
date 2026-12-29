@@ -25,6 +25,8 @@ const model = defineModel<null | string>();
 const emit = defineEmits<ColorPickerEmits>();
 
 const props = withDefaults(defineProps<ColorPickerOwnProps>(), {
+  fill: undefined,
+  alpha: undefined,
   showFooter: undefined,
 });
 

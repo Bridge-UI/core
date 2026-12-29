@@ -32,9 +32,13 @@ const emit = defineEmits<ColorFieldEmits>();
 const props = withDefaults(defineProps<ColorFieldOwnProps>(), {
   fill: undefined,
   clearable: false,
-  showSwatch: true,
-  showErrorIcon: true,
+  alpha: undefined,
+  editable: undefined,
+  showSwatch: undefined,
   showFooter: undefined,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | string>(props.defaultValue ?? null);

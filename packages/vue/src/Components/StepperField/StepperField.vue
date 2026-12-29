@@ -27,7 +27,10 @@ const resolveMessage = useResolveMessage();
 
 const model = defineModel<null | number | string>();
 
-const props = defineProps<StepperFieldOwnProps>();
+const props = withDefaults(defineProps<StepperFieldOwnProps>(), {
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
+});
 
 const {
   isSplit,

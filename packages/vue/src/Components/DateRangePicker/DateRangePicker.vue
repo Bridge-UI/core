@@ -25,7 +25,13 @@ const emit = defineEmits<DateRangePickerEmits>();
 const model = defineModel<null | DateRangeValue>();
 
 const props = withDefaults(defineProps<DateRangePickerOwnProps>(), {
+  fill: undefined,
+  error: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  hideWeekdays: undefined,
+  hideOutsideDays: undefined,
 });
 
 const uncontrolledValue = ref<null | DateRangeValue>(

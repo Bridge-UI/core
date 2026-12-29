@@ -14,7 +14,9 @@ defineSlots<RatingSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<RatingOwnProps>();
+const props = withDefaults(defineProps<RatingOwnProps>(), {
+  hideErrorMessage: undefined,
+});
 
 const model = defineModel<null | number | undefined>();
 

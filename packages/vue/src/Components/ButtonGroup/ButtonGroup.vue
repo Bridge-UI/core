@@ -11,8 +11,8 @@ defineSlots<ButtonGroupSlots>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ButtonGroupOwnProps>(), {
-  full: false,
-  separator: true,
+  full: undefined,
+  separator: undefined,
 });
 
 const { rootBind } = useButtonGroup(props, {

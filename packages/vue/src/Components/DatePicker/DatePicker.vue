@@ -25,7 +25,15 @@ const emit = defineEmits<DatePickerEmits>();
 const model = defineModel<DatePickerModel>();
 
 const props = withDefaults(defineProps<DatePickerOwnProps>(), {
+  fill: undefined,
+  error: undefined,
+  range: undefined,
+  multiple: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  hideWeekdays: undefined,
+  hideOutsideDays: undefined,
 });
 
 const uncontrolledValue = ref<DatePickerModel>(props.defaultValue ?? null);

@@ -81,14 +81,14 @@ const props = withDefaults(
     >
   >(),
   {
-    full: true,
     loading: false,
-    striped: false,
-    hoverable: false,
+    full: undefined,
     resizable: false,
     showSearch: false,
+    striped: undefined,
     reorderable: false,
     stickyHeader: false,
+    hoverable: undefined,
     filterOverlay: "auto",
     columnsOverlay: "auto",
     showActiveFilters: false,

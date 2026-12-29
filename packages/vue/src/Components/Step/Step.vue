@@ -9,7 +9,10 @@ defineSlots<StepSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<StepOwnProps>();
+const props = withDefaults(defineProps<StepOwnProps>(), {
+  error: undefined,
+  disabled: undefined,
+});
 
 const {
   slots,

@@ -18,11 +18,11 @@ defineOptions({ inheritAttrs: false });
 const emit = defineEmits<PaginationEmits>();
 
 const props = withDefaults(defineProps<PaginationOwnProps>(), {
-  disabled: false,
   hasNext: undefined,
-  hideNextButton: false,
-  hidePrevButton: false,
+  disabled: undefined,
   hasPrevious: undefined,
+  hideNextButton: undefined,
+  hidePrevButton: undefined,
 });
 
 const model = defineModel<number>({ default: 1 });

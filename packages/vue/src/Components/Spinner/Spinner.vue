@@ -5,7 +5,10 @@ import type { SpinnerOwnProps } from "@/Components/Spinner/spinner.types";
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<SpinnerOwnProps>();
+const props = withDefaults(defineProps<SpinnerOwnProps>(), {
+  enableTrack: undefined,
+  disableShrink: undefined,
+});
 
 const { svgBind, rootBind, trackBind, circleBind, enableTrack } = useSpinner(
   props,

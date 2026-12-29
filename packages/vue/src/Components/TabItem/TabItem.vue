@@ -15,7 +15,9 @@ const slots = useSlots();
 
 defineOptions({ name: "TabItem", inheritAttrs: false });
 
-const props = defineProps<TabItemOwnProps>();
+const props = withDefaults(defineProps<TabItemOwnProps>(), {
+  keepMounted: undefined,
+});
 
 useTabItem(props, slots);
 </script>

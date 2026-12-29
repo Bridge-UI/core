@@ -14,7 +14,7 @@ const emit = defineEmits<SidebarProviderEmits>();
 defineOptions({ inheritAttrs: false, name: "SidebarProvider" });
 
 const props = withDefaults(defineProps<SidebarProviderOwnProps>(), {
-  defaultOpen: true,
+  defaultOpen: undefined,
 });
 
 const open = defineModel<boolean | undefined>({ default: undefined });

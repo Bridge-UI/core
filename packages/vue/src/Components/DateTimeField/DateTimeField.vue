@@ -31,9 +31,18 @@ const emit = defineEmits<DateTimeFieldEmits>();
 
 const props = withDefaults(defineProps<DateTimeFieldOwnProps>(), {
   fill: undefined,
+  ampm: undefined,
   clearable: false,
-  showErrorIcon: true,
+  editable: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  showSeconds: undefined,
+  hideWeekdays: undefined,
+  showErrorIcon: undefined,
+  hideOutsideDays: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<Date | null>(props.defaultValue ?? null);

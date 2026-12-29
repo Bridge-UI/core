@@ -23,6 +23,8 @@ const model = defineModel<null | number | undefined>();
 
 const props = withDefaults(defineProps<NumberFieldOwnProps>(), {
   step: 1,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | number | undefined>(props.defaultValue);

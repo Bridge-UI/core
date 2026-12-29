@@ -18,7 +18,10 @@ const emit = defineEmits<OtpFieldEmits>();
 
 const model = defineModel<null | string | undefined>();
 
-const props = defineProps<OtpFieldOwnProps>();
+const props = withDefaults(defineProps<OtpFieldOwnProps>(), {
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
+});
 
 const api = useOtpField(props, model, {
   onChange: (value) => emit("change", value),

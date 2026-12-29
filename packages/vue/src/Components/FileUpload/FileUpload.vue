@@ -41,7 +41,9 @@ const emit = defineEmits<FileUploadEmits>();
 
 const model = defineModel<FileUploadBoundModel>();
 
-const props = defineProps<FileUploadOwnProps<Multiple>>();
+const props = withDefaults(defineProps<FileUploadOwnProps<Multiple>>(), {
+  multiple: undefined,
+});
 
 const uncontrolled = ref<FileUploadBoundModel>(
   props.defaultValue ?? (null as FileUploadBoundModel),

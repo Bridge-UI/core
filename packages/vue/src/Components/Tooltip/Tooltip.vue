@@ -22,12 +22,12 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<TooltipOwnProps>(), {
   offset: 8,
   size: "md",
-  arrow: true,
   rounded: "md",
   closeDelay: 0,
   openDelay: 200,
   anchorEl: null,
   disabled: false,
+  arrow: undefined,
   placement: "top",
   strategy: "fixed",
   teleportTo: "body",

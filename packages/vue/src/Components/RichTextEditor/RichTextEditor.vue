@@ -31,7 +31,9 @@ const model = defineModel<RichTextValue>();
 const emit = defineEmits<RichTextEditorEmits>();
 
 const props = withDefaults(defineProps<RichTextEditorOwnProps>(), {
-  showErrorIcon: true,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const contentRef = useTemplateRef<HTMLDivElement>("content");

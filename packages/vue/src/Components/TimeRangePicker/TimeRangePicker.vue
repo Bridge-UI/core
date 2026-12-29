@@ -26,7 +26,11 @@ const emit = defineEmits<TimeRangePickerEmits>();
 const model = defineModel<null | TimeRangeValue>();
 
 const props = withDefaults(defineProps<TimeRangePickerOwnProps>(), {
+  ampm: undefined,
+  fill: undefined,
+  error: undefined,
   showFooter: undefined,
+  showSeconds: undefined,
 });
 
 const uncontrolledValue = ref<null | TimeRangeValue>(
