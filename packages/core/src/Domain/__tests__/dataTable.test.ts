@@ -17,6 +17,7 @@ import {
   clampDataTableColumnWidth,
   createDataTableRangeFilter,
   filterDataTableFilterOptions,
+  filterDataTableRows,
   flattenDataTableFilterOptionValues,
   getDataTableAriaSort,
   getDataTableChromeTextClass,
@@ -75,6 +76,7 @@ import {
   isDataTableValueInRange,
   isDataTableVisibilityEnabled,
   matchDataTableSearch,
+  matchesDataTableFilterValues,
   moveDataTableColumn,
   resolveDataTableColumnOrder,
   resolveDataTableRowId,
@@ -1381,5 +1383,53 @@ describe("resolveDataTableColumnOrder", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("matchesDataTableFilterValues", () => {
+  test("it should match every value without a filter", () => {
+    expect(matchesDataTableFilterValues("a", [])).toBe(true);
+    expect(matchesDataTableFilterValues("a", undefined)).toBe(true);
+  });
+
+  test("it should compare the values as text", () => {
+    expect(matchesDataTableFilterValues(1, ["1"])).toBe(true);
+    expect(matchesDataTableFilterValues(null, [""])).toBe(true);
+    expect(matchesDataTableFilterValues("a", ["b"])).toBe(false);
+  });
+});
+
+describe("filterDataTableRows", () => {
+  type Person = { age: number; name: string };
+
+  const ana = { original: { age: 30, name: "Ana" } };
+  const bia = { original: { age: 20, name: "Bia" } };
+  const base = {
+    query: "",
+    matchesRanges: () => {
+      return true;
+    },
+    columns: [
+      { id: "name", accessor: (row: Person) => row.name },
+      { id: "age", accessor: (row: Person) => row.age },
+    ],
+  };
+
+  test("it should keep the rows that pass every filter", () => {
+    expect(filterDataTableRows([ana, bia], base)).toEqual([ana, bia]);
+    expect(filterDataTableRows([ana, bia], { ...base, query: "bi" })).toEqual([
+      bia,
+    ]);
+    expect(
+      filterDataTableRows([ana, bia], { ...base, columnSearch: { age: "3" } }),
+    ).toEqual([ana]);
+    expect(
+      filterDataTableRows([ana, bia], {
+        ...base,
+        matchesRanges: (row) => {
+          return row.age < 25;
+        },
+      }),
+    ).toEqual([bia]);
   });
 });

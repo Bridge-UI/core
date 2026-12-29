@@ -22,7 +22,6 @@ import {
   fromPairs,
   get,
   head,
-  isArray,
   isEmpty,
   isEqual,
   isFunction,
@@ -54,6 +53,7 @@ import {
   DATATABLE_AMBIGUOUS_PAGING_WARNING,
   DATATABLE_EXPAND_COLUMN_ID,
   DATATABLE_SELECTION_COLUMN_ID,
+  filterDataTableRows,
   getDataTableBodyInsets,
   getDataTableChromeTextClass,
   getDataTableColumnAccessor,
@@ -86,13 +86,12 @@ import {
   isDataTableStickyHeader,
   isDataTableStickyHeaderBoxed,
   isDataTableVisibilityEnabled,
+  matchesDataTableFilterValues,
   resolveDataTableHeaderViews,
   resolveDataTableRowCells,
   resolveDataTableRowId,
   resolveDataTableSummaryCells,
   resolveDataTableVisibilityItems,
-  rowMatchesDataTableColumnSearch,
-  rowMatchesDataTableToolbarSearch,
   rowSelectionToIds,
   selectionToRowSelection,
   setDataTableColumnFilter,
@@ -514,13 +513,10 @@ export function useDataTable<T extends Record<string, unknown>>(
             return getDataTableColumnAccessor(row, column);
           },
           filterFn: (row, columnId, filterValue) => {
-            const values = isArray(filterValue) ? filterValue : [];
-
-            if (isEmpty(values)) {
-              return true;
-            }
-
-            return values.includes(String(row.getValue(columnId) ?? ""));
+            return matchesDataTableFilterValues(
+              row.getValue(columnId),
+              filterValue,
+            );
           },
         };
       },
@@ -608,31 +604,12 @@ export function useDataTable<T extends Record<string, unknown>>(
       return source;
     }
 
-    const query = models.search.value ?? "";
-    const hidden = hiddenColumns.value;
-
-    return source.filter((row) => {
-      if (!matchesRanges.value(row.original)) {
-        return false;
-      }
-
-      if (
-        !rowMatchesDataTableColumnSearch(
-          row.original,
-          columns.value,
-          models.columnSearch.value,
-          hidden,
-        )
-      ) {
-        return false;
-      }
-
-      return rowMatchesDataTableToolbarSearch(
-        row.original,
-        columns.value,
-        query,
-        hidden,
-      );
+    return filterDataTableRows(source, {
+      columns: columns.value,
+      query: models.search.value ?? "",
+      hiddenColumns: hiddenColumns.value,
+      matchesRanges: matchesRanges.value,
+      columnSearch: models.columnSearch.value,
     });
   });
 
