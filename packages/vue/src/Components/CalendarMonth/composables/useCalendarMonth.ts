@@ -13,6 +13,7 @@ import {
 import {
   dateFromYearMonth,
   type CalendarPanelCell,
+  type CalendarPanelTile,
 } from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
@@ -180,25 +181,29 @@ export function useCalendarMonth(
     });
   });
 
-  const toDate = (month: number) => {
-    return dateFromYearMonth({
+  const toTile = (month: number): CalendarPanelTile => {
+    return {
       month,
       year: year.value,
-      adapter: adapter.value,
-      timeZone: timeZone.value,
-    });
+      date: dateFromYearMonth({
+        month,
+        year: year.value,
+        adapter: adapter.value,
+        timeZone: timeZone.value,
+      }),
+    };
   };
 
   const months = computed((): CalendarMonthCell[] => {
     return adapter.value.getMonthNames().map((label, month) => {
-      const date = toDate(month);
+      const tile = toTile(month);
 
-      return { date, label, month, ...panel.getCell(date) };
+      return { label, month, date: tile.date, ...panel.getCell(tile) };
     });
   });
 
   const selectMonth = (month: number) => {
-    panel.select(toDate(month), () => {
+    panel.select(toTile(month), () => {
       model.value = month;
       emit("change", month);
     });

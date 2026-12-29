@@ -418,6 +418,7 @@ export type {
   CalendarPanelCell,
   CalendarPanelOptions,
   CalendarPanelSelection,
+  CalendarPanelTile,
   CalendarView,
   CalendarWheelInput,
   DatePickerMode,

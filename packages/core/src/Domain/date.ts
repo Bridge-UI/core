@@ -1066,6 +1066,21 @@ export type CalendarPanelOptions = {
 };
 
 /**
+ * Tile of the year / month panel. `year` and `month` are the ones the tile
+ * shows: they are not read back from `date`, because native dates move years
+ * below 100 to the 1900s.
+ */
+export type CalendarPanelTile = {
+  date: Date;
+
+  /**
+   * Month (`0`–`11`) of the tile. January (`0`) in the year panel.
+   */
+  month: number;
+  year: number;
+};
+
+/**
  * Interaction flags of a tile in the year / month panel.
  */
 export type CalendarPanelCell = {
@@ -1076,51 +1091,44 @@ export type CalendarPanelCell = {
 };
 
 /**
- * Whether the year / month of `date` cannot be picked. `disableDates` (and
+ * Whether the year / month of `tile` cannot be picked. `disableDates` (and
  * `disableYears` in the month panel) only apply when the panel commits.
  */
 export function isCalendarPanelDateDisabled(
-  date: Date,
+  { date, year, month }: CalendarPanelTile,
   options: CalendarPanelOptions,
 ): boolean {
   if (!isUndefined(options.selection)) {
     return isDateDisabled(date, options);
   }
 
-  const year = options.adapter.getYear(date, options.timeZone);
-
   if (options.granularity === "year") {
     return isYearDisabled({ ...options, year });
   }
-
-  const month = options.adapter.getMonth(date, options.timeZone);
 
   return isMonthDisabled({ ...options, year, month });
 }
 
 /**
- * Resolves the interaction flags of the year / month tile of `date`.
+ * Resolves the interaction flags of a year / month tile.
  */
 export function resolveCalendarPanelCell(
-  date: Date,
+  tile: CalendarPanelTile,
   options: CalendarPanelOptions,
 ): CalendarPanelCell {
+  const { date } = tile;
+
   const { mode, value, adapter, timeZone, readOnly, selection, granularity } =
     options;
 
   const disabled =
-    Boolean(options.disabled) || isCalendarPanelDateDisabled(date, options);
+    Boolean(options.disabled) || isCalendarPanelDateDisabled(tile, options);
 
   let preview = false;
   let selected: boolean;
 
   if (isUndefined(selection)) {
-    const unit =
-      granularity === "year"
-        ? adapter.getYear(date, timeZone)
-        : adapter.getMonth(date, timeZone);
-
-    selected = value === unit;
+    selected = value === (granularity === "year" ? tile.year : tile.month);
   } else {
     selected = isDateSelected({
       date,

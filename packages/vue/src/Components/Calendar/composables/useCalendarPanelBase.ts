@@ -9,6 +9,7 @@ import {
   resolveCalendarPanelCell,
   resolveDatePickerMode,
   type CalendarPanelOptions,
+  type CalendarPanelTile,
 } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
@@ -93,19 +94,19 @@ export function useCalendarPanelBase(options: UseCalendarPanelBaseOptions) {
     options.onPreviewDateChange?.(date);
   };
 
-  const getCell = (date: Date) => {
-    return resolveCalendarPanelCell(date, panelOptions.value);
+  const getCell = (tile: CalendarPanelTile) => {
+    return resolveCalendarPanelCell(tile, panelOptions.value);
   };
 
   /**
-   * Runs `commit` when the tile of `date` can be picked.
+   * Runs `commit` when `tile` can be picked.
    */
-  const select = (date: Date, commit: () => void) => {
+  const select = (tile: CalendarPanelTile, commit: () => void) => {
     if (panelOptions.value.disabled || panelOptions.value.readOnly) {
       return;
     }
 
-    if (isCalendarPanelDateDisabled(date, panelOptions.value)) {
+    if (isCalendarPanelDateDisabled(tile, panelOptions.value)) {
       return;
     }
 

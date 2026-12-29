@@ -625,12 +625,13 @@ describe("createCalendarWheelNavigator", () => {
 });
 
 describe("isCalendarPanelDateDisabled", () => {
-  const may = dateFromYearMonth({ adapter, month: 4, year: 2021 });
+  const date = dateFromYearMonth({ adapter, month: 4, year: 2021 });
+  const may = { date, month: 4, year: 2021 };
 
   test("it should ignore disableDates and disableYears when months only navigate", () => {
     const options = {
       adapter,
-      disableDates: may,
+      disableDates: date,
       disableYears: [2021],
       mode: "single" as const,
       granularity: "month" as const,
@@ -679,7 +680,11 @@ describe("isCalendarPanelDateDisabled", () => {
 });
 
 describe("resolveCalendarPanelCell", () => {
-  const year = dateFromYear({ adapter, year: 2021 });
+  const year = {
+    month: 0,
+    year: 2021,
+    date: dateFromYear({ adapter, year: 2021 }),
+  };
   const base = {
     adapter,
     mode: "single" as const,
@@ -694,6 +699,22 @@ describe("resolveCalendarPanelCell", () => {
       disabled: false,
       state: "selected",
     });
+  });
+
+  test("it should read the year of the tile below 100, not the one of its date", () => {
+    const tile = {
+      year: 60,
+      month: 0,
+      date: dateFromYear({ adapter, year: 60 }),
+    };
+    const cell = resolveCalendarPanelCell(tile, {
+      ...base,
+      value: 60,
+      minDate: new Date(1950, 0, 1),
+    });
+
+    expect(cell.selected).toBe(true);
+    expect(cell.disabled).toBe(true);
   });
 
   test("it should prefer the selection to value when the panel commits", () => {

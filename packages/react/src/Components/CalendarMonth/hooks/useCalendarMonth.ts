@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import {
   dateFromYearMonth,
   type CalendarPanelCell,
+  type CalendarPanelTile,
 } from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
@@ -158,25 +159,29 @@ export function useCalendarMonth(
     });
   });
 
-  const toDate = (month: number) => {
-    return dateFromYearMonth({
+  const toTile = (month: number): CalendarPanelTile => {
+    return {
       year,
       month,
-      adapter,
-      timeZone,
-    });
+      date: dateFromYearMonth({
+        year,
+        month,
+        adapter,
+        timeZone,
+      }),
+    };
   };
 
   const months = derived((): CalendarMonthCell[] => {
     return adapter.getMonthNames().map((label, month) => {
-      const date = toDate(month);
+      const tile = toTile(month);
 
-      return { date, label, month, ...panel.getCell(date) };
+      return { label, month, date: tile.date, ...panel.getCell(tile) };
     });
   });
 
   const selectMonth = (month: number) => {
-    panel.select(toDate(month), () => {
+    panel.select(toTile(month), () => {
       props.onChange?.(month);
     });
   };

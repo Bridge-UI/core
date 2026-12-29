@@ -3,7 +3,11 @@ import { get, isNil, omit } from "es-toolkit/compat";
 import { useMemo } from "react";
 
 // ** Core Imports
-import { dateFromYear, type CalendarPanelCell } from "@bridge-ui/core/Domain";
+import {
+  dateFromYear,
+  type CalendarPanelCell,
+  type CalendarPanelTile,
+} from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
   calendarRoundedProps as roundedProps,
@@ -168,25 +172,34 @@ export function useCalendarYear(
     });
   });
 
-  const toDate = (year: number) => {
-    return dateFromYear({
+  const toTile = (year: number): CalendarPanelTile => {
+    return {
       year,
-      adapter,
-      timeZone,
-    });
+      month: 0,
+      date: dateFromYear({
+        year,
+        adapter,
+        timeZone,
+      }),
+    };
   };
 
   const years = derived((): CalendarYearCell[] => {
     return Array.from({ length: pageSize }, (_, index) => {
       const year = startYear + index;
-      const date = toDate(year);
+      const tile = toTile(year);
 
-      return { date, year, label: String(year), ...panel.getCell(date) };
+      return {
+        year,
+        date: tile.date,
+        label: String(year),
+        ...panel.getCell(tile),
+      };
     });
   });
 
   const selectYear = (year: number) => {
-    panel.select(toDate(year), () => {
+    panel.select(toTile(year), () => {
       props.onChange?.(year);
     });
   };
