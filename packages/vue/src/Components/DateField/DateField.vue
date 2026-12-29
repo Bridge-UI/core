@@ -55,6 +55,7 @@ const value = useOptionalModel(model, uncontrolledValue);
 const {
   open,
   fill,
+  mode,
   overlay,
   dateOnly,
   formField,
@@ -112,14 +113,14 @@ const {
     <DatePicker
       :fill="fill"
       :class="pickerClass"
-      :range="dateOnly.range"
+      :range="mode === 'range'"
       :model-value="modelValue"
       :show-footer="showFooter"
       :read-only="props.readonly"
       :max-date="dateOnly.maxDate"
       :min-date="dateOnly.minDate"
-      :multiple="dateOnly.multiple"
       :time-zone="dateOnly.timeZone"
+      :multiple="mode === 'multiple'"
       :hide-years="dateOnly.hideYears"
       v-on:change="handlePickerChange"
       v-on:cancel="handlePickerCancel"

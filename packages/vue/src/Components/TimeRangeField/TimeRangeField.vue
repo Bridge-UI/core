@@ -110,23 +110,23 @@ const {
     <TimeRangePicker
       :fill="fill"
       :class="pickerClass"
-      :ampm="timeOnly.ampm"
       :model-value="modelValue"
       :show-footer="showFooter"
       :read-only="props.readonly"
       :max-time="timeOnly.maxTime"
       :min-time="timeOnly.minTime"
       :interval="timeOnly.interval"
+      :ampm="timeOnly.ampm ?? false"
       :time-zone="timeOnly.timeZone"
       v-on:change="handlePickerChange"
       v-on:cancel="handlePickerCancel"
-      :show-seconds="timeOnly.showSeconds"
       :error="formField.invalidated.value"
       :color="formField.merged.value.color"
       :disabled="formField.isDisabled.value"
       :disable-times="timeOnly.disableTimes"
       :rounded="formField.merged.value.rounded"
       :custom-props="timeRangePickerCustomProps"
+      :show-seconds="timeOnly.showSeconds ?? false"
     >
       <template #footer="footer" v-if="$slots.footer">
         <slot name="footer" v-bind="footer" />

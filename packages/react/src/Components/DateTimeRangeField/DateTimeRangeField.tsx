@@ -72,7 +72,6 @@ function DateTimeRangeField(props: DateTimeRangeFieldProps) {
           fill={fill}
           value={modelValue}
           showFooter={showFooter}
-          ampm={dateTimeOnly.ampm}
           readOnly={props.readonly}
           orientation={orientation}
           className={pickerClassName}
@@ -87,10 +86,10 @@ function DateTimeRangeField(props: DateTimeRangeFieldProps) {
           disabled={formField.isDisabled}
           timeZone={dateTimeOnly.timeZone}
           interval={dateTimeOnly.interval}
+          ampm={dateTimeOnly.ampm ?? false}
           hideYears={dateTimeOnly.hideYears}
           rounded={formField.merged.rounded}
           hideMonths={dateTimeOnly.hideMonths}
-          showSeconds={dateTimeOnly.showSeconds}
           startOfWeek={dateTimeOnly.startOfWeek}
           disableDates={dateTimeOnly.disableDates}
           hideWeekdays={dateTimeOnly.hideWeekdays}
@@ -99,6 +98,7 @@ function DateTimeRangeField(props: DateTimeRangeFieldProps) {
           disableMonths={dateTimeOnly.disableMonths}
           customProps={dateTimeRangePickerCustomProps}
           hideOutsideDays={dateTimeOnly.hideOutsideDays}
+          showSeconds={dateTimeOnly.showSeconds ?? false}
           slots={
             daySlot || footerSlot
               ? { day: daySlot, footer: footerSlot }

@@ -191,3 +191,58 @@ test("it should let the default of the field win over the one of the picker", as
 
   expect(resolved).toBe(initial);
 });
+
+const clockDefaults = { ampm: true, showSeconds: true };
+
+test.each([
+  {
+    value: day,
+    picker: "DatePicker",
+    component: DateField,
+    name: "DateField" as const,
+    defaultProps: { range: true },
+  },
+  {
+    value: day,
+    picker: "DatePicker",
+    component: DateField,
+    name: "DateField" as const,
+    defaultProps: { multiple: true },
+  },
+  {
+    value: day,
+    component: DateTimeField,
+    picker: "DateTimePicker",
+    defaultProps: clockDefaults,
+    name: "DateTimeField" as const,
+  },
+  {
+    value: dayRange,
+    defaultProps: clockDefaults,
+    picker: "DateTimeRangePicker",
+    component: DateTimeRangeField,
+    name: "DateTimeRangeField" as const,
+  },
+  {
+    value: day,
+    picker: "TimePicker",
+    component: TimeField,
+    name: "TimeField" as const,
+    defaultProps: clockDefaults,
+  },
+  {
+    value: dayRange,
+    picker: "TimeRangePicker",
+    component: TimeRangeField,
+    defaultProps: clockDefaults,
+    name: "TimeRangeField" as const,
+  },
+])(
+  "it should keep the panel of $name in step with its input when $picker defaults to $defaultProps",
+  async ({ picker, defaultProps, ...item }) => {
+    const initial = await render(item, {}, {});
+    const resolved = await render(item, {}, {}, { [picker]: { defaultProps } });
+
+    expect(resolved).toBe(initial);
+  },
+);
