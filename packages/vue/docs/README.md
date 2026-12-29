@@ -102,7 +102,7 @@ A slot added or removed after the component mounts may not be noticed. Keep the 
 ```vue
 <!-- ❌ The message may not show when it is set later. -->
 <TextField label="Email" :error="!!message">
-  <template v-if="message" #errorMessage>{{ message }}</template>
+  <template #errorMessage v-if="message">{{ message }}</template>
 </TextField>
 
 <!-- ✅ -->
