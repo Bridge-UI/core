@@ -11,6 +11,7 @@ import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
 import { Select as SelectField, SelectOption } from "@/Components/Select";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -672,4 +673,34 @@ test("it should not submit a disabled or empty Select", () => {
 
   expect(hiddenValues(empty, "empty")).toEqual([]);
   expect(hiddenValues(disabled, "disabled")).toEqual([]);
+});
+
+test("it should match the field width from the provider and let the field override it", async () => {
+  for (const matchWidth of [undefined, false]) {
+    const wrapper = mount(BridgeUIProvider, {
+      attachTo: document.body,
+      props: {
+        components: { Listbox: { defaultProps: { matchWidth: true } } },
+      },
+      slots: {
+        default: () => {
+          return h(SelectField, {
+            options,
+            overlay: "menu",
+            customProps: isNil(matchWidth) ? {} : { listbox: { matchWidth } },
+          });
+        },
+      },
+    });
+
+    await wrapper.get('[role="combobox"]').trigger("click");
+    await flushPromises();
+
+    const panel = document.body.querySelector('[role="menu"]');
+
+    expect(panel?.className).toContain(isNil(matchWidth) ? "w-full" : "w-max");
+
+    wrapper.unmount();
+    await flushPromises();
+  }
 });

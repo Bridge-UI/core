@@ -1,5 +1,9 @@
+// ** External Imports
+import { h } from "vue";
+
 // ** Local Imports
 import { Listbox } from "@/Components/Listbox";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 
 const options = [
   { label: "Active", value: "active" },
@@ -123,4 +127,29 @@ test("it should stretch the menu to the anchor when matchWidth is set", () => {
   cy.get('[role="menu"]')
     .should("have.class", "w-full")
     .and("not.have.class", "w-max");
+});
+
+test("it should give the menu the anchor width when the provider sets matchWidth", () => {
+  const anchor = document.createElement("div");
+  anchor.style.width = "352px";
+  document.body.appendChild(anchor);
+
+  cy.mount(BridgeUIProvider, {
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(Listbox, {
+          options,
+          overlay: "menu",
+          modelValue: true,
+          anchorEl: anchor,
+          listboxId: "cy-listbox",
+        });
+      },
+    },
+  });
+
+  cy.get('[role="menu"]').invoke("outerWidth").should("be.closeTo", 352, 1);
 });

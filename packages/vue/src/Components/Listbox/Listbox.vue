@@ -53,6 +53,7 @@ const props = withDefaults(defineProps<ListboxOwnProps>(), {
   overlay: "auto",
   showCheckmark: true,
   highlightedIndex: -1,
+  matchWidth: undefined,
   showFooter: undefined,
   hideEmptyMessage: false,
   disableAutoFocus: false,
