@@ -425,6 +425,8 @@ export type {
 } from "@/Domain/date";
 export { copyDateWallClock } from "@/Domain/dateTimeZone";
 export {
+  canAddFileUpload,
+  createFileUploadPreviewUrls,
   fileMatchesAccept,
   fileUploadItemsFromModel,
   fileUploadModelFromItems,
@@ -445,6 +447,7 @@ export {
   mergeFileUploadSelection,
   removeFileAtIndex,
   resolveFileUploadItemMedia,
+  revokeFileUploadPreviewUrls,
   shouldShowFileUploadDescription,
 } from "@/Domain/fileUpload";
 export type {
