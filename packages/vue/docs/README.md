@@ -95,6 +95,30 @@ Component reference for **Vue**. This folder ships with the npm package.
 - [useModalAction](./components/useModalAction.md)
 - [useSnackbarAction](./components/useSnackbarAction.md)
 
+## Conditional slots
+
+A slot added or removed after the component mounts may not be noticed. Keep the slot in place and put the condition inside it:
+
+```vue
+<!-- ❌ The message may not show when it is set later. -->
+<TextField label="Email" :error="!!message">
+  <template v-if="message" #errorMessage>{{ message }}</template>
+</TextField>
+
+<!-- ✅ -->
+<TextField label="Email" :error="!!message">
+  <template #errorMessage>
+    <span v-if="message">{{ message }}</span>
+  </template>
+</TextField>
+```
+
+The component still counts an empty slot as present, so a field keeps the space of the message. When the content is only text, prefer the prop, which has neither problem:
+
+```vue
+<TextField label="Email" :error="!!message" :error-message="message" />
+```
+
 ## Theme CSS
 
 - [Scroll utilities](./ScrollUtilities.md)
