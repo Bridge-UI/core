@@ -68,7 +68,6 @@ import type {
 } from "@/Utils/Charts/chart.types";
 import type {
   ChartContextValue,
-  ChartLegendItem,
   ChartLegendPosition,
 } from "@/Utils/Charts/ChartContext";
 
@@ -788,23 +787,4 @@ export function useChartContextValue(
     getTooltipAnchor,
     setLegendPosition,
   ]);
-}
-
-/**
- * Legend entries from items, their resolved colors, and the hidden ids.
- */
-export function toChartLegendItems(
-  items: ReadonlyArray<
-    Pick<ChartLegendItem, "id" | "name" | "value" | "percent">
-  >,
-  colors: Record<string, string>,
-  hidden: readonly string[],
-): ChartLegendItem[] {
-  return items.map((item) => {
-    return {
-      ...item,
-      color: colors[item.id] ?? "",
-      hidden: hidden.includes(item.id),
-    };
-  });
 }

@@ -16,7 +16,6 @@ export {
   type ChartBarSeriesRegistration,
   type ChartContextValue,
   type ChartFamily,
-  type ChartLegendItem,
   type ChartLegendPosition,
   type ChartLineSeriesRegistration,
   type ChartScatterSeriesRegistration,
@@ -26,7 +25,6 @@ export { ChartFrame } from "@/Utils/Charts/ChartFrame";
 export { useChartRegistry } from "@/Utils/Charts/useChartRegistry";
 export {
   chartRootBridgeKeys,
-  toChartLegendItems,
   useChartColors,
   useChartContextValue,
   useChartFrame,
@@ -40,3 +38,7 @@ export {
 } from "@/Utils/Charts/useChartRoot";
 export { useChartSeries } from "@/Utils/Charts/useChartSeries";
 export { useLatestCallback } from "@/Utils/Charts/useLatestCallback";
+export {
+  toChartLegendItems,
+  type ChartLegendItem,
+} from "@bridge-ui/core/Domain";

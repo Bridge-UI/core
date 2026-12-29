@@ -20,6 +20,7 @@ import {
   resolveChartTooltipPosition,
   roundChartPercents,
   toChartCssSize,
+  toChartLegendItems,
 } from "@/Domain/chart";
 
 describe("resolveChartColor", () => {
@@ -353,6 +354,20 @@ describe("resolveChartRangeColors", () => {
     ).toEqual([
       { min: 1, label: "High", color: "rgb(0, 0, 0)!" },
       { color: "!" },
+    ]);
+  });
+});
+
+describe("toChartLegendItems", () => {
+  test("it should add the resolved color and the hidden state", () => {
+    const items = [
+      { id: "a", name: "A" },
+      { id: "b", name: "B" },
+    ];
+
+    expect(toChartLegendItems(items, { a: "red" }, ["b"])).toEqual([
+      { id: "a", name: "A", color: "red", hidden: false },
+      { id: "b", color: "", name: "B", hidden: true },
     ]);
   });
 });

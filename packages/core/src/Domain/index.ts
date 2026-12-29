@@ -61,6 +61,7 @@ export {
   resolveChartTooltipPosition,
   roundChartPercents,
   toChartCssSize,
+  toChartLegendItems,
 } from "@/Domain/chart";
 export type {
   ChartAnchor,
@@ -71,6 +72,7 @@ export type {
   ChartColorRangeAxis,
   ChartDatum,
   ChartHandle,
+  ChartLegendItem,
   ChartMountOptions,
   ChartRenderTheme,
   ChartTable,

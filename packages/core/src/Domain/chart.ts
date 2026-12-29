@@ -717,3 +717,57 @@ export function toChartCssSize(
 
   return isNil(value) || value.length === 0 ? fallback : value;
 }
+
+/**
+ * One legend entry: a series or a slice.
+ */
+export type ChartLegendItem = {
+  /**
+   * Resolved CSS color (empty until the first layout pass).
+   */
+  color: string;
+
+  /**
+   * Whether the item is hidden with the legend toggle.
+   */
+  hidden: boolean;
+
+  /**
+   * Series or slice id.
+   */
+  id: string;
+
+  /**
+   * Series name or slice label.
+   */
+  name: string;
+
+  /**
+   * Share (`0`–`100`, slices only). `undefined` while hidden.
+   */
+  percent?: number;
+
+  /**
+   * Slice value (slices only).
+   */
+  value?: number;
+};
+
+/**
+ * Legend entries from items, their resolved colors, and the hidden ids.
+ */
+export function toChartLegendItems(
+  items: ReadonlyArray<
+    Pick<ChartLegendItem, "id" | "name" | "value" | "percent">
+  >,
+  colors: Record<string, string>,
+  hidden: readonly string[],
+): ChartLegendItem[] {
+  return items.map((item) => {
+    return {
+      ...item,
+      color: colors[item.id] ?? "",
+      hidden: hidden.includes(item.id),
+    };
+  });
+}
