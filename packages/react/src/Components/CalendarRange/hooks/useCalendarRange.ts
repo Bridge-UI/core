@@ -1,23 +1,14 @@
 // ** External Imports
 import { get, isNil, omit } from "es-toolkit/compat";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 // ** Core Imports
 import {
   applyDateSelection,
   CALENDAR_YEAR_PAGE_SIZE,
   calendarPanelViewFromGranularity,
-  getCalendarNavigationMessage,
-  getCalendarYearPageStart,
-  isCalendarMonthPanelHidden,
-  isCalendarYearPanelHidden,
   isDateRangeValue,
   resolveCalendarFocusDate,
-  resolveCalendarMonthSelection,
-  resolveCalendarNavigation,
-  resolveCalendarPanelView,
-  resolveCalendarYearSelection,
-  type CalendarView,
   type DatePickerModel,
   type DateRangeValue,
 } from "@bridge-ui/core/Domain";
@@ -33,6 +24,7 @@ import {
 // ** Local Imports
 import { useDateAdapter } from "@/Adapters/Date";
 import { useResolveMessage } from "@/Adapters/I18n";
+import { useCalendarBase } from "@/Components/Calendar/hooks/useCalendarBase";
 import type {
   CalendarRangeClasses,
   CalendarRangeOwnProps,
@@ -44,7 +36,6 @@ import {
   useBridgeUIComponent,
   useBridgeUIMergedRegistryClasses,
   useDefaultTextSizeClass,
-  useWheelNavigation,
 } from "@/Utils";
 
 const calendarRangeBridgeKeys = [
@@ -157,37 +148,9 @@ export function useCalendarRange(
       return merged.defaultValue ?? null;
     });
 
-  const [uncontrolledView, setUncontrolledView] = useState<CalendarView>(() => {
-    const granularity = merged.granularity ?? "day";
-
-    return resolveCalendarPanelView({
-      granularity,
-      hideYears: merged.hideYears,
-      hideMonths: merged.hideMonths,
-      view: merged.defaultView ?? calendarPanelViewFromGranularity(granularity),
-    });
-  });
-
-  const [uncontrolledViewDate, setUncontrolledViewDate] = useState(() => {
-    return adapter.startOfMonth(
-      !isNil(props.viewDate)
-        ? props.viewDate
-        : resolveCalendarFocusDate(
-            props.value ?? merged.defaultValue ?? null,
-            adapter,
-            merged.timeZone,
-          ),
-      merged.timeZone,
-    );
-  });
-
   const [uncontrolledPreview, setUncontrolledPreview] = useState<Date | null>(
     null,
   );
-
-  const [yearPageStart, setYearPageStart] = useState<null | number>(null);
-
-  const rootRef = useRef<HTMLDivElement>(null);
 
   const value = derived((): null | DateRangeValue => {
     if (isValueControlled) {
@@ -201,113 +164,6 @@ export function useCalendarRange(
     return merged.granularity ?? "day";
   });
 
-  const view = derived((): CalendarView => {
-    return resolveCalendarPanelView({
-      granularity,
-      view: uncontrolledView,
-      hideYears: merged.hideYears,
-      hideMonths: merged.hideMonths,
-    });
-  });
-
-  const viewDate = derived(() => {
-    if (isViewDateControlled) {
-      return props.viewDate as Date;
-    }
-
-    return uncontrolledViewDate;
-  });
-
-  const endViewDate = derived(() => {
-    return adapter.addMonths(viewDate, 1, timeZone);
-  });
-
-  const previewDate = derived(() => {
-    if (isPreviewControlled) {
-      return props.previewDate ?? null;
-    }
-
-    return uncontrolledPreview;
-  });
-
-  const roundedClass = useMemo(() => {
-    const classes = mergeBridgeUILayeredClasses(
-      roundedProps,
-      bridgeCalendar?.tokens?.rounded,
-    );
-
-    return get(classes, merged.rounded);
-  }, [merged.rounded, bridgeCalendar?.tokens?.rounded]);
-
-  const yearLabel = derived(() => {
-    return String(adapter.getYear(viewDate, timeZone));
-  });
-
-  const monthLabel = derived(() => {
-    const names = adapter.getMonthNames();
-
-    return names[adapter.getMonth(viewDate, timeZone)] ?? "";
-  });
-
-  const endMonthLabel = derived(() => {
-    const names = adapter.getMonthNames();
-
-    return names[adapter.getMonth(endViewDate, timeZone)] ?? "";
-  });
-
-  const viewYear = derived(() => {
-    return adapter.getYear(viewDate, timeZone);
-  });
-
-  const viewMonth = derived(() => {
-    return adapter.getMonth(viewDate, timeZone);
-  });
-
-  const resolvedYearPageStart = derived(() => {
-    if (!isNil(yearPageStart)) {
-      return yearPageStart;
-    }
-
-    return getCalendarYearPageStart(viewYear);
-  });
-
-  const setView = (next: CalendarView) => {
-    setUncontrolledView(next);
-  };
-
-  const toggleView = (next: CalendarView) => {
-    if (view === next) {
-      setView(calendarPanelViewFromGranularity(granularity));
-
-      return;
-    }
-
-    setView(next);
-  };
-
-  const toggleYearView = () => {
-    setYearPageStart(getCalendarYearPageStart(viewYear));
-    toggleView("year");
-  };
-
-  const setViewDate = (next: Date) => {
-    const normalized = adapter.startOfMonth(next, timeZone);
-
-    if (!isViewDateControlled) {
-      setUncontrolledViewDate(normalized);
-    }
-
-    props.onViewDateChange?.(normalized);
-  };
-
-  const handleStartViewDateChange = (next: Date) => {
-    setViewDate(next);
-  };
-
-  const handleEndViewDateChange = (next: Date) => {
-    setViewDate(adapter.addMonths(next, -1, timeZone));
-  };
-
   const handleChange = (next: DatePickerModel) => {
     const rangeValue = toRangeValue(next);
 
@@ -318,6 +174,66 @@ export function useCalendarRange(
     props.onChange?.(rangeValue);
   };
 
+  const base = useCalendarBase({
+    timeZone,
+    granularity,
+    hideYears: merged.hideYears,
+    hideMonths: merged.hideMonths,
+    onViewDateChange: props.onViewDateChange,
+    viewDate: isViewDateControlled ? props.viewDate : undefined,
+    wheelNavigation: !!merged.wheelNavigation && !merged.disabled,
+    initialView:
+      merged.defaultView ?? calendarPanelViewFromGranularity(granularity),
+    initialViewDate: () => {
+      return (
+        props.viewDate ??
+        resolveCalendarFocusDate(
+          props.value ?? merged.defaultValue ?? null,
+          adapter,
+          timeZone,
+        )
+      );
+    },
+    onCommit: (date) => {
+      handleChange(
+        applyDateSelection({
+          value,
+          adapter,
+          timeZone,
+          next: date,
+          granularity,
+          mode: "range",
+        }),
+      );
+    },
+  });
+
+  const endViewDate = derived(() => {
+    return adapter.addMonths(base.viewDate, 1, timeZone);
+  });
+
+  const endMonthLabel = derived(() => {
+    const names = adapter.getMonthNames();
+
+    return names[adapter.getMonth(endViewDate, timeZone)] ?? "";
+  });
+
+  const previewDate = derived(() => {
+    if (isPreviewControlled) {
+      return props.previewDate ?? null;
+    }
+
+    return uncontrolledPreview;
+  });
+
+  const handleStartViewDateChange = (next: Date) => {
+    base.setViewDate(next);
+  };
+
+  const handleEndViewDateChange = (next: Date) => {
+    base.setViewDate(adapter.addMonths(next, -1, timeZone));
+  };
+
   const handlePreviewDateChange = (next: Date | null) => {
     if (!isPreviewControlled) {
       setUncontrolledPreview(next);
@@ -326,113 +242,17 @@ export function useCalendarRange(
     props.onPreviewDateChange?.(next);
   };
 
-  const navigate = (direction: 1 | -1) => {
-    const navigation = resolveCalendarNavigation({
-      view,
-      adapter,
-      timeZone,
-      viewDate,
-      direction,
-      yearPageStart: resolvedYearPageStart,
-    });
+  const roundedClass = useMemo(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      roundedProps,
+      bridgeCalendar?.tokens?.rounded,
+    );
 
-    if (navigation.type === "yearPage") {
-      setYearPageStart(navigation.yearPageStart);
-      return;
-    }
+    return get(classes, merged.rounded);
+  }, [merged.rounded, bridgeCalendar?.tokens?.rounded]);
 
-    setViewDate(navigation.viewDate);
-  };
-
-  const goToPrevious = () => {
-    navigate(-1);
-  };
-
-  const goToNext = () => {
-    navigate(1);
-  };
-
-  useWheelNavigation(rootRef, {
-    onNavigate: navigate,
-    enabled: !!merged.wheelNavigation && !merged.disabled,
-  });
-
-  /**
-   * Jumps to today's month on the commit panel without changing the selection.
-   */
-  const goToToday = () => {
-    const today = adapter.startOfMonth(adapter.now(timeZone), timeZone);
-
-    setYearPageStart(null);
-    setViewDate(today);
-    setView(calendarPanelViewFromGranularity(granularity));
-  };
-
-  const handleYearSelect = (year: number) => {
-    setYearPageStart(null);
-
-    const selection = resolveCalendarYearSelection({
-      year,
-      adapter,
-      timeZone,
-      viewDate,
-      granularity,
-      hideMonths: merged.hideMonths,
-    });
-
-    setViewDate(selection.viewDate);
-
-    if (selection.type === "commit") {
-      handleChange(
-        applyDateSelection({
-          value,
-          adapter,
-          timeZone,
-          granularity,
-          mode: "range",
-          next: selection.date,
-        }),
-      );
-      return;
-    }
-
-    setView(selection.view);
-  };
-
-  const toggleMonthView = () => {
-    toggleView("month");
-  };
-
-  const handleMonthSelect = (month: number) => {
-    const selection = resolveCalendarMonthSelection({
-      month,
-      adapter,
-      timeZone,
-      viewDate,
-      granularity,
-    });
-
-    setViewDate(selection.viewDate);
-
-    if (selection.type === "commit") {
-      handleChange(
-        applyDateSelection({
-          value,
-          adapter,
-          timeZone,
-          granularity,
-          mode: "range",
-          next: selection.date,
-        }),
-      );
-      return;
-    }
-
-    setView(selection.view);
-  };
-
-  const monthPanelYear = viewYear;
-  const monthPanelValue = viewMonth;
+  const monthPanelYear = base.viewYear;
+  const monthPanelValue = base.viewMonth;
 
   const shared = derived(() => {
     return {
@@ -505,8 +325,8 @@ export function useCalendarRange(
       cn({
         "items-center": true,
         "flex min-w-0 flex-1 items-center pl-4":
-          !isVertical || view === "month",
-        "flex justify-center": isVertical && view !== "month",
+          !isVertical || base.view === "month",
+        "flex justify-center": isVertical && base.view !== "month",
         [mergedClasses.endHeader ?? ""]: true,
       }),
     );
@@ -527,13 +347,13 @@ export function useCalendarRange(
     return mergePartBind(
       customProps?.panels,
       {
-        "aria-hidden": view !== "date",
+        "aria-hidden": base.view !== "date",
       },
       cn({
         "flex w-full": true,
         "flex-row": !isVertical,
         "flex-col": isVertical,
-        invisible: view !== "date",
+        invisible: base.view !== "date",
         [mergedClasses.panels ?? ""]: true,
       }),
     );
@@ -601,23 +421,15 @@ export function useCalendarRange(
     );
   });
 
-  const previousNavLabel = derived(() => {
-    return resolveMessage(getCalendarNavigationMessage(view, -1));
-  });
-
-  const nextNavLabel = derived(() => {
-    return resolveMessage(getCalendarNavigationMessage(view, 1));
-  });
-
   const previousButtonBind = derived(() => {
     return mergePartBind(
       customProps?.previousButton,
       {
         ...navButtonBind,
-        onClick: goToPrevious,
         type: "button" as const,
         disabled: merged.disabled,
-        "aria-label": previousNavLabel,
+        onClick: base.goToPrevious,
+        "aria-label": base.previousNavLabel,
       },
       cn({
         [mergedClasses.navButton ?? ""]: true,
@@ -630,10 +442,10 @@ export function useCalendarRange(
       customProps?.nextButton,
       {
         ...navButtonBind,
-        onClick: goToNext,
+        onClick: base.goToNext,
         type: "button" as const,
         disabled: merged.disabled,
-        "aria-label": nextNavLabel,
+        "aria-label": base.nextNavLabel,
       },
       cn({
         [mergedClasses.navButton ?? ""]: true,
@@ -645,7 +457,7 @@ export function useCalendarRange(
     return mergePartBind(
       customProps?.todayButton,
       {
-        onClick: goToToday,
+        onClick: base.goToToday,
         type: "button" as const,
         disabled: merged.disabled,
         "aria-label": resolveMessage("Today"),
@@ -661,15 +473,10 @@ export function useCalendarRange(
   const yearSelectorBind = derived(() => {
     return mergePartBind(customProps?.selector, undefined, {
       ...selectorBind,
-      onClick: toggleYearView,
       type: "button" as const,
+      onClick: base.toggleYearView,
       "aria-label": resolveMessage("Select year"),
-      disabled:
-        merged.disabled ||
-        isCalendarYearPanelHidden({
-          granularity,
-          hideYears: merged.hideYears,
-        }),
+      disabled: merged.disabled || !base.showYearSelector,
     });
   });
 
@@ -678,17 +485,12 @@ export function useCalendarRange(
       ...selectorBind,
       type: "button" as const,
       "aria-label": resolveMessage("Select month"),
-      disabled:
-        merged.disabled ||
-        isCalendarMonthPanelHidden({
-          granularity,
-          hideMonths: merged.hideMonths,
-        }),
+      disabled: merged.disabled || !base.showMonthSelector,
     });
 
     return {
       ...bind,
-      onClick: toggleMonthView,
+      onClick: base.toggleMonthView,
     };
   });
 
@@ -697,42 +499,29 @@ export function useCalendarRange(
       ...selectorBind,
       type: "button" as const,
       "aria-label": resolveMessage("Select end month"),
-      disabled:
-        merged.disabled ||
-        isCalendarMonthPanelHidden({
-          granularity,
-          hideMonths: merged.hideMonths,
-        }),
+      disabled: merged.disabled || !base.showMonthSelector,
     });
 
     return {
       ...bind,
-      onClick: toggleMonthView,
+      onClick: base.toggleMonthView,
     };
   });
 
   return {
-    view,
     value,
     shared,
     merged,
     endBind,
-    rootRef,
     rootBind,
     bodyBind,
-    viewDate,
-    viewYear,
     startBind,
-    viewMonth,
-    yearLabel,
-    monthLabel,
     headerBind,
     monthsBind,
     panelsBind,
     isVertical,
     endViewDate,
     previewDate,
-    setViewDate,
     granularity,
     handleChange,
     endMonthLabel,
@@ -741,28 +530,30 @@ export function useCalendarRange(
     monthYearBind,
     nextButtonBind,
     monthPanelYear,
+    view: base.view,
     startHeaderBind,
     todayButtonBind,
     monthPanelValue,
     yearSelectorBind,
-    handleYearSelect,
     monthSelectorBind,
-    handleMonthSelect,
     previousButtonBind,
     endMonthSelectorBind,
+    rootRef: base.rootRef,
+    viewDate: base.viewDate,
+    viewYear: base.viewYear,
     handleEndViewDateChange,
     handlePreviewDateChange,
+    viewMonth: base.viewMonth,
+    yearLabel: base.yearLabel,
     handleStartViewDateChange,
+    monthLabel: base.monthLabel,
+    setViewDate: base.setViewDate,
+    yearPageStart: base.yearPageStart,
     navIconBind: customProps?.navIcon,
-    yearPageStart: resolvedYearPageStart,
     yearPageSize: CALENDAR_YEAR_PAGE_SIZE,
-    showYearSelector: !isCalendarYearPanelHidden({
-      granularity,
-      hideYears: merged.hideYears,
-    }),
-    showMonthSelector: !isCalendarMonthPanelHidden({
-      granularity,
-      hideMonths: merged.hideMonths,
-    }),
+    handleYearSelect: base.handleYearSelect,
+    showYearSelector: base.showYearSelector,
+    handleMonthSelect: base.handleMonthSelect,
+    showMonthSelector: base.showMonthSelector,
   };
 }

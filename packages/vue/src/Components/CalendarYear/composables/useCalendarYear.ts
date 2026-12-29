@@ -1,8 +1,7 @@
 // ** External Imports
-import { get, isNil, isUndefined, omit } from "es-toolkit/compat";
+import { get, isNil, omit } from "es-toolkit/compat";
 import {
   computed,
-  ref,
   toValue,
   useAttrs,
   type MaybeRefOrGetter,
@@ -11,17 +10,7 @@ import {
 } from "vue";
 
 // ** Core Imports
-import {
-  dateFromYear,
-  isDateDisabled,
-  isDateInRangePreview,
-  isDateRangeValue,
-  isDateSelected,
-  isSameAtGranularity,
-  isYearDisabled,
-  resolveCalendarDayInteractionState,
-  resolveDatePickerMode,
-} from "@bridge-ui/core/Domain";
+import { dateFromYear, type CalendarPanelCell } from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
   calendarRoundedProps as roundedProps,
@@ -37,6 +26,7 @@ import {
 
 // ** Local Imports
 import { useDateAdapter } from "@/Adapters/Date";
+import { useCalendarPanelBase } from "@/Components/Calendar/composables/useCalendarPanelBase";
 import type {
   CalendarYearClasses,
   CalendarYearEmits,
@@ -81,13 +71,9 @@ type CalendarYearMerged = MergeLibDefaults<
   CalendarYearLibDefaults
 >;
 
-export type CalendarYearCell = {
+export type CalendarYearCell = CalendarPanelCell & {
   date: Date;
-  disabled: boolean;
   label: string;
-  preview: boolean;
-  selected: boolean;
-  state: ReturnType<typeof resolveCalendarDayInteractionState>;
   year: number;
 };
 
@@ -159,25 +145,25 @@ export function useCalendarYear(
     return Math.max(1, focusYear - offset);
   });
 
-  const mode = computed(() => {
-    return resolveDatePickerMode({
-      range: merged.value.range,
-      multiple: merged.value.multiple,
-    });
-  });
-
-  const isCommitPanel = computed(() => {
-    return !isUndefined(merged.value.selection);
-  });
-
-  const uncontrolledPreview = ref<Date | null>(null);
-
-  const previewDate = computed(() => {
-    if (!isNil(merged.value.previewDate)) {
-      return merged.value.previewDate;
-    }
-
-    return uncontrolledPreview.value;
+  const panel = useCalendarPanelBase({
+    granularity: "year",
+    previewDate: () => merged.value.previewDate,
+    onPreviewDateChange: (date) => emit("previewDateChange", date),
+    config: () => {
+      return {
+        value: model.value,
+        range: merged.value.range,
+        maxDate: merged.value.maxDate,
+        minDate: merged.value.minDate,
+        disabled: merged.value.disabled,
+        multiple: merged.value.multiple,
+        readOnly: merged.value.readOnly,
+        timeZone: merged.value.timeZone,
+        selection: merged.value.selection,
+        disableDates: merged.value.disableDates,
+        disableYears: merged.value.disableYears,
+      };
+    },
   });
 
   const roundedClass = computed(() => {
@@ -202,148 +188,28 @@ export function useCalendarYear(
     });
   });
 
-  const years = computed((): CalendarYearCell[] => {
-    return Array.from({ length: pageSize.value }, (_, index) => {
-      const year = startYear.value + index;
-      const date = dateFromYear({
-        year,
-        adapter: adapter.value,
-        timeZone: timeZone.value,
-      });
-      const disabled =
-        Boolean(merged.value.disabled) ||
-        (isCommitPanel.value
-          ? isDateDisabled(date, {
-              granularity: "year",
-              adapter: adapter.value,
-              timeZone: timeZone.value,
-              maxDate: merged.value.maxDate,
-              minDate: merged.value.minDate,
-              disableDates: merged.value.disableDates,
-              disableYears: merged.value.disableYears,
-            })
-          : isYearDisabled({
-              year,
-              adapter: adapter.value,
-              timeZone: timeZone.value,
-              maxDate: merged.value.maxDate,
-              minDate: merged.value.minDate,
-              disableYears: merged.value.disableYears,
-            }));
-
-      const selected = isCommitPanel.value
-        ? isDateSelected({
-            date,
-            mode: mode.value,
-            granularity: "year",
-            adapter: adapter.value,
-            timeZone: timeZone.value,
-            value: merged.value.selection ?? null,
-          })
-        : !isNil(model.value) && model.value === year;
-
-      const preview =
-        isCommitPanel.value &&
-        mode.value === "range" &&
-        isDateInRangePreview({
-          date,
-          granularity: "year",
-          adapter: adapter.value,
-          timeZone: timeZone.value,
-          previewDate: previewDate.value,
-          value: merged.value.selection ?? null,
-        });
-
-      const state = resolveCalendarDayInteractionState({
-        disabled,
-        selected,
-        readOnly: merged.value.readOnly,
-      });
-
-      return {
-        date,
-        year,
-        state,
-        preview,
-        selected,
-        label: String(year),
-        disabled: disabled || Boolean(merged.value.readOnly),
-      };
-    });
-  });
-
-  const setPreview = (date: Date | null) => {
-    if (isNil(merged.value.previewDate)) {
-      uncontrolledPreview.value = date;
-    }
-
-    emit("previewDateChange", date);
-  };
-
-  const canPreviewRange = computed(() => {
-    if (
-      !isCommitPanel.value ||
-      mode.value !== "range" ||
-      !isDateRangeValue(merged.value.selection)
-    ) {
-      return false;
-    }
-
-    const [start, end] = merged.value.selection;
-
-    return isSameAtGranularity(
-      start,
-      end,
-      "year",
-      adapter.value,
-      timeZone.value,
-    );
-  });
-
-  const selectYear = (year: number) => {
-    if (merged.value.disabled || merged.value.readOnly) {
-      return;
-    }
-
-    const date = dateFromYear({
+  const toDate = (year: number) => {
+    return dateFromYear({
       year,
       adapter: adapter.value,
       timeZone: timeZone.value,
     });
+  };
 
-    if (isCommitPanel.value) {
-      if (
-        isDateDisabled(date, {
-          granularity: "year",
-          adapter: adapter.value,
-          timeZone: timeZone.value,
-          maxDate: merged.value.maxDate,
-          minDate: merged.value.minDate,
-          disableDates: merged.value.disableDates,
-          disableYears: merged.value.disableYears,
-        })
-      ) {
-        return;
-      }
-    } else if (
-      isYearDisabled({
-        year,
-        adapter: adapter.value,
-        timeZone: timeZone.value,
-        maxDate: merged.value.maxDate,
-        minDate: merged.value.minDate,
-        disableYears: merged.value.disableYears,
-      })
-    ) {
-      return;
-    }
+  const years = computed((): CalendarYearCell[] => {
+    return Array.from({ length: pageSize.value }, (_, index) => {
+      const year = startYear.value + index;
+      const date = toDate(year);
 
-    model.value = year;
-    emit("change", year);
+      return { date, year, label: String(year), ...panel.getCell(date) };
+    });
+  });
 
-    if (mode.value === "range") {
-      setPreview(null);
-    }
+  const selectYear = (year: number) => {
+    panel.select(toDate(year), () => {
+      model.value = year;
+      emit("change", year);
+    });
   };
 
   const rootBind = computed(() => {
@@ -362,11 +228,7 @@ export function useCalendarYear(
       customProps.value?.grid,
       {
         role: "grid",
-        onMouseLeave: () => {
-          if (canPreviewRange.value) {
-            setPreview(null);
-          }
-        },
+        onMouseLeave: () => panel.previewRange(null),
       },
       cn({
         "grid grid-cols-3 gap-2": true,
@@ -387,8 +249,8 @@ export function useCalendarYear(
         onClick: () => selectYear(cell.year),
         "data-preview": cell.preview ? "" : undefined,
         onMouseEnter: () => {
-          if (canPreviewRange.value && !cell.disabled) {
-            setPreview(cell.date);
+          if (!cell.disabled) {
+            panel.previewRange(cell.date);
           }
         },
       },

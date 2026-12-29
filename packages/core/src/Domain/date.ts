@@ -1,5 +1,5 @@
 // ** External Imports
-import { isArray, isFunction, isNil } from "es-toolkit/compat";
+import { isArray, isFunction, isNil, isUndefined } from "es-toolkit/compat";
 
 // ** Local Imports
 import type { DateAdapter } from "@/Adapters/date";
@@ -1033,4 +1033,146 @@ export function resolveStartOfWeek(
   const normalized = ((startOfWeek % 7) + 7) % 7;
 
   return normalized as StartOfWeek;
+}
+
+/**
+ * Settings read by {@link resolveCalendarPanelCell} and
+ * {@link isCalendarPanelDateDisabled}.
+ */
+export type CalendarPanelOptions = {
+  adapter: DateAdapter;
+  disabled?: boolean;
+  disableDates?: DisableDatesInput;
+  disableMonths?: number[];
+  disableYears?: number[];
+  granularity: "year" | "month";
+  maxDate?: Date;
+  minDate?: Date;
+  mode: DatePickerMode;
+  previewDate?: Date | null;
+  readOnly?: boolean;
+
+  /**
+   * Model the panel commits to. `undefined` means the panel only navigates,
+   * and `value` marks the current tile.
+   */
+  selection?: DatePickerModel;
+  timeZone?: string;
+
+  /**
+   * Current year, or month (`0`–`11`), of a panel that only navigates.
+   */
+  value?: null | number;
+};
+
+/**
+ * Interaction flags of a tile in the year / month panel.
+ */
+export type CalendarPanelCell = {
+  disabled: boolean;
+  preview: boolean;
+  selected: boolean;
+  state: CalendarDayInteractionState;
+};
+
+/**
+ * Whether the year / month of `date` cannot be picked. `disableDates` (and
+ * `disableYears` in the month panel) only apply when the panel commits.
+ */
+export function isCalendarPanelDateDisabled(
+  date: Date,
+  options: CalendarPanelOptions,
+): boolean {
+  if (!isUndefined(options.selection)) {
+    return isDateDisabled(date, options);
+  }
+
+  const year = options.adapter.getYear(date, options.timeZone);
+
+  if (options.granularity === "year") {
+    return isYearDisabled({ ...options, year });
+  }
+
+  const month = options.adapter.getMonth(date, options.timeZone);
+
+  return isMonthDisabled({ ...options, year, month });
+}
+
+/**
+ * Resolves the interaction flags of the year / month tile of `date`.
+ */
+export function resolveCalendarPanelCell(
+  date: Date,
+  options: CalendarPanelOptions,
+): CalendarPanelCell {
+  const { mode, value, adapter, timeZone, readOnly, selection, granularity } =
+    options;
+
+  const disabled =
+    Boolean(options.disabled) || isCalendarPanelDateDisabled(date, options);
+
+  let preview = false;
+  let selected: boolean;
+
+  if (isUndefined(selection)) {
+    const unit =
+      granularity === "year"
+        ? adapter.getYear(date, timeZone)
+        : adapter.getMonth(date, timeZone);
+
+    selected = value === unit;
+  } else {
+    selected = isDateSelected({
+      date,
+      mode,
+      adapter,
+      timeZone,
+      granularity,
+      value: selection,
+    });
+
+    preview =
+      mode === "range" &&
+      isDateInRangePreview({
+        date,
+        adapter,
+        timeZone,
+        granularity,
+        value: selection,
+        previewDate: options.previewDate,
+      });
+  }
+
+  return {
+    preview,
+    selected,
+    disabled: disabled || Boolean(readOnly),
+    state: resolveCalendarDayInteractionState({ disabled, readOnly, selected }),
+  };
+}
+
+/**
+ * Whether hovering a tile previews the range: only while the range waits for
+ * its end (start and end in the same unit).
+ */
+export function canPreviewCalendarRange<TDate>({
+  mode,
+  value,
+  adapter,
+  timeZone,
+  granularity = DEFAULT_CALENDAR_GRANULARITY,
+}: {
+  adapter: DateAdapter<TDate>;
+  granularity?: CalendarGranularity;
+  mode: DatePickerMode;
+  timeZone?: string;
+  value?: DatePickerModel<TDate>;
+}): boolean {
+  if (mode !== "range" || !isDateRangeValue<TDate>(value)) {
+    return false;
+  }
+
+  const [start, end] = value;
+
+  return isSameAtGranularity(start, end, granularity, adapter, timeZone);
 }

@@ -7,6 +7,7 @@ import {
   CALENDAR_YEAR_PAGE_SIZE,
   applyDateSelection,
   calendarPanelViewFromGranularity,
+  canPreviewCalendarRange,
   clampCalendarPanelView,
   createCalendarWheelNavigator,
   dateFromYear,
@@ -15,6 +16,7 @@ import {
   getCalendarNavigationMessage,
   getCalendarYearPageStart,
   isCalendarMonthPanelHidden,
+  isCalendarPanelDateDisabled,
   isCalendarYearPanelHidden,
   isDateDisabled,
   isDateInRangePreview,
@@ -25,6 +27,7 @@ import {
   resolveCalendarFocusDate,
   resolveCalendarMonthSelection,
   resolveCalendarNavigation,
+  resolveCalendarPanelCell,
   resolveCalendarPanelView,
   resolveCalendarYearSelection,
   resolveDatePickerMode,
@@ -618,5 +621,130 @@ describe("createCalendarWheelNavigator", () => {
 
     expect(step(wheel(0))).toBe(0);
     expect(step(wheel(10))).toBe(1);
+  });
+});
+
+describe("isCalendarPanelDateDisabled", () => {
+  const may = dateFromYearMonth({ adapter, month: 4, year: 2021 });
+
+  test("it should ignore disableDates and disableYears when months only navigate", () => {
+    const options = {
+      adapter,
+      disableDates: may,
+      disableYears: [2021],
+      mode: "single" as const,
+      granularity: "month" as const,
+    };
+
+    expect(isCalendarPanelDateDisabled(may, options)).toBe(false);
+    expect(
+      isCalendarPanelDateDisabled(may, { ...options, selection: null }),
+    ).toBe(true);
+  });
+
+  test("it should apply the bounds and lists of each panel", () => {
+    const base = { adapter, mode: "single" as const };
+    const june = dateFromYearMonth({ adapter, month: 5, year: 2021 });
+    const nextYear = dateFromYear({ adapter, year: 2022 });
+
+    expect(
+      isCalendarPanelDateDisabled(may, {
+        ...base,
+        minDate: june,
+        granularity: "month",
+      }),
+    ).toBe(true);
+    expect(
+      isCalendarPanelDateDisabled(may, {
+        ...base,
+        disableMonths: [4],
+        granularity: "month",
+      }),
+    ).toBe(true);
+    expect(
+      isCalendarPanelDateDisabled(may, {
+        ...base,
+        minDate: june,
+        granularity: "year",
+      }),
+    ).toBe(false);
+    expect(
+      isCalendarPanelDateDisabled(may, {
+        ...base,
+        minDate: nextYear,
+        granularity: "year",
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("resolveCalendarPanelCell", () => {
+  const year = dateFromYear({ adapter, year: 2021 });
+  const base = {
+    adapter,
+    mode: "single" as const,
+    granularity: "year" as const,
+  };
+
+  test("it should select the tile of value when the panel only navigates", () => {
+    expect(resolveCalendarPanelCell(year, { ...base, value: 2021 })).toEqual({
+      preview: false,
+      selected: true,
+      disabled: false,
+      state: "selected",
+    });
+    expect(resolveCalendarPanelCell(year, base).selected).toBe(false);
+  });
+
+  test("it should prefer the selection to value when the panel commits", () => {
+    const cell = resolveCalendarPanelCell(year, {
+      ...base,
+      value: 2021,
+      selection: null,
+    });
+
+    expect(cell.selected).toBe(false);
+  });
+
+  test("it should disable read-only tiles", () => {
+    const cell = resolveCalendarPanelCell(year, { ...base, readOnly: true });
+
+    expect(cell.disabled).toBe(true);
+    expect(cell.state).toBe("disabled");
+  });
+
+  test("it should preview the range up to the hovered tile", () => {
+    const start = dateFromYear({ adapter, year: 2020 });
+    const cell = resolveCalendarPanelCell(year, {
+      ...base,
+      mode: "range",
+      selection: [start, start],
+      previewDate: dateFromYear({ adapter, year: 2022 }),
+    });
+
+    expect(cell.preview).toBe(true);
+  });
+});
+
+describe("canPreviewCalendarRange", () => {
+  test("it should preview only while the range waits for its end", () => {
+    const start = dateFromYearMonth({ adapter, month: 0, year: 2021 });
+    const end = dateFromYearMonth({ adapter, month: 5, year: 2021 });
+    const base = { adapter, mode: "range" as const };
+
+    expect(canPreviewCalendarRange(base)).toBe(false);
+    expect(canPreviewCalendarRange({ ...base, value: [start, end] })).toBe(
+      false,
+    );
+    expect(canPreviewCalendarRange({ ...base, value: [start, start] })).toBe(
+      true,
+    );
+    expect(
+      canPreviewCalendarRange({
+        ...base,
+        granularity: "year",
+        value: [start, end],
+      }),
+    ).toBe(true);
   });
 });
