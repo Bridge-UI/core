@@ -31,7 +31,6 @@ import {
   map,
   mapValues,
   omit,
-  once,
 } from "es-toolkit/compat";
 import {
   computed,
@@ -724,8 +723,9 @@ export function useDataTable<T extends Record<string, unknown>>(
     const insets = getDataTableBodyInsets(headerViews.value);
 
     return pagedRows.value.map((row) => {
-      // Only the rendered rows need their cells.
-      const getCells = once(() => {
+      // Only the rendered rows need their cells. A computed also builds them
+      // again when a column reads reactive state.
+      const cells = computed(() => {
         return resolveDataTableRowCells({
           insets,
           row: row.original,
@@ -741,7 +741,7 @@ export function useDataTable<T extends Record<string, unknown>>(
         original: row.original,
         selected: isRowSelected(row.id),
         get cells() {
-          return getCells();
+          return cells.value;
         },
         expanded: (models.expanded.value ?? []).includes(row.id),
       };
