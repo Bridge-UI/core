@@ -923,6 +923,7 @@ export interface DataTableConfigBase {
     stickyHeader: "boxed" | boolean;
     striped: boolean;
     variant: keyof TableVariant;
+    virtual: boolean;
   }>;
 }
 
