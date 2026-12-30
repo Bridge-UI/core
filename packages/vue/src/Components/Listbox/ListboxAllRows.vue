@@ -1,6 +1,13 @@
 <script setup lang="ts">
+// ** External Imports
+import { onMounted, watch } from "vue";
+
 // ** Core Imports
-import type { ListboxRow } from "@bridge-ui/core/Domain";
+import {
+  getListboxOptionId,
+  scrollListboxOptionIntoView,
+  type ListboxRow,
+} from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import type { ListboxVirtualOptions } from "@/Components/Listbox/composables/useListboxVirtual";
@@ -12,7 +19,23 @@ defineSlots<{
   default?: (props: { index: number; row: ListboxRow }) => unknown;
 }>();
 
-defineProps<ListboxVirtualOptions>();
+const props = defineProps<ListboxVirtualOptions>();
+
+function scrollHighlightedIntoView() {
+  scrollListboxOptionIntoView(
+    getListboxOptionId(props.listboxId, props.highlightedIndex),
+  );
+}
+
+onMounted(() => {
+  scrollHighlightedIntoView();
+});
+
+watch(
+  () => [props.listboxId, props.highlightedIndex],
+  scrollHighlightedIntoView,
+  { flush: "post" },
+);
 </script>
 
 <template>

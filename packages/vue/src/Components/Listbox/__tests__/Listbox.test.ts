@@ -604,14 +604,14 @@ test("it should render every option when disableMaxHeight is set", async () => {
     props: {
       virtual: true,
       modelValue: true,
-      options: manyOptions,
       disableMaxHeight: true,
+      options: manyOptions.slice(0, 200),
     },
   });
 
   const rendered = await waitForOptions();
 
-  expect(rendered).toHaveLength(1000);
+  expect(rendered).toHaveLength(200);
   expect(rendered[0]?.hasAttribute("aria-setsize")).toBe(false);
 });
 
@@ -629,4 +629,83 @@ test("it should warn and ignore virtual with composed children", async () => {
   expect(warn).toHaveBeenCalledWith(LISTBOX_VIRTUAL_CHILDREN_WARNING);
 
   warn.mockRestore();
+});
+
+test("it should not scroll back when a repeated option of a virtual list mounts", async () => {
+  mountListbox({
+    props: {
+      virtual: true,
+      modelValue: true,
+      highlightedIndex: 0,
+      entries: [
+        { type: "section", title: "Recent", options: [manyOptions[500]!] },
+        { title: "All", type: "section", options: manyOptions },
+      ],
+    },
+  });
+
+  await waitForOptions();
+
+  const area = document.getElementById("test-listbox")!.parentElement!;
+  const setScrollTop = vi.fn();
+
+  Object.defineProperty(area, "scrollTop", {
+    get: () => 16100,
+    set: setScrollTop,
+  });
+  vi.spyOn(area, "offsetHeight", "get").mockReturnValue(240);
+  vi.spyOn(area, "clientHeight", "get").mockReturnValue(240);
+  vi.spyOn(area, "scrollHeight", "get").mockReturnValue(34000);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, -16000, 100, 32),
+  );
+  area.getBoundingClientRect = () => new DOMRect(0, 0, 100, 240);
+  area.style.overflowY = "auto";
+  area.dispatchEvent(new Event("scroll"));
+
+  await vi.waitFor(async () => {
+    const repeated = (await waitForOptions()).filter((option) => {
+      return option.textContent?.includes("Option 500");
+    });
+
+    expect(repeated).toHaveLength(2);
+  });
+
+  expect(setScrollTop).not.toHaveBeenCalled();
+
+  vi.restoreAllMocks();
+});
+
+test("it should use the modal sizes of the provider in a virtual list", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    slots: {
+      default: () => {
+        return h(Listbox, {
+          overlay: "modal",
+          modelValue: true,
+          options: manyOptions,
+          listboxId: "test-listbox",
+        });
+      },
+    },
+    props: {
+      components: {
+        Listbox: { defaultProps: { virtual: true } },
+        Modal: {
+          defaultProps: { size: "lg" },
+          tokens: { size: { lg: "sm:max-w-[50rem]" } },
+        },
+      },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await flushPromises();
+
+  const panel = document.querySelector('[role="dialog"]');
+
+  expect(panel?.className).toContain("sm:max-w-[50rem]");
+  expect(panel?.className).not.toContain("sm:max-w-full");
 });

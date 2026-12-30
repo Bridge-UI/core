@@ -158,13 +158,17 @@ export function useListItem<T extends ElementType = "a">(
     return getListboxOptionId(listboxContext.listboxId, listboxOptionIndex);
   });
 
+  // The options of a virtual list also mount while it scrolls, so there the list
+  // keeps the highlighted one in view.
+  const isVirtualOption = !isNil(listboxContext?.optionCount);
+
   useEffect(() => {
-    if (!listboxHighlighted || !listboxOptionId) {
+    if (isVirtualOption || !listboxHighlighted || !listboxOptionId) {
       return;
     }
 
     scrollListboxOptionIntoView(listboxOptionId);
-  }, [listboxOptionId, listboxHighlighted]);
+  }, [isVirtualOption, listboxOptionId, listboxHighlighted]);
 
   const slots = derived(() => {
     return props.slots;
