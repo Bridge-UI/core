@@ -580,3 +580,28 @@ test("it should not pull the focus back after free text is committed on Tab", as
   expect(document.activeElement).toBe(next);
   expect(screen.getByText("mango")).toBeTruthy();
 });
+
+test("it should apply maxHeight to the options list", async () => {
+  render(
+    <Autocomplete options={options} aria-label="Fruit" maxHeight="max-h-80" />,
+  );
+
+  fireEvent.click(screen.getByRole("combobox"));
+
+  const area = (await screen.findByRole("listbox")).parentElement;
+
+  expect(area?.className).toContain("max-h-80");
+  expect(area?.className).not.toContain("max-h-60");
+});
+
+test("it should not limit the options list when disableMaxHeight is set", async () => {
+  render(
+    <Autocomplete disableMaxHeight options={options} aria-label="Fruit" />,
+  );
+
+  fireEvent.click(screen.getByRole("combobox"));
+
+  const area = (await screen.findByRole("listbox")).parentElement;
+
+  expect(area?.className).not.toContain("max-h-");
+});
