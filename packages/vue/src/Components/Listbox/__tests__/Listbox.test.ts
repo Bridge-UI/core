@@ -630,3 +630,48 @@ test("it should warn and ignore virtual with composed children", async () => {
 
   warn.mockRestore();
 });
+
+test("it should not scroll back when a repeated option of a virtual list mounts", async () => {
+  mountListbox({
+    props: {
+      virtual: true,
+      modelValue: true,
+      highlightedIndex: 0,
+      entries: [
+        { type: "section", title: "Recent", options: [manyOptions[500]!] },
+        { title: "All", type: "section", options: manyOptions },
+      ],
+    },
+  });
+
+  await waitForOptions();
+
+  const area = document.getElementById("test-listbox")!.parentElement!;
+  const setScrollTop = vi.fn();
+
+  Object.defineProperty(area, "scrollTop", {
+    get: () => 16100,
+    set: setScrollTop,
+  });
+  vi.spyOn(area, "offsetHeight", "get").mockReturnValue(240);
+  vi.spyOn(area, "clientHeight", "get").mockReturnValue(240);
+  vi.spyOn(area, "scrollHeight", "get").mockReturnValue(34000);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, -16000, 100, 32),
+  );
+  area.getBoundingClientRect = () => new DOMRect(0, 0, 100, 240);
+  area.style.overflowY = "auto";
+  area.dispatchEvent(new Event("scroll"));
+
+  await vi.waitFor(async () => {
+    const repeated = (await waitForOptions()).filter((option) => {
+      return option.textContent?.includes("Option 500");
+    });
+
+    expect(repeated).toHaveLength(2);
+  });
+
+  expect(setScrollTop).not.toHaveBeenCalled();
+
+  vi.restoreAllMocks();
+});
