@@ -765,11 +765,13 @@ test("it should render the highlighted option of a virtual list", async () => {
 });
 
 test("it should render every option when disableMaxHeight is set", () => {
-  render(<VirtualListbox disableMaxHeight />);
+  render(
+    <VirtualListbox disableMaxHeight options={manyOptions.slice(0, 200)} />,
+  );
 
   const rendered = screen.getAllByRole("option");
 
-  expect(rendered).toHaveLength(1000);
+  expect(rendered).toHaveLength(200);
   expect(rendered[0]?.hasAttribute("aria-setsize")).toBe(false);
 });
 

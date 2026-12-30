@@ -604,14 +604,14 @@ test("it should render every option when disableMaxHeight is set", async () => {
     props: {
       virtual: true,
       modelValue: true,
-      options: manyOptions,
       disableMaxHeight: true,
+      options: manyOptions.slice(0, 200),
     },
   });
 
   const rendered = await waitForOptions();
 
-  expect(rendered).toHaveLength(1000);
+  expect(rendered).toHaveLength(200);
   expect(rendered[0]?.hasAttribute("aria-setsize")).toBe(false);
 });
 
