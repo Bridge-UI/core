@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   createListboxVirtual,
   getListboxOptionRowIndex,
+  getListboxSpacerStyle,
   getListboxVirtualIndexes,
   getListboxVirtualItems,
   releaseListboxPinnedRows,
@@ -176,6 +177,14 @@ describe("releaseListboxPinnedRows", () => {
     expect(getSpacers(released)[0]).toBe(realSpace! - 8);
   });
 
+  test("it should shift the first rows with a spacer above them", () => {
+    const down = [position(0, -8), position(1, -8)];
+    const up = [position(0, 8), position(1, 8)];
+
+    expect(getSpacers(up)[0]).toBe(-8 - spacing.gap);
+    expect(getSpacers(down)[0]).toBe(8 - spacing.gap);
+  });
+
   test("it should keep the positions when nothing is held", () => {
     const drawn = [position(0), position(5)];
 
@@ -189,7 +198,47 @@ describe("releaseListboxPinnedRows", () => {
   });
 });
 
+describe("getListboxSpacerStyle", () => {
+  test("it should use the margin for a negative size", () => {
+    expect(getListboxSpacerStyle(20)).toEqual({
+      height: "20px",
+      marginBottom: "0px",
+    });
+    expect(getListboxSpacerStyle(-20)).toEqual({
+      height: "0px",
+      marginBottom: "-20px",
+    });
+  });
+});
+
 describe("createListboxVirtual", () => {
+  test("it should assume the height of the rendered rows for the others", () => {
+    document.body.innerHTML =
+      '<div><ul id="list"><li data-index="0"></li></ul></div>';
+    Object.defineProperty(
+      document.querySelector("[data-index]")!,
+      "offsetHeight",
+      { value: 20 },
+    );
+
+    const onChange = vi.fn();
+    const virtual = createListboxVirtual({ onChange, listboxId: "list" });
+    const state = { highlightedIndex: -1, rows: createRows(1000) };
+
+    virtual.getItems(state);
+    virtual.sync();
+
+    const items = virtual.getItems(state);
+    const last = items.at(-1)!;
+    const rendered = items.filter((item) => item.kind === "row").length;
+
+    // Without spacing in the styles, only the heights count.
+    expect(onChange).toHaveBeenCalledWith(false);
+    expect(last.kind === "spacer" && last.size).toBe((1000 - rendered) * 20);
+
+    virtual.destroy();
+  });
+
   test("it should render only some rows before the list is measured", () => {
     const virtual = createListboxVirtual({
       onChange: vi.fn(),

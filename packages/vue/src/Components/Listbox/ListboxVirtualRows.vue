@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** Core Imports
-import type { ListboxRow } from "@bridge-ui/core/Domain";
+import { getListboxSpacerStyle, type ListboxRow } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import {
@@ -28,7 +28,7 @@ const { items } = useListboxVirtual(props);
       aria-hidden="true"
       role="presentation"
       v-if="item.kind === 'spacer'"
-      :style="{ height: `${item.size}px` }"
+      :style="getListboxSpacerStyle(item.size)"
     />
 
     <slot v-else :row="item.row" :index="item.index" />

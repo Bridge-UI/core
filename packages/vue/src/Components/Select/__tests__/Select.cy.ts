@@ -372,3 +372,41 @@ test("it should paint the rows of a virtual list together with a long jump", () 
     })
     .should("be.greaterThan", 3);
 });
+
+(["2xl", "2xs"] as const).forEach((size) => {
+  test(`it should know the height of a virtual list before it scrolls in ${size}`, () => {
+    const options = Array.from({ length: 50 }, (_, section) => {
+      return {
+        title: `Section ${section}`,
+        options: Array.from({ length: 20 }, (_, index) => {
+          const position = section * 20 + index;
+
+          return {
+            value: `${position}`,
+            label: `Option ${position}`,
+            description: index % 2 ? "Details" : undefined,
+          };
+        }),
+      };
+    });
+
+    cy.mount(Select, {
+      attrs: { "aria-label": "Status" },
+      props: { size, options, virtual: true, overlay: "menu" },
+    });
+
+    cy.get('[role="combobox"]').click();
+    cy.contains('[role="option"]', "Option 0").should("be.visible");
+    cy.wait(100);
+
+    cy.get('[role="listbox"]').then(($list) => {
+      const height = $list[0].scrollHeight;
+
+      cy.get('[role="listbox"]').parent().scrollTo("bottom");
+      cy.contains('[role="option"]', "Option 999").should("be.visible");
+      cy.get('[role="listbox"]').should(($current) => {
+        expect($current[0].scrollHeight).to.be.closeTo(height, 5);
+      });
+    });
+  });
+});

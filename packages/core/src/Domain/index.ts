@@ -501,6 +501,7 @@ export {
 export {
   createListboxVirtual,
   getListboxOptionRowIndex,
+  getListboxSpacerStyle,
   getListboxVirtualIndexes,
   getListboxVirtualItems,
   releaseListboxPinnedRows,

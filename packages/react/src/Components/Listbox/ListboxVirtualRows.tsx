@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 
 // ** Core Imports
-import type { ListboxRow } from "@bridge-ui/core/Domain";
+import { getListboxSpacerStyle, type ListboxRow } from "@bridge-ui/core/Domain";
 
 // ** Local Imports
 import {
@@ -35,7 +35,7 @@ function ListboxVirtualRows({
           key={item.key}
           role="presentation"
           className="shrink-0"
-          style={{ height: item.size }}
+          style={getListboxSpacerStyle(item.size)}
         />
       );
     }
