@@ -69,7 +69,6 @@ import type {
 import {
   CHART_INJECTION_KEY,
   type ChartContextValue,
-  type ChartLegendItem,
   type ChartLegendPosition,
 } from "@/Utils/Charts/chartInjectionKey";
 
@@ -798,23 +797,4 @@ export function useChartContextValue(
   provide(CHART_INJECTION_KEY, context);
 
   return context;
-}
-
-/**
- * Legend entries from items, their resolved colors, and the hidden ids.
- */
-export function toChartLegendItems(
-  items: ReadonlyArray<
-    Pick<ChartLegendItem, "id" | "name" | "value" | "percent">
-  >,
-  colors: Record<string, string>,
-  hidden: readonly string[],
-): ChartLegendItem[] {
-  return items.map((item) => {
-    return {
-      ...item,
-      color: colors[item.id] ?? "",
-      hidden: hidden.includes(item.id),
-    };
-  });
 }

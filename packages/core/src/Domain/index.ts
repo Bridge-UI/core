@@ -24,12 +24,14 @@ export {
   isCarouselSlideInView,
   resolveCarouselAutoPlayInterval,
   resolveCarouselGap,
+  resolveCarouselKeyAction,
   resolveCarouselSlidesPerView,
   resolveCarouselSwipeDirection,
   shouldPauseCarouselAutoPlay,
 } from "@/Domain/carousel";
 export type {
   CanMoveCarouselOptions,
+  CarouselKeyAction,
   CarouselOrientation,
   CarouselSwipeOptions,
   CarouselTrackOffsetOptions,
@@ -59,6 +61,7 @@ export {
   resolveChartTooltipPosition,
   roundChartPercents,
   toChartCssSize,
+  toChartLegendItems,
 } from "@/Domain/chart";
 export type {
   ChartAnchor,
@@ -69,6 +72,7 @@ export type {
   ChartColorRangeAxis,
   ChartDatum,
   ChartHandle,
+  ChartLegendItem,
   ChartMountOptions,
   ChartRenderTheme,
   ChartTable,
@@ -226,6 +230,7 @@ export {
   clampDataTableColumnWidth,
   createDataTableRangeFilter,
   filterDataTableFilterOptions,
+  filterDataTableRows,
   flattenDataTableFilterOptionValues,
   getDataTableAriaSort,
   getDataTableChromeTextClass,
@@ -285,6 +290,7 @@ export {
   isDataTableValueInRange,
   isDataTableVisibilityEnabled,
   matchDataTableSearch,
+  matchesDataTableFilterValues,
   moveDataTableColumn,
   resolveDataTableColumnOrder,
   resolveDataTableRowId,
@@ -370,6 +376,7 @@ export {
   DEFAULT_START_OF_WEEK,
   applyDateSelection,
   calendarPanelViewFromGranularity,
+  canPreviewCalendarRange,
   clampCalendarPanelView,
   createCalendarWheelNavigator,
   dateFromYear,
@@ -380,6 +387,7 @@ export {
   isAfterAtGranularity,
   isBeforeAtGranularity,
   isCalendarMonthPanelHidden,
+  isCalendarPanelDateDisabled,
   isCalendarYearPanelHidden,
   isDateDisabled,
   isDateInRangePreview,
@@ -396,6 +404,7 @@ export {
   resolveCalendarFocusDate,
   resolveCalendarMonthSelection,
   resolveCalendarNavigation,
+  resolveCalendarPanelCell,
   resolveCalendarPanelView,
   resolveCalendarYearSelection,
   resolveDatePickerMode,
@@ -406,7 +415,10 @@ export type {
   CalendarDayInteractionState,
   CalendarGranularity,
   CalendarNavigation,
+  CalendarPanelCell,
+  CalendarPanelOptions,
   CalendarPanelSelection,
+  CalendarPanelTile,
   CalendarView,
   CalendarWheelInput,
   DatePickerMode,
@@ -418,6 +430,8 @@ export type {
 } from "@/Domain/date";
 export { copyDateWallClock } from "@/Domain/dateTimeZone";
 export {
+  canAddFileUpload,
+  createFileUploadPreviewUrls,
   fileMatchesAccept,
   fileUploadItemsFromModel,
   fileUploadModelFromItems,
@@ -438,6 +452,7 @@ export {
   mergeFileUploadSelection,
   removeFileAtIndex,
   resolveFileUploadItemMedia,
+  revokeFileUploadPreviewUrls,
   shouldShowFileUploadDescription,
 } from "@/Domain/fileUpload";
 export type {
@@ -453,6 +468,14 @@ export type {
   FileUploadRemote,
   FileUploadValue,
 } from "@/Domain/fileUpload";
+export {
+  getFormFieldMessageIds,
+  resolveFormFieldMessages,
+} from "@/Domain/formField";
+export type {
+  FormFieldMessages,
+  FormFieldMessagesOptions,
+} from "@/Domain/formField";
 export {
   toDateFormValues,
   toDateTimeFormValues,

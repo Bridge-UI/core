@@ -12,6 +12,7 @@ function DateField(props: DateFieldProps) {
 
   const {
     open,
+    mode,
     fill,
     daySlot,
     overlay,
@@ -70,17 +71,17 @@ function DateField(props: DateFieldProps) {
         <DatePicker
           fill={fill}
           value={modelValue}
-          range={dateOnly.range}
           showFooter={showFooter}
+          range={mode === "range"}
           readOnly={props.readonly}
           maxDate={dateOnly.maxDate}
           minDate={dateOnly.minDate}
           className={pickerClassName}
-          multiple={dateOnly.multiple}
           timeZone={dateOnly.timeZone}
           onChange={handlePickerChange}
           onCancel={handlePickerCancel}
           error={formField.invalidated}
+          multiple={mode === "multiple"}
           hideYears={dateOnly.hideYears}
           color={formField.merged.color}
           disabled={formField.isDisabled}

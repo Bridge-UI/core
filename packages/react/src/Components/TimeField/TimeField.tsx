@@ -69,7 +69,6 @@ function TimeField(props: TimeFieldProps) {
         <TimePicker
           fill={fill}
           value={modelValue}
-          ampm={timeOnly.ampm}
           showFooter={showFooter}
           readOnly={props.readonly}
           maxTime={timeOnly.maxTime}
@@ -77,15 +76,16 @@ function TimeField(props: TimeFieldProps) {
           className={pickerClassName}
           timeZone={timeOnly.timeZone}
           interval={timeOnly.interval}
+          ampm={timeOnly.ampm ?? false}
           onChange={handlePickerChange}
           onCancel={handlePickerCancel}
           error={formField.invalidated}
           color={formField.merged.color}
           disabled={formField.isDisabled}
-          showSeconds={timeOnly.showSeconds}
           rounded={formField.merged.rounded}
           customProps={timePickerCustomProps}
           disableTimes={timeOnly.disableTimes}
+          showSeconds={timeOnly.showSeconds ?? false}
           slots={footerSlot ? { footer: footerSlot } : undefined}
         />
       </FieldOverlay>

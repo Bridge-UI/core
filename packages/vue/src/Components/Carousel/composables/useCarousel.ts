@@ -21,9 +21,15 @@ import {
   getCarouselSlideStyle,
   getCarouselTrackStyle,
   resolveCarouselAutoPlayInterval,
+  resolveCarouselKeyAction,
   resolveCarouselSwipeDirection,
   shouldPauseCarouselAutoPlay,
+  type CarouselKeyAction,
 } from "@bridge-ui/core/Domain";
+import {
+  isEditableTarget,
+  observeReducedMotion,
+} from "@bridge-ui/core/Runtime";
 import {
   carouselSizeProps as sizeProps,
   type IconSize,
@@ -92,20 +98,6 @@ const viewportEventKeys = [
   "onPointerdown",
   "onPointercancel",
 ] as const;
-
-function isEditableTarget(target: null | EventTarget): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  if (target.isContentEditable) {
-    return true;
-  }
-
-  const tag = target.tagName;
-
-  return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
-}
 
 function asListener(value: unknown): undefined | ((event: Event) => void) {
   return isFunction(value) ? (value as (event: Event) => void) : undefined;
@@ -278,21 +270,11 @@ export function useCarousel(
   });
 
   onMounted(() => {
-    if (!isFunction(window.matchMedia)) {
-      return;
-    }
-
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    const sync = () => {
-      reducedMotion.value = media.matches;
-    };
-
-    sync();
-    media.addEventListener("change", sync);
-    onScopeDispose(() => {
-      media.removeEventListener("change", sync);
-    });
+    onScopeDispose(
+      observeReducedMotion((reduced) => {
+        reducedMotion.value = reduced;
+      }),
+    );
   });
 
   let timer: number | undefined;
@@ -364,30 +346,6 @@ export function useCarousel(
     return !vertical.value && split.value.inheritedAttrs.dir === "rtl";
   });
 
-  const prevKey = computed(() => {
-    if (vertical.value) {
-      return "ArrowUp";
-    }
-
-    if (rtl.value) {
-      return "ArrowRight";
-    }
-
-    return "ArrowLeft";
-  });
-
-  const nextKey = computed(() => {
-    if (vertical.value) {
-      return "ArrowDown";
-    }
-
-    if (rtl.value) {
-      return "ArrowLeft";
-    }
-
-    return "ArrowRight";
-  });
-
   const prevDisabled = computed(() => {
     return !canMoveCarousel({
       direction: -1,
@@ -432,6 +390,20 @@ export function useCarousel(
   });
 
   provide(CAROUSEL_INJECTION_KEY, contextValue);
+
+  function runKeyAction(action: CarouselKeyAction) {
+    if (action === "next") {
+      go(1);
+    } else if (action === "previous") {
+      go(-1);
+    } else if (action === "first") {
+      selectIndex(0);
+    } else {
+      selectIndex(
+        getCarouselMaxIndex(slideIds.value.length, merged.value.slidesPerView),
+      );
+    }
+  }
 
   const rootBind = computed(() => {
     const userBlur = asListener(split.value.inheritedAttrs.onBlur);
@@ -479,25 +451,17 @@ export function useCarousel(
         userBlur?.(event);
       },
       onKeydown: (event: KeyboardEvent) => {
-        if (!isEditableTarget(event.target)) {
-          if (event.key === nextKey.value) {
-            event.preventDefault();
-            go(1);
-          } else if (event.key === prevKey.value) {
-            event.preventDefault();
-            go(-1);
-          } else if (event.key === "Home") {
-            event.preventDefault();
-            selectIndex(0);
-          } else if (event.key === "End") {
-            event.preventDefault();
-            selectIndex(
-              getCarouselMaxIndex(
-                slideIds.value.length,
-                merged.value.slidesPerView,
-              ),
-            );
-          }
+        const action = isEditableTarget(event.target)
+          ? undefined
+          : resolveCarouselKeyAction({
+              rtl: rtl.value,
+              key: event.key,
+              orientation: merged.value.orientation,
+            });
+
+        if (action) {
+          event.preventDefault();
+          runKeyAction(action);
         }
 
         userKeydown?.(event);

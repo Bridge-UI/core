@@ -9,6 +9,7 @@ import {
   createFocusable,
   createFocusTrap,
   getFocusableElements,
+  isEditableTarget,
   restoreLostFocus,
 } from "@/Runtime/focus";
 
@@ -326,4 +327,12 @@ test("it should focus an element again only when the focus was lost", () => {
   expect(document.activeElement).toBe(first);
 
   document.body.innerHTML = "";
+});
+
+test("it should detect the targets that take typed text", () => {
+  expect(isEditableTarget(null)).toBe(false);
+  expect(isEditableTarget(document.createElement("div"))).toBe(false);
+  expect(isEditableTarget(document.createElement("input"))).toBe(true);
+  expect(isEditableTarget(document.createElement("select"))).toBe(true);
+  expect(isEditableTarget(document.createElement("textarea"))).toBe(true);
 });

@@ -1,18 +1,12 @@
 // ** External Imports
-import { get, isNil, isUndefined, omit } from "es-toolkit/compat";
-import { useMemo, useState } from "react";
+import { get, isNil, omit } from "es-toolkit/compat";
+import { useMemo } from "react";
 
 // ** Core Imports
 import {
   dateFromYear,
-  isDateDisabled,
-  isDateInRangePreview,
-  isDateRangeValue,
-  isDateSelected,
-  isSameAtGranularity,
-  isYearDisabled,
-  resolveCalendarDayInteractionState,
-  resolveDatePickerMode,
+  type CalendarPanelCell,
+  type CalendarPanelTile,
 } from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
@@ -29,6 +23,7 @@ import {
 
 // ** Local Imports
 import { useDateAdapter } from "@/Adapters/Date";
+import { useCalendarPanelBase } from "@/Components/Calendar/hooks/useCalendarPanelBase";
 import type {
   CalendarYearClasses,
   CalendarYearOwnProps,
@@ -75,13 +70,9 @@ type CalendarYearMerged = MergeLibDefaults<
   CalendarYearLibDefaults
 >;
 
-export type CalendarYearCell = {
+export type CalendarYearCell = CalendarPanelCell & {
   date: Date;
-  disabled: boolean;
   label: string;
-  preview: boolean;
-  selected: boolean;
-  state: ReturnType<typeof resolveCalendarDayInteractionState>;
   year: number;
 };
 
@@ -140,27 +131,23 @@ export function useCalendarYear(
     return Math.max(1, focusYear - offset);
   });
 
-  const mode = derived(() => {
-    return resolveDatePickerMode({
+  const panel = useCalendarPanelBase({
+    granularity: "year",
+    previewDate: props.previewDate,
+    onPreviewDateChange: props.onPreviewDateChange,
+    config: {
       range: merged.range,
+      value: merged.value,
+      maxDate: merged.maxDate,
+      minDate: merged.minDate,
+      disabled: merged.disabled,
       multiple: merged.multiple,
-    });
-  });
-
-  const isCommitPanel = derived(() => {
-    return !isUndefined(merged.selection);
-  });
-
-  const [uncontrolledPreview, setUncontrolledPreview] = useState<Date | null>(
-    null,
-  );
-
-  const previewDate = derived(() => {
-    if (!isNil(props.previewDate)) {
-      return props.previewDate;
-    }
-
-    return uncontrolledPreview;
+      readOnly: merged.readOnly,
+      timeZone: merged.timeZone,
+      selection: merged.selection,
+      disableDates: merged.disableDates,
+      disableYears: merged.disableYears,
+    },
   });
 
   const roundedClass = useMemo(() => {
@@ -185,133 +172,36 @@ export function useCalendarYear(
     });
   });
 
+  const toTile = (year: number): CalendarPanelTile => {
+    return {
+      year,
+      month: 0,
+      date: dateFromYear({
+        year,
+        adapter,
+        timeZone,
+      }),
+    };
+  };
+
   const years = derived((): CalendarYearCell[] => {
     return Array.from({ length: pageSize }, (_, index) => {
       const year = startYear + index;
-      const date = dateFromYear({ year, adapter, timeZone });
-      const disabled =
-        Boolean(merged.disabled) ||
-        (isCommitPanel
-          ? isDateDisabled(date, {
-              adapter,
-              timeZone,
-              granularity: "year",
-              maxDate: merged.maxDate,
-              minDate: merged.minDate,
-              disableDates: merged.disableDates,
-              disableYears: merged.disableYears,
-            })
-          : isYearDisabled({
-              year,
-              adapter,
-              timeZone,
-              maxDate: merged.maxDate,
-              minDate: merged.minDate,
-              disableYears: merged.disableYears,
-            }));
-
-      const selected = isCommitPanel
-        ? isDateSelected({
-            date,
-            mode,
-            adapter,
-            timeZone,
-            granularity: "year",
-            value: merged.selection ?? null,
-          })
-        : !isNil(merged.value) && merged.value === year;
-
-      const preview =
-        isCommitPanel &&
-        mode === "range" &&
-        isDateInRangePreview({
-          date,
-          adapter,
-          timeZone,
-          previewDate,
-          granularity: "year",
-          value: merged.selection ?? null,
-        });
-
-      const state = resolveCalendarDayInteractionState({
-        disabled,
-        selected,
-        readOnly: merged.readOnly,
-      });
+      const tile = toTile(year);
 
       return {
-        date,
         year,
-        state,
-        preview,
-        selected,
+        date: tile.date,
         label: String(year),
-        disabled: disabled || Boolean(merged.readOnly),
+        ...panel.getCell(tile),
       };
     });
   });
 
-  const setPreview = (date: Date | null) => {
-    if (isNil(props.previewDate)) {
-      setUncontrolledPreview(date);
-    }
-
-    props.onPreviewDateChange?.(date);
-  };
-
-  const canPreviewRange = derived(() => {
-    if (
-      !isCommitPanel ||
-      mode !== "range" ||
-      !isDateRangeValue(merged.selection)
-    ) {
-      return false;
-    }
-
-    const [start, end] = merged.selection;
-
-    return isSameAtGranularity(start, end, "year", adapter, timeZone);
-  });
-
   const selectYear = (year: number) => {
-    if (merged.disabled || merged.readOnly) {
-      return;
-    }
-
-    const date = dateFromYear({ year, adapter, timeZone });
-
-    if (isCommitPanel) {
-      if (
-        isDateDisabled(date, {
-          adapter,
-          timeZone,
-          granularity: "year",
-          maxDate: merged.maxDate,
-          minDate: merged.minDate,
-          disableDates: merged.disableDates,
-          disableYears: merged.disableYears,
-        })
-      ) {
-        return;
-      }
-    } else if (
-      isYearDisabled({
-        year,
-        adapter,
-        timeZone,
-        maxDate: merged.maxDate,
-        minDate: merged.minDate,
-        disableYears: merged.disableYears,
-      })
-    ) {
-      return;
-    }
-
-    props.onChange?.(year);
-
-    if (mode === "range") {
-      setPreview(null);
-    }
+    panel.select(toTile(year), () => {
+      props.onChange?.(year);
+    });
   };
 
   const rootBind = derived(() => {
@@ -330,11 +220,7 @@ export function useCalendarYear(
       customProps?.grid,
       {
         role: "grid",
-        onMouseLeave: () => {
-          if (canPreviewRange) {
-            setPreview(null);
-          }
-        },
+        onMouseLeave: () => panel.previewRange(null),
       },
       cn({
         "grid grid-cols-3 gap-2": true,
@@ -355,8 +241,8 @@ export function useCalendarYear(
         onClick: () => selectYear(cell.year),
         "data-preview": cell.preview ? "" : undefined,
         onMouseEnter: () => {
-          if (canPreviewRange && !cell.disabled) {
-            setPreview(cell.date);
+          if (!cell.disabled) {
+            panel.previewRange(cell.date);
           }
         },
       },

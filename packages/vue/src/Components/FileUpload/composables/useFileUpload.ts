@@ -14,18 +14,19 @@ import {
 
 // ** Core Imports
 import {
+  canAddFileUpload,
+  createFileUploadPreviewUrls,
   filesFromFileList,
   fileUploadItemsFromModel,
   fileUploadModelFromItems,
   formatFileSize,
   formatFileUploadStatusLabel,
-  getFileUploadBrowserFile,
   getFileUploadItemState,
   getFileUploadPreviewUrl,
-  isFileUploadRemote,
   isImageUploadValue,
   mergeFileUploadSelection,
   removeFileAtIndex,
+  revokeFileUploadPreviewUrls,
   type FileUploadModel,
   type FileUploadValue,
 } from "@bridge-ui/core/Domain";
@@ -151,15 +152,11 @@ export function useFileUpload(
   });
 
   const canAddMore = computed(() => {
-    if (!merged.value.multiple) {
-      return files.value.length === 0;
-    }
-
-    if (merged.value.maxFiles != null && merged.value.maxFiles > 0) {
-      return files.value.length < merged.value.maxFiles;
-    }
-
-    return true;
+    return canAddFileUpload({
+      count: files.value.length,
+      maxFiles: merged.value.maxFiles,
+      multiple: merged.value.multiple,
+    });
   });
 
   const showPicker = computed(() => {
@@ -291,35 +288,14 @@ export function useFileUpload(
   watch(
     files,
     (next) => {
-      for (const url of previewUrls.value) {
-        if (url) {
-          URL.revokeObjectURL(url);
-        }
-      }
-
-      previewUrls.value = next.map((value) => {
-        const browserFile = getFileUploadBrowserFile(value);
-
-        if (!browserFile || !isImageUploadValue(value)) {
-          return undefined;
-        }
-
-        if (isFileUploadRemote(value) && value.url) {
-          return undefined;
-        }
-
-        return URL.createObjectURL(browserFile);
-      });
+      revokeFileUploadPreviewUrls(previewUrls.value);
+      previewUrls.value = createFileUploadPreviewUrls(next);
     },
     { immediate: true },
   );
 
   onUnmounted(() => {
-    for (const url of previewUrls.value) {
-      if (url) {
-        URL.revokeObjectURL(url);
-      }
-    }
+    revokeFileUploadPreviewUrls(previewUrls.value);
   });
 
   function commitFiles(next: FileUploadValue[], rejected: number) {

@@ -45,7 +45,12 @@ export type UseBridgeUIComponentReturn<
 };
 
 /**
- * A computed value that re-runs when the parent re-renders.
+ * Runs `getter` on every render and returns its result. It only names a
+ * derived value, to mirror Vue's `computed`: **nothing is memoized**.
+ *
+ * A getter that returns an object, array or function creates a new identity on
+ * each render, so never put that result in the dependencies of a hook or in
+ * the props of a memoized component. Use `useMemo` there.
  */
 export function derived<T>(getter: () => T): T {
   return getter();

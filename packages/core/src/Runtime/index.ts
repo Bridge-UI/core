@@ -17,6 +17,7 @@ export type {
 export {
   normalizeCssColor,
   observeColorScheme,
+  observeReducedMotion,
   prefersReducedMotion,
   readChartTheme,
   readCssBackground,
@@ -29,6 +30,7 @@ export {
   createFocusTrap,
   createFocusable,
   getFocusableElements,
+  isEditableTarget,
   restoreLostFocus,
   type FocusTrap,
   type FocusTrapOptions,

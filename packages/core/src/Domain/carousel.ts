@@ -445,3 +445,52 @@ export function shouldPauseCarouselAutoPlay(
 ): boolean {
   return options.focused || options.hovered || options.reducedMotion;
 }
+
+/**
+ * What a key does on the focused carousel.
+ */
+export type CarouselKeyAction = "last" | "next" | "first" | "previous";
+
+/**
+ * Resolves the action of `key`: arrows on the carousel axis (mirrored in RTL),
+ * Home and End. `undefined` for any other key.
+ */
+export function resolveCarouselKeyAction({
+  key,
+  orientation,
+  rtl = false,
+}: {
+  key: string;
+  orientation?: CarouselOrientation;
+  rtl?: boolean;
+}): undefined | CarouselKeyAction {
+  if (key === "Home") {
+    return "first";
+  }
+
+  if (key === "End") {
+    return "last";
+  }
+
+  if (orientation === "vertical") {
+    if (key === "ArrowUp") {
+      return "previous";
+    }
+
+    if (key === "ArrowDown") {
+      return "next";
+    }
+
+    return undefined;
+  }
+
+  if (key === (rtl ? "ArrowLeft" : "ArrowRight")) {
+    return "next";
+  }
+
+  if (key === (rtl ? "ArrowRight" : "ArrowLeft")) {
+    return "previous";
+  }
+
+  return undefined;
+}

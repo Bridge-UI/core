@@ -1,18 +1,12 @@
 // ** External Imports
-import { get, isNil, isUndefined, omit } from "es-toolkit/compat";
-import { useMemo, useState } from "react";
+import { get, omit } from "es-toolkit/compat";
+import { useMemo } from "react";
 
 // ** Core Imports
 import {
   dateFromYearMonth,
-  isDateDisabled,
-  isDateInRangePreview,
-  isDateRangeValue,
-  isDateSelected,
-  isMonthDisabled,
-  isSameAtGranularity,
-  resolveCalendarDayInteractionState,
-  resolveDatePickerMode,
+  type CalendarPanelCell,
+  type CalendarPanelTile,
 } from "@bridge-ui/core/Domain";
 import {
   calendarColorProps as colorProps,
@@ -29,6 +23,7 @@ import {
 
 // ** Local Imports
 import { useDateAdapter } from "@/Adapters/Date";
+import { useCalendarPanelBase } from "@/Components/Calendar/hooks/useCalendarPanelBase";
 import type {
   CalendarMonthClasses,
   CalendarMonthOwnProps,
@@ -73,14 +68,10 @@ type CalendarMonthMerged = MergeLibDefaults<
   CalendarMonthLibDefaults
 >;
 
-export type CalendarMonthCell = {
+export type CalendarMonthCell = CalendarPanelCell & {
   date: Date;
-  disabled: boolean;
   label: string;
   month: number;
-  preview: boolean;
-  selected: boolean;
-  state: ReturnType<typeof resolveCalendarDayInteractionState>;
 };
 
 export function useCalendarMonth(
@@ -126,27 +117,24 @@ export function useCalendarMonth(
     return merged.year ?? adapter.getYear(adapter.now(timeZone), timeZone);
   });
 
-  const mode = derived(() => {
-    return resolveDatePickerMode({
+  const panel = useCalendarPanelBase({
+    granularity: "month",
+    previewDate: props.previewDate,
+    onPreviewDateChange: props.onPreviewDateChange,
+    config: {
       range: merged.range,
+      value: merged.value,
+      maxDate: merged.maxDate,
+      minDate: merged.minDate,
+      disabled: merged.disabled,
       multiple: merged.multiple,
-    });
-  });
-
-  const isCommitPanel = derived(() => {
-    return !isUndefined(merged.selection);
-  });
-
-  const [uncontrolledPreview, setUncontrolledPreview] = useState<Date | null>(
-    null,
-  );
-
-  const previewDate = derived(() => {
-    if (!isNil(props.previewDate)) {
-      return props.previewDate;
-    }
-
-    return uncontrolledPreview;
+      readOnly: merged.readOnly,
+      timeZone: merged.timeZone,
+      selection: merged.selection,
+      disableDates: merged.disableDates,
+      disableYears: merged.disableYears,
+      disableMonths: merged.disableMonths,
+    },
   });
 
   const roundedClass = useMemo(() => {
@@ -171,148 +159,31 @@ export function useCalendarMonth(
     });
   });
 
-  const months = derived((): CalendarMonthCell[] => {
-    const names = adapter.getMonthNames();
-
-    return names.map((label, month) => {
-      const date = dateFromYearMonth({
+  const toTile = (month: number): CalendarPanelTile => {
+    return {
+      year,
+      month,
+      date: dateFromYearMonth({
         year,
         month,
         adapter,
         timeZone,
-      });
-      const disabled =
-        Boolean(merged.disabled) ||
-        (isCommitPanel
-          ? isDateDisabled(date, {
-              adapter,
-              timeZone,
-              granularity: "month",
-              maxDate: merged.maxDate,
-              minDate: merged.minDate,
-              disableDates: merged.disableDates,
-              disableYears: merged.disableYears,
-              disableMonths: merged.disableMonths,
-            })
-          : isMonthDisabled({
-              year,
-              month,
-              adapter,
-              timeZone,
-              maxDate: merged.maxDate,
-              minDate: merged.minDate,
-              disableMonths: merged.disableMonths,
-            }));
-
-      const selected = isCommitPanel
-        ? isDateSelected({
-            date,
-            mode,
-            adapter,
-            timeZone,
-            granularity: "month",
-            value: merged.selection ?? null,
-          })
-        : !isNil(merged.value) && merged.value === month;
-
-      const preview =
-        isCommitPanel &&
-        mode === "range" &&
-        isDateInRangePreview({
-          date,
-          adapter,
-          timeZone,
-          previewDate,
-          granularity: "month",
-          value: merged.selection ?? null,
-        });
-
-      const state = resolveCalendarDayInteractionState({
-        disabled,
-        selected,
-        readOnly: merged.readOnly,
-      });
-
-      return {
-        date,
-        label,
-        month,
-        state,
-        preview,
-        selected,
-        disabled: disabled || Boolean(merged.readOnly),
-      };
-    });
-  });
-
-  const setPreview = (date: Date | null) => {
-    if (isNil(props.previewDate)) {
-      setUncontrolledPreview(date);
-    }
-
-    props.onPreviewDateChange?.(date);
+      }),
+    };
   };
 
-  const canPreviewRange = derived(() => {
-    if (
-      !isCommitPanel ||
-      mode !== "range" ||
-      !isDateRangeValue(merged.selection)
-    ) {
-      return false;
-    }
+  const months = derived((): CalendarMonthCell[] => {
+    return adapter.getMonthNames().map((label, month) => {
+      const tile = toTile(month);
 
-    const [start, end] = merged.selection;
-
-    return isSameAtGranularity(start, end, "month", adapter, timeZone);
+      return { label, month, date: tile.date, ...panel.getCell(tile) };
+    });
   });
 
   const selectMonth = (month: number) => {
-    if (merged.disabled || merged.readOnly) {
-      return;
-    }
-
-    const date = dateFromYearMonth({
-      year,
-      month,
-      adapter,
-      timeZone,
+    panel.select(toTile(month), () => {
+      props.onChange?.(month);
     });
-
-    if (isCommitPanel) {
-      if (
-        isDateDisabled(date, {
-          adapter,
-          timeZone,
-          granularity: "month",
-          maxDate: merged.maxDate,
-          minDate: merged.minDate,
-          disableDates: merged.disableDates,
-          disableYears: merged.disableYears,
-          disableMonths: merged.disableMonths,
-        })
-      ) {
-        return;
-      }
-    } else if (
-      isMonthDisabled({
-        year,
-        month,
-        adapter,
-        timeZone,
-        maxDate: merged.maxDate,
-        minDate: merged.minDate,
-        disableMonths: merged.disableMonths,
-      })
-    ) {
-      return;
-    }
-
-    props.onChange?.(month);
-
-    if (mode === "range") {
-      setPreview(null);
-    }
   };
 
   const rootBind = derived(() => {
@@ -331,11 +202,7 @@ export function useCalendarMonth(
       customProps?.grid,
       {
         role: "grid",
-        onMouseLeave: () => {
-          if (canPreviewRange) {
-            setPreview(null);
-          }
-        },
+        onMouseLeave: () => panel.previewRange(null),
       },
       cn({
         "grid grid-cols-3 gap-2": true,
@@ -356,8 +223,8 @@ export function useCalendarMonth(
         onClick: () => selectMonth(cell.month),
         "data-preview": cell.preview ? "" : undefined,
         onMouseEnter: () => {
-          if (canPreviewRange && !cell.disabled) {
-            setPreview(cell.date);
+          if (!cell.disabled) {
+            panel.previewRange(cell.date);
           }
         },
       },

@@ -17,6 +17,7 @@ import {
   getChartTimeTickFormatter,
   isChartEmpty,
   isChartTimeCategories,
+  toChartLegendItems,
   type ChartAxisOptions,
   type ChartCartesianRenderOptions,
   type ChartCartesianRenderSeries,
@@ -41,7 +42,6 @@ import type {
 import { useChartRegistry } from "@/Utils/Charts/useChartRegistry";
 import {
   chartRootBridgeKeys,
-  toChartLegendItems,
   useChartColors,
   useChartContextValue,
   useChartFrame,

@@ -8,6 +8,7 @@ import {
   getChartPartTooltip,
   isChartPartEmpty,
   resolveChartSliceLabel,
+  toChartLegendItems,
   toChartSliceEntries,
   type ChartBaseRenderOptions,
   type ChartHandle,
@@ -20,7 +21,6 @@ import {
 
 // ** Local Imports
 import {
-  toChartLegendItems,
   useChartColors,
   useChartContextValue,
   useChartFrame,

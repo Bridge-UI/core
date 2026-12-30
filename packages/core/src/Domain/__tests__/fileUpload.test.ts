@@ -1,9 +1,11 @@
 // ** External Imports
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
 import { interpolateMessage, type MessageParams } from "@/Adapters/i18n";
 import {
+  canAddFileUpload,
+  createFileUploadPreviewUrls,
   fileMatchesAccept,
   fileUploadItemsFromModel,
   fileUploadModelFromItems,
@@ -24,6 +26,7 @@ import {
   mergeFileUploadSelection,
   removeFileAtIndex,
   resolveFileUploadItemMedia,
+  revokeFileUploadPreviewUrls,
   shouldShowFileUploadDescription,
   type FileUploadRemote,
 } from "@/Domain/fileUpload";
@@ -598,5 +601,46 @@ describe("getFileUploadBrowserFile", () => {
     expect(getFileUploadItemState(value)).toBe("uploading");
     expect(isImageUploadValue(value)).toBe(true);
     expect(getFileUploadPreviewUrl(value, "blob:photo")).toBe("blob:photo");
+  });
+});
+
+describe("canAddFileUpload", () => {
+  test("it should take one file without multiple", () => {
+    expect(canAddFileUpload({ count: 0 })).toBe(true);
+    expect(canAddFileUpload({ count: 1 })).toBe(false);
+  });
+
+  test("it should stop at maxFiles with multiple", () => {
+    const multiple = true;
+
+    expect(canAddFileUpload({ multiple, count: 9 })).toBe(true);
+    expect(canAddFileUpload({ multiple, count: 9, maxFiles: 0 })).toBe(true);
+    expect(canAddFileUpload({ multiple, count: 1, maxFiles: 2 })).toBe(true);
+    expect(canAddFileUpload({ multiple, count: 2, maxFiles: 2 })).toBe(false);
+  });
+});
+
+describe("createFileUploadPreviewUrls / revokeFileUploadPreviewUrls", () => {
+  test("it should create and release URLs for browser images only", () => {
+    const create = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:preview");
+    const revoke = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => {});
+
+    const urls = createFileUploadPreviewUrls([
+      new File(["a"], "a.png", { type: "image/png" }),
+      new File(["b"], "b.pdf", { type: "application/pdf" }),
+    ]);
+
+    revokeFileUploadPreviewUrls(urls);
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(urls).toEqual(["blob:preview", undefined]);
+    expect(revoke.mock.calls).toEqual([["blob:preview"]]);
+
+    create.mockRestore();
+    revoke.mockRestore();
   });
 });

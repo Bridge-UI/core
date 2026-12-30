@@ -14,18 +14,19 @@ import {
 
 // ** Core Imports
 import {
+  canAddFileUpload,
+  createFileUploadPreviewUrls,
   filesFromFileList,
   fileUploadItemsFromModel,
   fileUploadModelFromItems,
   formatFileSize,
   formatFileUploadStatusLabel,
-  getFileUploadBrowserFile,
   getFileUploadItemState,
   getFileUploadPreviewUrl,
-  isFileUploadRemote,
   isImageUploadValue,
   mergeFileUploadSelection,
   removeFileAtIndex,
+  revokeFileUploadPreviewUrls,
   type FileUploadModel,
   type FileUploadValue,
 } from "@bridge-ui/core/Domain";
@@ -158,15 +159,11 @@ export function useFileUpload(
   });
 
   const canAddMore = derived(() => {
-    if (!merged.multiple) {
-      return files.length === 0;
-    }
-
-    if (merged.maxFiles != null && merged.maxFiles > 0) {
-      return files.length < merged.maxFiles;
-    }
-
-    return true;
+    return canAddFileUpload({
+      count: files.length,
+      maxFiles: merged.maxFiles,
+      multiple: merged.multiple,
+    });
   });
 
   const showPicker = derived(() => {
@@ -299,28 +296,12 @@ export function useFileUpload(
   const [previewUrls, setPreviewUrls] = useState<(string | undefined)[]>([]);
 
   useEffect(() => {
-    const urls = files.map((value) => {
-      const browserFile = getFileUploadBrowserFile(value);
-
-      if (!browserFile || !isImageUploadValue(value)) {
-        return undefined;
-      }
-
-      if (isFileUploadRemote(value) && value.url) {
-        return undefined;
-      }
-
-      return URL.createObjectURL(browserFile);
-    });
+    const urls = createFileUploadPreviewUrls(files);
 
     setPreviewUrls(urls);
 
     return () => {
-      for (const url of urls) {
-        if (url) {
-          URL.revokeObjectURL(url);
-        }
-      }
+      revokeFileUploadPreviewUrls(urls);
     };
   }, [files]);
 

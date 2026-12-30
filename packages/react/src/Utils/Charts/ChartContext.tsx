@@ -7,6 +7,7 @@ import type {
   ChartAxisOptions,
   ChartAxisPosition,
   ChartBarSeriesEntry,
+  ChartLegendItem,
   ChartLineSeriesEntry,
   ChartReference,
   ChartScatterSeriesEntry,
@@ -84,41 +85,6 @@ export type ChartSeriesRegistration =
   | ChartBarSeriesRegistration
   | ChartLineSeriesRegistration
   | ChartScatterSeriesRegistration;
-
-/**
- * One legend entry: a series or a slice.
- */
-export type ChartLegendItem = {
-  /**
-   * Resolved CSS color (empty until the first layout pass).
-   */
-  color: string;
-
-  /**
-   * Whether the item is hidden with the legend toggle.
-   */
-  hidden: boolean;
-
-  /**
-   * Series or slice id.
-   */
-  id: string;
-
-  /**
-   * Series name or slice label.
-   */
-  name: string;
-
-  /**
-   * Share (`0`–`100`, slices only). `undefined` while hidden.
-   */
-  percent?: number;
-
-  /**
-   * Slice value (slices only).
-   */
-  value?: number;
-};
 
 /**
  * Shared chart state for series, `ChartAxis`, `ChartLegend`, and

@@ -12,6 +12,10 @@ import {
 
 // ** Core Imports
 import {
+  getFormFieldMessageIds,
+  resolveFormFieldMessages,
+} from "@bridge-ui/core/Domain";
+import {
   formFieldColorProps as colorProps,
   formFieldRoundedProps as roundedProps,
   formFieldSizeProps as sizeProps,
@@ -250,41 +254,44 @@ export function useFormField(
     return isTextareaControl.value && Boolean(options.likeInput?.());
   });
 
-  const reservesErrorMessageSpace = computed(() => {
-    return (
-      !merged.value.hideErrorMessage &&
-      !hasSlotOrProp(slots, "description", merged.value.description)
-    );
-  });
-
   const controlId = computed(() => {
     const inheritedId = (split.value.inheritedAttrs as HTMLAttributes).id;
 
     return merged.value.controlId ?? inheritedId ?? autoId;
   });
 
-  const showErrorMessageContent = computed(() => {
-    return (
-      invalidated.value &&
-      !merged.value.hideErrorMessage &&
-      hasSlotOrProp(slots, "errorMessage", merged.value.errorMessage)
-    );
-  });
-
-  const showDescriptionContent = computed(() => {
-    if (!hasSlotOrProp(slots, "description", merged.value.description)) {
-      return false;
-    }
-
-    if (!showErrorMessageContent.value) {
-      return true;
-    }
-
-    return merged.value.showDescriptionOnError === true;
+  const messages = computed(() => {
+    return resolveFormFieldMessages({
+      invalid: invalidated.value,
+      hideErrorMessage: merged.value.hideErrorMessage,
+      showDescriptionOnError: merged.value.showDescriptionOnError,
+      hasDescription: hasSlotOrProp(
+        slots,
+        "description",
+        merged.value.description,
+      ),
+      hasErrorMessage: hasSlotOrProp(
+        slots,
+        "errorMessage",
+        merged.value.errorMessage,
+      ),
+    });
   });
 
   const showErrorMessageRow = computed(() => {
-    return showErrorMessageContent.value || reservesErrorMessageSpace.value;
+    return messages.value.showErrorMessageRow;
+  });
+
+  const showDescriptionContent = computed(() => {
+    return messages.value.showDescriptionContent;
+  });
+
+  const showErrorMessageContent = computed(() => {
+    return messages.value.showErrorMessageContent;
+  });
+
+  const reservesErrorMessageSpace = computed(() => {
+    return messages.value.reservesErrorMessageSpace;
   });
 
   const hasInsetLabelRow = computed(() => {
@@ -304,15 +311,7 @@ export function useFormField(
   });
 
   const ariaDescribedBy = computed(() => {
-    const ids: string[] = [];
-
-    if (showDescriptionContent.value) {
-      ids.push(`${controlId.value}-description`);
-    }
-
-    if (showErrorMessageContent.value) {
-      ids.push(`${controlId.value}-error`);
-    }
+    const ids = getFormFieldMessageIds(controlId.value, messages.value);
 
     return joinIdRefs(
       ...ids,

@@ -9,6 +9,7 @@ import {
   fromPairs,
   get,
   intersection,
+  isArray,
   isDate,
   isEmpty,
   isNil,
@@ -2247,5 +2248,56 @@ export function hasDataTableSelectionActions(
 ): boolean {
   return groups.some((group) => {
     return group.items.some((item) => item.needsSelection === true);
+  });
+}
+
+/**
+ * Whether a cell `value` is one of the checked filter values. An empty filter
+ * matches every row.
+ */
+export function matchesDataTableFilterValues(
+  value: unknown,
+  filterValues: unknown,
+): boolean {
+  if (!isArray(filterValues) || filterValues.length === 0) {
+    return true;
+  }
+
+  return filterValues.includes(String(value ?? ""));
+}
+
+/**
+ * Rows that pass the column ranges, the column searches and the toolbar
+ * search.
+ */
+export function filterDataTableRows<T, TRow extends { original: T }>(
+  rows: TRow[],
+  {
+    query,
+    columns,
+    columnSearch,
+    hiddenColumns,
+    matchesRanges,
+  }: {
+    columns: Array<
+      Pick<DataTableColumnBase<T>, "id" | "accessor" | "searchable">
+    >;
+    columnSearch?: DataTableColumnSearch;
+    hiddenColumns?: string[];
+    matchesRanges: (row: T) => boolean;
+    query: string;
+  },
+): TRow[] {
+  return rows.filter(({ original }) => {
+    return (
+      matchesRanges(original) &&
+      rowMatchesDataTableColumnSearch(
+        original,
+        columns,
+        columnSearch,
+        hiddenColumns,
+      ) &&
+      rowMatchesDataTableToolbarSearch(original, columns, query, hiddenColumns)
+    );
   });
 }

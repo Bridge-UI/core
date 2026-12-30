@@ -1,5 +1,5 @@
 // ** External Imports
-import { isArray, isFunction, isNil } from "es-toolkit/compat";
+import { isArray, isFunction, isNil, isUndefined } from "es-toolkit/compat";
 
 // ** Local Imports
 import type { DateAdapter } from "@/Adapters/date";
@@ -1033,4 +1033,154 @@ export function resolveStartOfWeek(
   const normalized = ((startOfWeek % 7) + 7) % 7;
 
   return normalized as StartOfWeek;
+}
+
+/**
+ * Settings read by {@link resolveCalendarPanelCell} and
+ * {@link isCalendarPanelDateDisabled}.
+ */
+export type CalendarPanelOptions = {
+  adapter: DateAdapter;
+  disabled?: boolean;
+  disableDates?: DisableDatesInput;
+  disableMonths?: number[];
+  disableYears?: number[];
+  granularity: "year" | "month";
+  maxDate?: Date;
+  minDate?: Date;
+  mode: DatePickerMode;
+  previewDate?: Date | null;
+  readOnly?: boolean;
+
+  /**
+   * Model the panel commits to. `undefined` means the panel only navigates,
+   * and `value` marks the current tile.
+   */
+  selection?: DatePickerModel;
+  timeZone?: string;
+
+  /**
+   * Current year, or month (`0`–`11`), of a panel that only navigates.
+   */
+  value?: null | number;
+};
+
+/**
+ * Tile of the year / month panel. `year` and `month` are the ones the tile
+ * shows: they are not read back from `date`, because native dates move years
+ * below 100 to the 1900s.
+ */
+export type CalendarPanelTile = {
+  date: Date;
+
+  /**
+   * Month (`0`–`11`) of the tile. January (`0`) in the year panel.
+   */
+  month: number;
+  year: number;
+};
+
+/**
+ * Interaction flags of a tile in the year / month panel.
+ */
+export type CalendarPanelCell = {
+  disabled: boolean;
+  preview: boolean;
+  selected: boolean;
+  state: CalendarDayInteractionState;
+};
+
+/**
+ * Whether the year / month of `tile` cannot be picked. `disableDates` (and
+ * `disableYears` in the month panel) only apply when the panel commits.
+ */
+export function isCalendarPanelDateDisabled(
+  { date, year, month }: CalendarPanelTile,
+  options: CalendarPanelOptions,
+): boolean {
+  if (!isUndefined(options.selection)) {
+    return isDateDisabled(date, options);
+  }
+
+  if (options.granularity === "year") {
+    return isYearDisabled({ ...options, year });
+  }
+
+  return isMonthDisabled({ ...options, year, month });
+}
+
+/**
+ * Resolves the interaction flags of a year / month tile.
+ */
+export function resolveCalendarPanelCell(
+  tile: CalendarPanelTile,
+  options: CalendarPanelOptions,
+): CalendarPanelCell {
+  const { date } = tile;
+
+  const { mode, value, adapter, timeZone, readOnly, selection, granularity } =
+    options;
+
+  const disabled =
+    Boolean(options.disabled) || isCalendarPanelDateDisabled(tile, options);
+
+  let preview = false;
+  let selected: boolean;
+
+  if (isUndefined(selection)) {
+    selected = value === (granularity === "year" ? tile.year : tile.month);
+  } else {
+    selected = isDateSelected({
+      date,
+      mode,
+      adapter,
+      timeZone,
+      granularity,
+      value: selection,
+    });
+
+    preview =
+      mode === "range" &&
+      isDateInRangePreview({
+        date,
+        adapter,
+        timeZone,
+        granularity,
+        value: selection,
+        previewDate: options.previewDate,
+      });
+  }
+
+  return {
+    preview,
+    selected,
+    disabled: disabled || Boolean(readOnly),
+    state: resolveCalendarDayInteractionState({ disabled, readOnly, selected }),
+  };
+}
+
+/**
+ * Whether hovering a tile previews the range: only while the range waits for
+ * its end (start and end in the same unit).
+ */
+export function canPreviewCalendarRange<TDate>({
+  mode,
+  value,
+  adapter,
+  timeZone,
+  granularity = DEFAULT_CALENDAR_GRANULARITY,
+}: {
+  adapter: DateAdapter<TDate>;
+  granularity?: CalendarGranularity;
+  mode: DatePickerMode;
+  timeZone?: string;
+  value?: DatePickerModel<TDate>;
+}): boolean {
+  if (mode !== "range" || !isDateRangeValue<TDate>(value)) {
+    return false;
+  }
+
+  const [start, end] = value;
+
+  return isSameAtGranularity(start, end, granularity, adapter, timeZone);
 }

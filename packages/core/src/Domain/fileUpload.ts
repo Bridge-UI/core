@@ -698,3 +698,63 @@ export function removeFileAtIndex<T>(items: T[], index: number): T[] {
 
   return items.filter((_, i) => i !== index);
 }
+
+/**
+ * Whether another file fits: one without `multiple`, up to `maxFiles` with it
+ * (no limit when `maxFiles` is missing or `0`).
+ */
+export function canAddFileUpload({
+  count,
+  maxFiles,
+  multiple,
+}: {
+  count: number;
+  maxFiles?: number;
+  multiple?: boolean;
+}): boolean {
+  if (!multiple) {
+    return count === 0;
+  }
+
+  if (!isNil(maxFiles) && maxFiles > 0) {
+    return count < maxFiles;
+  }
+
+  return true;
+}
+
+/**
+ * Object URLs for the browser images in `values`, by index. Items without a
+ * local preview are `undefined`. Release them with
+ * {@link revokeFileUploadPreviewUrls}.
+ */
+export function createFileUploadPreviewUrls(
+  values: FileUploadValue[],
+): (string | undefined)[] {
+  return values.map((value) => {
+    const browserFile = getFileUploadBrowserFile(value);
+
+    if (!browserFile || !isImageUploadValue(value)) {
+      return undefined;
+    }
+
+    if (isFileUploadRemote(value) && value.url) {
+      return undefined;
+    }
+
+    return URL.createObjectURL(browserFile);
+  });
+}
+
+/**
+ * Releases the URLs of {@link createFileUploadPreviewUrls}.
+ */
+export function revokeFileUploadPreviewUrls(
+  urls: (string | undefined)[],
+): void {
+  for (const url of urls) {
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
