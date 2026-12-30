@@ -1,14 +1,6 @@
 // ** External Imports
-import {
-  Virtualizer,
-  defaultRangeExtractor,
-  elementScroll,
-  observeElementOffset,
-  observeElementRect,
-  type Range,
-  type VirtualizerOptions,
-} from "@tanstack/virtual-core";
-import { isNil, mean, noop } from "es-toolkit/compat";
+import { defaultRangeExtractor, type Range } from "@tanstack/virtual-core";
+import { isNil, mean } from "es-toolkit/compat";
 
 // ** Local Imports
 import {
@@ -16,6 +8,13 @@ import {
   scrollListboxOptionIntoView,
 } from "@/Domain/listbox";
 import type { ListboxRow } from "@/Domain/select";
+import {
+  createVirtualRows,
+  measureVirtualRow,
+  type VirtualRowItem,
+  type VirtualRowSpacing,
+  type VirtualRows,
+} from "@/Domain/virtualRows";
 
 /**
  * Rows rendered above and below the visible area.
@@ -38,67 +37,6 @@ const LISTBOX_DESCRIPTION_SIZE = 14;
  * Space above every section title but the first one of the list.
  */
 const LISTBOX_SECTION_SPACE = 4;
-
-/**
- * An entry of a virtual listbox: a rendered row, or the space of the rows that
- * are not rendered.
- */
-export type ListboxVirtualItem =
-  | {
-      index: number;
-      key: string;
-      kind: "row";
-      row: ListboxRow;
-    }
-  | {
-      key: string;
-      kind: "spacer";
-
-      /**
-       * Height in px. Negative when the rows below it move up instead.
-       */
-      size: number;
-    };
-
-/**
- * Position of a rendered row, in px from the top of the list.
- */
-export interface ListboxVirtualPosition {
-  /**
-   * Bottom of the row.
-   */
-  end: number;
-
-  /**
-   * Index of the row, counting the section titles.
-   */
-  index: number;
-
-  /**
-   * Top of the row.
-   */
-  start: number;
-}
-
-/**
- * Spacing of the list around and between its rows, in px.
- */
-export interface ListboxVirtualSpacing {
-  /**
-   * Space between two rows.
-   */
-  gap: number;
-
-  /**
-   * Space below the last row.
-   */
-  paddingEnd: number;
-
-  /**
-   * Space above the first row.
-   */
-  paddingStart: number;
-}
 
 /**
  * Height assumed for the rows that were not measured, by kind, in px.
@@ -145,24 +83,15 @@ export interface ListboxVirtualState {
 }
 
 /**
+ * An entry of a virtual listbox: a rendered row, or the space of the rows that
+ * are not rendered.
+ */
+export type ListboxVirtualItem = VirtualRowItem<ListboxRow>;
+
+/**
  * Handle returned by {@link createListboxVirtual}.
  */
-export interface ListboxVirtual {
-  /**
-   * Stops observing the list. `sync` starts it again.
-   */
-  destroy: () => void;
-
-  /**
-   * Entries to render for `state`. Safe to call while rendering.
-   */
-  getItems: (state: ListboxVirtualState) => ListboxVirtualItem[];
-
-  /**
-   * Reads the rendered rows back. Call it after every render.
-   */
-  sync: () => void;
-}
+export type ListboxVirtual = VirtualRows<ListboxVirtualState, ListboxRow>;
 
 /**
  * Row index of the option at `optionIndex`, or `-1`. They differ because the
@@ -221,132 +150,12 @@ export function getListboxVirtualIndexes(
   return [...indexes].sort((a, b) => a - b);
 }
 
-/**
- * Gives the rows pinned above the visible area their real position back. While
- * a gesture runs on iOS and Safari the virtualizer cannot write the scroll, so
- * it draws every row `heldOffset` px higher instead. The space above the visible
- * rows has to take that shift, and it only does when the pinned rows above it
- * stay in place.
- */
-export function releaseListboxPinnedRows(
-  positions: ListboxVirtualPosition[],
-  startIndex: number,
-  heldOffset: number,
-): ListboxVirtualPosition[] {
-  if (heldOffset === 0) {
-    return positions;
-  }
-
-  let first = positions.findIndex(({ index }) => index >= startIndex);
-
-  // The overscan is next to the visible rows, so it moves with them.
-  while (
-    first > 0 &&
-    positions[first - 1]!.index === positions[first]!.index - 1
-  ) {
-    first -= 1;
-  }
-
-  return positions.map((position, order) => {
-    if (order >= first) {
-      return position;
-    }
-
-    return {
-      index: position.index,
-      end: position.end + heldOffset,
-      start: position.start + heldOffset,
-    };
-  });
-}
-
-/**
- * Puts a spacer in the place of each run of rows that is not rendered. The list
- * adds its gap around the spacer as around any row, so the spacer leaves it out.
- * A row that does not start where the previous one ends gets a spacer too: near
- * the top, there are no hidden rows to take the shift of a gesture on iOS.
- */
-export function getListboxVirtualItems(
-  positions: ListboxVirtualPosition[],
-  rows: ListboxRow[],
-  totalSize: number,
-  { gap, paddingEnd, paddingStart }: ListboxVirtualSpacing,
-) {
-  const items: ListboxVirtualItem[] = [];
-
-  let nextIndex = 0;
-  let offset = paddingStart;
-
-  function addSpacer(index: number, start: number) {
-    if (index === nextIndex && Math.abs(start - offset) < 0.5) {
-      return;
-    }
-
-    items.push({
-      kind: "spacer",
-      key: `spacer-${nextIndex}`,
-      size: start - gap - offset,
-    });
-  }
-
-  for (const { end, index, start } of positions) {
-    const row = rows[index];
-
-    if (isNil(row)) {
-      continue;
-    }
-
-    addSpacer(index, start);
-    items.push({ row, index, kind: "row", key: row.key });
-
-    nextIndex = index + 1;
-    offset = end + gap;
-  }
-
-  if (nextIndex < rows.length) {
-    addSpacer(rows.length, totalSize - paddingEnd + gap);
-  }
-
-  return items;
-}
-
-/**
- * Style of a spacer. Elements cannot have a negative height, so a negative size
- * pulls the next row up with the margin.
- */
-export function getListboxSpacerStyle(size: number) {
-  return {
-    height: `${Math.max(0, size)}px`,
-    marginBottom: `${Math.min(0, size)}px`,
-  };
-}
-
 function getListboxRowKind(row: undefined | ListboxRow): keyof ListboxRowSizes {
   if (row?.kind === "section") {
     return "section";
   }
 
   return row?.option.description ? "described" : "option";
-}
-
-/**
- * Height a row takes in the list, with its margins.
- */
-function measureListboxRow(
-  element: HTMLElement,
-  entry: undefined | ResizeObserverEntry,
-) {
-  const height = entry?.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight;
-
-  if (height === 0) {
-    return 0;
-  }
-
-  const style = window.getComputedStyle(element);
-  const marginTop = Number.parseFloat(style.marginTop) || 0;
-  const marginBottom = Number.parseFloat(style.marginBottom) || 0;
-
-  return Math.round(height + marginTop + marginBottom);
 }
 
 /**
@@ -365,7 +174,7 @@ function readListboxRowSizes(
   };
 
   for (const element of elements) {
-    const height = measureListboxRow(element, undefined);
+    const height = measureVirtualRow(element, undefined);
 
     if (height === 0) {
       continue;
@@ -400,7 +209,7 @@ function readListboxRowSizes(
   };
 }
 
-function readListboxSpacing(list: HTMLElement): ListboxVirtualSpacing {
+function readListboxSpacing(list: HTMLElement): VirtualRowSpacing {
   const style = window.getComputedStyle(list);
 
   return {
@@ -411,9 +220,8 @@ function readListboxSpacing(list: HTMLElement): ListboxVirtualSpacing {
 }
 
 /**
- * Renders only the rows of a listbox near its visible area. The rows stay in
- * the flow of the list, so sticky titles keep working. Each rendered row must
- * have its index in `data-index`, and the parent of the element with the id
+ * Renders only the rows of a listbox near its visible area. Each rendered row
+ * must have its index in `data-index`, and the parent of the element with the id
  * `listboxId` must be the one that scrolls.
  *
  * `onChange` asks for a new render. With `sync`, the scroll was just corrected
@@ -427,14 +235,7 @@ export function createListboxVirtual({
   onChange: (sync: boolean) => void;
 }): ListboxVirtual {
   let highlightedRowIndex = -1;
-  let area: null | HTMLElement = null;
-  let rowSizes: null | ListboxRowSizes = null;
   let state: ListboxVirtualState = { rows: [], highlightedIndex: -1 };
-  let spacing: ListboxVirtualSpacing = {
-    gap: 2,
-    paddingEnd: 4,
-    paddingStart: 4,
-  };
 
   /**
    * Whether the list keeps the highlighted option in view while the rows above
@@ -447,173 +248,54 @@ export function createListboxVirtual({
    */
   let ownScrollTop = 0;
 
-  /**
-   * Whether `sync` is running. A render it asks for already happens before the
-   * paint, and a framework may refuse a synchronous one at that point.
-   */
-  let syncing = false;
+  const virtual = createVirtualRows<ListboxRow, keyof ListboxRowSizes>({
+    onChange,
+    getKind: getListboxRowKind,
+    measureRow: measureVirtualRow,
+    readSizes: readListboxRowSizes,
+    readSpacing: readListboxSpacing,
+    overscan: LISTBOX_VIRTUAL_OVERSCAN,
+    initialSizes: LISTBOX_VIRTUAL_ROW_SIZES,
+    initialHeight: LISTBOX_VIRTUAL_INITIAL_HEIGHT,
+    initialSpacing: { gap: 2, paddingEnd: 4, paddingStart: 4 },
+    onScrollWritten: (scrollTop) => {
+      ownScrollTop = scrollTop;
+    },
+    getIndexes: (range, rows) => {
+      return getListboxVirtualIndexes(range, rows, highlightedRowIndex);
+    },
+    getElements: () => {
+      const list = document.getElementById(listboxId);
+      const area = list?.parentElement;
 
-  /**
-   * Tells the virtualizer the current scroll position right away.
-   */
-  let reportScroll: () => void = noop;
-
-  function getOptions(): VirtualizerOptions<HTMLElement, HTMLElement, string> {
-    const { rows } = state;
-
-    return {
-      ...spacing,
-      count: rows.length,
-      getScrollElement: () => area,
-      overscan: LISTBOX_VIRTUAL_OVERSCAN,
-      getItemKey: (index) => rows[index]?.key ?? String(index),
-      initialRect: { width: 0, height: LISTBOX_VIRTUAL_INITIAL_HEIGHT },
-      onChange: (_, sync) => {
-        onChange(sync && !syncing);
-      },
-      rangeExtractor: (range) => {
-        return getListboxVirtualIndexes(range, rows, highlightedRowIndex);
-      },
-      estimateSize: (index) => {
-        return (rowSizes ?? LISTBOX_VIRTUAL_ROW_SIZES)[
-          getListboxRowKind(rows[index])
-        ];
-      },
-      scrollToFn: (offset, options, instance) => {
-        elementScroll(offset, options, instance);
-        ownScrollTop = area?.scrollTop ?? 0;
-      },
-      observeElementRect: (instance, callback) => {
-        return observeElementRect(instance, ({ width, height }) => {
-          callback({
-            width,
-            height: height || LISTBOX_VIRTUAL_INITIAL_HEIGHT,
-          });
-        });
-      },
-      observeElementOffset: (instance, callback) => {
-        const stop = observeElementOffset(instance, callback);
-
-        reportScroll = () => callback(area?.scrollTop ?? 0, false);
-
-        return () => {
-          reportScroll = noop;
-          stop?.();
-        };
-      },
-      measureElement: (element, entry, instance) => {
-        const index = instance.indexFromElement(element);
-        const measured = entry
-          ? undefined
-          : instance.itemSizeCache.get(instance.options.getItemKey(index));
-
-        return (
-          measured ??
-          (measureListboxRow(element, entry) ||
-            instance.options.estimateSize(index))
+      return isNil(list) || isNil(area) ? null : { area, list };
+    },
+    onMeasured: (area) => {
+      if (following && state.highlightedIndex >= 0) {
+        scrollListboxOptionIntoView(
+          getListboxOptionId(listboxId, state.highlightedIndex),
         );
-      },
-    };
-  }
-
-  const virtualizer = new Virtualizer(getOptions());
-
-  function handleScroll() {
-    if (area && Math.abs(area.scrollTop - ownScrollTop) > 0.5) {
-      following = false;
-    }
-  }
-
-  function detach() {
-    if (isNil(area)) {
-      return;
-    }
-
-    area.style.removeProperty("overflow-anchor");
-    area.removeEventListener("scroll", handleScroll);
-    area = null;
-  }
-
-  function attach(list: HTMLElement, nextArea: HTMLElement) {
-    detach();
-
-    area = nextArea;
-    rowSizes = null;
-    spacing = readListboxSpacing(list);
-
-    // The virtualizer already corrects the scroll when a row changes size.
-    area.style.setProperty("overflow-anchor", "none");
-    area.addEventListener("scroll", handleScroll, { passive: true });
-
-    virtualizer.setOptions(getOptions());
-  }
-
-  /**
-   * Reads the rendered rows and keeps the highlighted option in view.
-   */
-  function measure() {
-    const list = document.getElementById(listboxId);
-    const nextArea = list?.parentElement;
-
-    if (isNil(list) || isNil(nextArea)) {
-      return;
-    }
-
-    if (nextArea !== area) {
-      attach(list, nextArea);
-    }
-
-    const elements = [
-      ...list.querySelectorAll<HTMLElement>(":scope > [data-index]"),
-    ];
-
-    if (isNil(rowSizes)) {
-      rowSizes = readListboxRowSizes(elements, state.rows);
-
-      if (rowSizes) {
-        virtualizer.setOptions(getOptions());
-        onChange(false);
+        ownScrollTop = area.scrollTop;
       }
-    }
-
-    virtualizer._willUpdate();
-
-    for (const row of elements) {
-      virtualizer.measureElement(row);
-    }
-
-    virtualizer.measureElement(null);
-
-    if (following && state.highlightedIndex >= 0) {
-      const previousScrollTop = nextArea.scrollTop;
-
-      scrollListboxOptionIntoView(
-        getListboxOptionId(listboxId, state.highlightedIndex),
-      );
-      ownScrollTop = nextArea.scrollTop;
-
-      // The scroll event only comes in the next frame. Waiting for it would
-      // paint the new area before its rows.
-      if (ownScrollTop !== previousScrollTop) {
-        reportScroll();
+    },
+    onAttach: (area) => {
+      function handleScroll() {
+        if (Math.abs(area.scrollTop - ownScrollTop) > 0.5) {
+          following = false;
+        }
       }
-    }
-  }
+
+      area.addEventListener("scroll", handleScroll, { passive: true });
+
+      return () => {
+        area.removeEventListener("scroll", handleScroll);
+      };
+    },
+  });
 
   return {
-    destroy() {
-      virtualizer._didMount()();
-      detach();
-    },
-    sync() {
-      syncing = true;
-
-      try {
-        measure();
-      } finally {
-        syncing = false;
-      }
-    },
+    sync: virtual.sync,
+    destroy: virtual.destroy,
     getItems(next) {
       const { rows, highlightedIndex } = state;
 
@@ -630,24 +312,8 @@ export function createListboxVirtual({
         next.rows,
         next.highlightedIndex,
       );
-      virtualizer.setOptions(getOptions());
 
-      const positions = virtualizer.getVirtualItems();
-      const [first] = positions;
-      const heldOffset = first
-        ? virtualizer.measurementsCache[first.index]!.start - first.start
-        : 0;
-
-      return getListboxVirtualItems(
-        releaseListboxPinnedRows(
-          positions,
-          virtualizer.range?.startIndex ?? 0,
-          heldOffset,
-        ),
-        next.rows,
-        virtualizer.getTotalSize(),
-        spacing,
-      );
+      return virtual.getItems(next.rows);
     },
   };
 }
