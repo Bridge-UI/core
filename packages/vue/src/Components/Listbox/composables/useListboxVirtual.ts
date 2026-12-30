@@ -1,18 +1,11 @@
-// ** External Imports
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  shallowRef,
-  triggerRef,
-} from "vue";
-
 // ** Core Imports
 import {
   createListboxVirtual,
   type ListboxVirtualState,
 } from "@bridge-ui/core/Domain";
+
+// ** Local Imports
+import { useVirtualRows } from "@/Utils/useVirtualRows";
 
 /**
  * Options for {@link useListboxVirtual}.
@@ -29,31 +22,15 @@ export type ListboxVirtualOptions = ListboxVirtualState & {
  * spacers in the place of the others.
  */
 export function useListboxVirtual(options: ListboxVirtualOptions) {
-  const virtual = shallowRef(
-    createListboxVirtual({
-      listboxId: options.listboxId,
-      onChange: () => triggerRef(virtual),
-    }),
+  return useVirtualRows(
+    (onChange) => {
+      return createListboxVirtual({ onChange, listboxId: options.listboxId });
+    },
+    () => {
+      return {
+        rows: options.rows,
+        highlightedIndex: options.highlightedIndex,
+      };
+    },
   );
-
-  const items = computed(() => {
-    return virtual.value.getItems({
-      rows: options.rows,
-      highlightedIndex: options.highlightedIndex,
-    });
-  });
-
-  onMounted(() => {
-    virtual.value.sync();
-  });
-
-  onUpdated(() => {
-    virtual.value.sync();
-  });
-
-  onBeforeUnmount(() => {
-    virtual.value.destroy();
-  });
-
-  return { items };
 }
