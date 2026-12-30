@@ -488,6 +488,7 @@ export type {
 } from "@/Domain/formValue";
 export { DEFAULT_LIST_SIZE, resolveListSizeClasses } from "@/Domain/list";
 export {
+  LISTBOX_VIRTUAL_CHILDREN_WARNING,
   findFirstEnabledOptionIndex,
   findLastEnabledOptionIndex,
   findSelectedListboxOptionIndex,
@@ -497,6 +498,17 @@ export {
   moveListboxHighlight,
   scrollListboxOptionIntoView,
 } from "@/Domain/listbox";
+export {
+  createListboxVirtual,
+  getListboxOptionRowIndex,
+  getListboxVirtualIndexes,
+  getListboxVirtualItems,
+  type ListboxVirtual,
+  type ListboxVirtualItem,
+  type ListboxVirtualPosition,
+  type ListboxVirtualSpacing,
+  type ListboxVirtualState,
+} from "@/Domain/listboxVirtual";
 export { stepNumberFieldValue } from "@/Domain/numberField";
 export type { NumberFieldStepParams } from "@/Domain/numberField";
 export {

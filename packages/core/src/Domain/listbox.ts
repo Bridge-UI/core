@@ -6,6 +6,12 @@ import type { ListboxOption, ListboxValue } from "@/Domain/select";
 import { isScrollableOnAxis } from "@/Runtime";
 
 /**
+ * Development warning for a Listbox with `virtual` and composed children.
+ */
+export const LISTBOX_VIRTUAL_CHILDREN_WARNING =
+  "[Bridge UI] Listbox ignores `virtual` when its options are composed children. Pass `options` instead.";
+
+/**
  * Index of the first option that is not disabled, or `-1`.
  */
 export function findFirstEnabledOptionIndex(options: ListboxOption[]) {

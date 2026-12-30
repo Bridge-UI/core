@@ -10,11 +10,15 @@ import { useRef, useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 // ** Core Imports
+import { LISTBOX_VIRTUAL_CHILDREN_WARNING } from "@bridge-ui/core/Domain";
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
 import { Listbox } from "@/Components/Listbox";
-import type { ListboxOption } from "@/Components/Listbox/listbox.types";
+import type {
+  ListboxOption,
+  ListboxProps,
+} from "@/Components/Listbox/listbox.types";
 import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
 import { BridgeUIProvider } from "@/Provider";
@@ -29,6 +33,13 @@ const options: ListboxOption[] = [
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
 ];
+
+const manyOptions: ListboxOption[] = Array.from(
+  { length: 1000 },
+  (_, index) => {
+    return { value: `${index}`, label: `Option ${index}` };
+  },
+);
 
 function ControlledListbox({
   initialOpen = false,
@@ -714,4 +725,65 @@ test("it should keep non-option rows off the global List size", async () => {
 
   expect(primary.className).toContain("text-sm");
   expect(primary.className).not.toContain("text-base");
+});
+
+function VirtualListbox({ children, ...props }: Partial<ListboxProps>) {
+  const anchorRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div ref={anchorRef}>
+      <Listbox
+        show
+        virtual
+        anchorEl={anchorRef}
+        options={manyOptions}
+        listboxId="test-listbox"
+        {...props}
+      >
+        {children}
+      </Listbox>
+    </div>
+  );
+}
+
+test("it should render only some options when virtual is set", async () => {
+  render(<VirtualListbox />);
+
+  const rendered = await screen.findAllByRole("option");
+
+  expect(rendered.length).toBeLessThan(50);
+  expect(rendered[1]?.getAttribute("aria-setsize")).toBe("1000");
+  expect(rendered[1]?.getAttribute("aria-posinset")).toBe("2");
+});
+
+test("it should render the highlighted option of a virtual list", async () => {
+  render(<VirtualListbox highlightedIndex={900} />);
+
+  const option = await screen.findByRole("option", { name: "Option 900" });
+
+  expect(option.id).toBe("test-listbox-option-900");
+});
+
+test("it should render every option when disableMaxHeight is set", () => {
+  render(<VirtualListbox disableMaxHeight />);
+
+  const rendered = screen.getAllByRole("option");
+
+  expect(rendered).toHaveLength(1000);
+  expect(rendered[0]?.hasAttribute("aria-setsize")).toBe(false);
+});
+
+test("it should warn and ignore virtual with composed children", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  render(
+    <VirtualListbox>
+      <ListItem value="open" primary="Open" />
+    </VirtualListbox>,
+  );
+
+  expect(warn).toHaveBeenCalledWith(LISTBOX_VIRTUAL_CHILDREN_WARNING);
+  expect(screen.getByRole("option", { name: "Open" })).toBeTruthy();
+
+  warn.mockRestore();
 });

@@ -187,6 +187,18 @@ When unset, `showFooter` defaults to `true` for `modal` / `drawer` overlays (`fa
 
 Set `components.Listbox.defaultProps.matchWidth` on `BridgeUIProvider` to apply this to every Select / Autocomplete menu.
 
+### Long lists
+
+Set `virtual` when the list has thousands of options. Only the options near the visible area are rendered, and the keyboard, the search and the sticky titles work over the whole list.
+
+```tsx
+<Select virtual label="City" value={city} options={cities} onChange={setCity} />
+```
+
+The menu takes the width of the field, because the width of the rendered options would change while scrolling. `virtual` has no effect with composed children or with `disableMaxHeight`.
+
+Set `components.Listbox.defaultProps.virtual` on `BridgeUIProvider` to apply this to every Select / Autocomplete.
+
 ## Props
 
 ### Select-specific
@@ -214,6 +226,7 @@ Set `components.Listbox.defaultProps.matchWidth` on `BridgeUIProvider` to apply 
 | `placeholder`           | `string`              | —                                            | Placeholder shown when no value is selected.                                                            |
 | `searchable`            | `boolean`             | `false`                                      | Whether options can be filtered via the trigger input.                                                  |
 | `showFooter`            | `boolean`             | `false` (`true` for modal/drawer when unset) | Shows Cancel / Apply on the nested listbox. Selection stays draft until Apply.                          |
+| `virtual`               | `boolean`             | `false`                                      | Renders only the options near the visible area. Forwarded to the internal `Listbox`.                    |
 
 ### Binding
 

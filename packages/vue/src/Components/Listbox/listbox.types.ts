@@ -378,6 +378,15 @@ export interface ListboxOwnProps {
    * @default "md"
    */
   size?: MergeProps<ListboxSize, ListboxSizeOverrides>;
+
+  /**
+   * Renders only the options near the visible area, for lists with thousands of
+   * options. Ignored with composed children and with `disableMaxHeight`. Turns
+   * `matchWidth` on unless it is set, so the menu keeps its width.
+   *
+   * @default false
+   */
+  virtual?: boolean;
 }
 
 export interface ListboxSlots {

@@ -283,6 +283,13 @@ export function useListItem<T extends ElementType = "a">(
         "data-selected": merged.selected || listboxSelected ? true : undefined,
         tabIndex:
           merged.disabled || isListboxOption ? -1 : isLink ? undefined : 0,
+        "aria-setsize": listboxOptionId
+          ? listboxContext?.optionCount
+          : undefined,
+        "aria-posinset":
+          listboxOptionId && listboxContext?.optionCount
+            ? listboxOptionIndex + 1
+            : undefined,
         onMouseDown: isListboxOption
           ? (event: MouseEvent) => {
               event.preventDefault();

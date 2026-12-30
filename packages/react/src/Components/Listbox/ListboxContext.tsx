@@ -49,6 +49,11 @@ export type ListboxContextValue = {
   onSelect: (option: ListboxOption) => void;
 
   /**
+   * Number of options of a virtual list. Unset when every option is rendered.
+   */
+  optionCount?: number;
+
+  /**
    * Classes for keyboard-highlighted options.
    */
   optionHighlightedClass?: string;

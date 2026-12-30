@@ -1,15 +1,25 @@
 // ** External Imports
 import { isNil, noop } from "es-toolkit/compat";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 // ** Core Imports
 import {
   entriesFromListboxOptions,
   flattenListboxOptions,
+  LISTBOX_VIRTUAL_CHILDREN_WARNING,
   mapListboxEntriesToRows,
   mapListboxOptionIndexes,
   upsertListboxOption,
   type ListboxOption,
+  type ListboxRow,
   type ListboxValue,
 } from "@bridge-ui/core/Domain";
 import { cn } from "@bridge-ui/core/Utils";
@@ -29,6 +39,12 @@ import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
 import { Progress } from "@/Components/Progress";
 import { mergeNestedComponentProps } from "@/Utils";
+
+const loadListboxVirtualRows = () => {
+  return import("@/Components/Listbox/ListboxVirtualRows");
+};
+
+const ListboxVirtualRows = lazy(loadListboxVirtualRows);
 
 const listboxLibDefaults = {
   size: "md",
@@ -125,6 +141,26 @@ function Listbox({
   }, [flatOptions]);
 
   const hasComposedChildren = !isNil(children);
+
+  const isVirtual =
+    merged.virtual === true &&
+    !hasComposedChildren &&
+    merged.disableMaxHeight !== true;
+
+  const virtualIgnored = merged.virtual === true && hasComposedChildren;
+
+  useEffect(() => {
+    if (virtualIgnored && process.env.NODE_ENV !== "production") {
+      console.warn(LISTBOX_VIRTUAL_CHILDREN_WARNING);
+    }
+  }, [virtualIgnored]);
+
+  // Loads the rows before the first open.
+  useEffect(() => {
+    if (isVirtual) {
+      void loadListboxVirtualRows();
+    }
+  }, [isVirtual]);
 
   const showEmptyState =
     !loading &&
@@ -232,6 +268,7 @@ function Listbox({
       optionHighlightedClass,
       isSelected: resolveSelected,
       checkClass: resolvedCheckClass,
+      optionCount: isVirtual ? flatOptions.length : undefined,
       mergedClasses: {
         optionHover: mergedClasses.optionHover,
         optionSelected: mergedClasses.optionSelected,
@@ -254,6 +291,8 @@ function Listbox({
     mergedClasses.optionHover,
     mergedClasses.optionSelected,
     mergedClasses.optionHighlighted,
+    isVirtual,
+    flatOptions.length,
   ]);
 
   const menuProps = merged.customProps?.menu;
@@ -263,6 +302,40 @@ function Listbox({
   const listItemProps = merged.customProps?.listItem;
   const progressProps = merged.customProps?.progress;
   const listSectionProps = merged.customProps?.listSection;
+
+  // The width of the rendered options changes while a virtual list scrolls.
+  const matchWidth = merged.matchWidth ?? (isVirtual ? true : undefined);
+
+  const renderRow = (row: ListboxRow, index?: number) => {
+    if (row.kind === "section") {
+      return (
+        <ListSection
+          key={row.key}
+          title={row.title}
+          data-index={index}
+          sticky={row.sticky}
+          {...listSectionProps}
+        />
+      );
+    }
+
+    const { option, selected } = row;
+
+    return (
+      <ListItem
+        interactive
+        key={row.key}
+        data-index={index}
+        value={option.value}
+        disabled={option.disabled}
+        secondary={option.description}
+        primary={slots?.option ? undefined : option.label}
+        {...listItemProps}
+      >
+        {slots?.option?.({ option, selected })}
+      </ListItem>
+    );
+  };
 
   return (
     <FieldOverlay
@@ -277,9 +350,7 @@ function Listbox({
           placement,
           disableAutoFocus,
           ...(!isNil(rounded) ? { rounded } : {}),
-          ...(!isNil(merged.matchWidth)
-            ? { matchWidth: merged.matchWidth }
-            : {}),
+          ...(!isNil(matchWidth) ? { matchWidth } : {}),
           ...menuProps,
         },
       }}
@@ -311,36 +382,20 @@ function Listbox({
                 aria-multiselectable={multiple || undefined}
                 {...mergeNestedComponentProps(listProps)}
               >
-                {hasComposedChildren
-                  ? children
-                  : mappedRows.map((row) => {
-                      if (row.kind === "section") {
-                        return (
-                          <ListSection
-                            key={row.key}
-                            title={row.title}
-                            sticky={row.sticky}
-                            {...listSectionProps}
-                          />
-                        );
-                      }
-
-                      const { option, selected } = row;
-
-                      return (
-                        <ListItem
-                          interactive
-                          key={row.key}
-                          value={option.value}
-                          disabled={option.disabled}
-                          secondary={option.description}
-                          primary={slots?.option ? undefined : option.label}
-                          {...listItemProps}
-                        >
-                          {slots?.option?.({ option, selected })}
-                        </ListItem>
-                      );
-                    })}
+                {hasComposedChildren ? (
+                  children
+                ) : isVirtual ? (
+                  <Suspense fallback={null}>
+                    <ListboxVirtualRows
+                      rows={mappedRows}
+                      listboxId={listboxId}
+                      renderRow={renderRow}
+                      highlightedIndex={highlightedIndex}
+                    />
+                  </Suspense>
+                ) : (
+                  mappedRows.map((row) => renderRow(row))
+                )}
               </List>
             </ListboxContext.Provider>
           </div>

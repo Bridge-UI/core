@@ -115,3 +115,123 @@ test("it should open the list at the selected option", () => {
   cy.get('[role="combobox"]').click();
   expectHighlightedInView("Option 40");
 });
+
+/**
+ * 5,000 options, with a description on every third one so the rows have
+ * different heights.
+ */
+const virtualOptions = Array.from({ length: 5000 }, (_, index) => {
+  return {
+    value: `${index}`,
+    label: `Option ${index}`,
+    description: index % 3 === 0 ? "Details" : undefined,
+  };
+});
+
+test("it should render only the options near the visible area when virtual", () => {
+  cy.mount(<Select virtual aria-label="Fruit" options={virtualOptions} />);
+
+  cy.get('[role="combobox"]').click();
+  cy.contains('[role="option"]', "Option 0").should("be.visible");
+  cy.get('[role="option"]').should("have.length.lessThan", 40);
+
+  cy.get('[role="combobox"]').type("{end}");
+  expectHighlightedInView("Option 4999");
+  cy.get('[role="option"]').should("have.length.lessThan", 40);
+
+  cy.get('[role="combobox"]').type("{upArrow}".repeat(10));
+  expectHighlightedInView("Option 4989Details");
+
+  cy.get('[role="combobox"]').type("{home}");
+  expectHighlightedInView("Option 0Details");
+
+  cy.get('[role="combobox"]').type("{downArrow}".repeat(25));
+  expectHighlightedInView("Option 25");
+});
+
+for (const overlay of ["menu", "modal", "drawer"] as const) {
+  test(`it should open a virtual list at the selected option in a ${overlay}`, () => {
+    cy.mount(
+      <Select
+        virtual
+        value="2500"
+        overlay={overlay}
+        aria-label="Fruit"
+        options={virtualOptions}
+      />,
+    );
+
+    cy.get('[role="combobox"]').click();
+    expectHighlightedInView("Option 2500");
+  });
+}
+
+test("it should keep the highlighted option rendered after the user scrolls a virtual list", () => {
+  cy.mount(<Select virtual aria-label="Fruit" options={virtualOptions} />);
+
+  cy.get('[role="combobox"]').click();
+  cy.get('[role="combobox"]').type("{downArrow}{downArrow}");
+  expectHighlightedInView("Option 1");
+
+  cy.get('[role="listbox"]')
+    .parent()
+    .trigger("wheel", { deltaY: 100 })
+    .scrollTo(0, 60000);
+
+  cy.get('[role="listbox"]')
+    .parent()
+    .invoke("scrollTop")
+    .should("be.gt", 50000);
+  cy.get('[id$="-option-1"]').should(($option) => {
+    const area = $option.closest(".overflow-y-auto")[0];
+
+    expect(area.scrollTop).to.be.greaterThan(50000);
+    expect($option[0].getBoundingClientRect().bottom).to.be.lessThan(
+      area.getBoundingClientRect().top,
+    );
+  });
+  cy.get('[role="option"]').should("have.length.lessThan", 40);
+});
+
+const sectionOptions = ["First", "Second"].map((title) => {
+  return {
+    title,
+    sticky: true,
+    options: Array.from({ length: 500 }, (_, index) => {
+      return { value: `${title}-${index}`, label: `${title} ${index}` };
+    }),
+  };
+});
+
+test("it should keep the sticky title of a virtual list", () => {
+  cy.mount(
+    <Select virtual searchable aria-label="Fruit" options={sectionOptions} />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.get('[role="combobox"]').type("{end}");
+  expectHighlightedInView("Second 499");
+
+  cy.get('[role="combobox"]').type("{upArrow}".repeat(20));
+  expectHighlightedInView("Second 479");
+
+  cy.contains("li", /^Second$/).should(($title) => {
+    const area = $title.closest(".overflow-y-auto")[0].getBoundingClientRect();
+
+    expect($title[0].getBoundingClientRect().top).to.be.closeTo(area.top, 1);
+  });
+});
+
+test("it should go back to the top of a virtual list on search", () => {
+  cy.mount(
+    <Select virtual searchable aria-label="Fruit" options={sectionOptions} />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.get('[role="combobox"]').type("{end}");
+  expectHighlightedInView("Second 499");
+
+  cy.get('[role="combobox"]').type("Second 4");
+  expectHighlightedInView("Second 4");
+  cy.contains('[role="option"]', "Second 40").should("be.visible");
+});

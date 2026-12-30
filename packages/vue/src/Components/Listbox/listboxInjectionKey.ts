@@ -20,6 +20,7 @@ export type ListboxContextValue = {
     optionSelected?: string;
   };
   onSelect: (option: ListboxOption) => void;
+  optionCount?: number;
   optionHighlightedClass?: string;
   optionHoverClass?: string;
   optionSelectedClass?: string;

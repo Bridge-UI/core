@@ -317,6 +317,15 @@ export interface AutocompleteOwnProps extends Omit<FormFieldOwnProps, "field"> {
    * The selected value (controlled).
    */
   value?: null | SelectModel;
+
+  /**
+   * Renders only the options near the visible area, for lists with thousands of
+   * options. Ignored with composed children and with `disableMaxHeight`. The
+   * menu takes the width of the field. Forwarded to the internal `Listbox`.
+   *
+   * @default false
+   */
+  virtual?: boolean;
 }
 
 export interface AutocompleteSlots extends FormFieldSlots {

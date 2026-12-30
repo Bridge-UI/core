@@ -320,6 +320,15 @@ export interface SelectOwnProps extends Omit<FormFieldOwnProps, "field"> {
    * @default false (`true` for `modal` / `drawer` when unset)
    */
   showFooter?: boolean;
+
+  /**
+   * Renders only the options near the visible area, for lists with thousands of
+   * options. Ignored with composed children and with `disableMaxHeight`. The
+   * menu takes the width of the field. Forwarded to the internal `Listbox`.
+   *
+   * @default false
+   */
+  virtual?: boolean;
 }
 
 export interface SelectSlots extends FormFieldSlots {

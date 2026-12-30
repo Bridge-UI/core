@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { h } from "vue";
 
 // ** Core Imports
+import { LISTBOX_VIRTUAL_CHILDREN_WARNING } from "@bridge-ui/core/Domain";
 import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 
 // ** Local Imports
@@ -29,6 +30,10 @@ const options = [
   { label: "Active", value: "active" },
   { label: "Pending", value: "pending" },
 ];
+
+const manyOptions = Array.from({ length: 1000 }, (_, index) => {
+  return { value: `${index}`, label: `Option ${index}` };
+});
 
 function mountListbox(optionsArg: Parameters<typeof mount>[1] = {}) {
   const anchor = document.createElement("div");
@@ -552,4 +557,76 @@ test("it should keep non-option rows off the global List size", async () => {
 
   expect(primary?.className).toContain("text-sm");
   expect(primary?.className).not.toContain("text-base");
+});
+
+/**
+ * The rows of a virtual list load on demand, so the first render is empty.
+ */
+async function waitForOptions() {
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="option"]')).toBeTruthy();
+  });
+
+  return Array.from(document.querySelectorAll('[role="option"]'));
+}
+
+test("it should render only some options when virtual is set", async () => {
+  mountListbox({
+    props: { virtual: true, modelValue: true, options: manyOptions },
+  });
+
+  const rendered = await waitForOptions();
+
+  expect(rendered.length).toBeLessThan(50);
+  expect(rendered[1]?.getAttribute("aria-setsize")).toBe("1000");
+  expect(rendered[1]?.getAttribute("aria-posinset")).toBe("2");
+});
+
+test("it should render the highlighted option of a virtual list", async () => {
+  mountListbox({
+    props: {
+      virtual: true,
+      modelValue: true,
+      options: manyOptions,
+      highlightedIndex: 900,
+    },
+  });
+
+  await waitForOptions();
+
+  expect(
+    document.getElementById("test-listbox-option-900")?.textContent,
+  ).toContain("Option 900");
+});
+
+test("it should render every option when disableMaxHeight is set", async () => {
+  mountListbox({
+    props: {
+      virtual: true,
+      modelValue: true,
+      options: manyOptions,
+      disableMaxHeight: true,
+    },
+  });
+
+  const rendered = await waitForOptions();
+
+  expect(rendered).toHaveLength(1000);
+  expect(rendered[0]?.hasAttribute("aria-setsize")).toBe(false);
+});
+
+test("it should warn and ignore virtual with composed children", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  mountListbox({
+    props: { virtual: true, modelValue: true },
+    slots: { default: () => h(ListItem, { value: "open", primary: "Open" }) },
+  });
+
+  const rendered = await waitForOptions();
+
+  expect(rendered).toHaveLength(1);
+  expect(warn).toHaveBeenCalledWith(LISTBOX_VIRTUAL_CHILDREN_WARNING);
+
+  warn.mockRestore();
 });

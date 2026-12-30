@@ -40,6 +40,7 @@ export const listboxBridgeKeys = [
   "color",
   "error",
   "classes",
+  "virtual",
   "maxHeight",
   "matchWidth",
   "showFooter",
