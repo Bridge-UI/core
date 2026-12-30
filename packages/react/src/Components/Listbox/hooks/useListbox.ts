@@ -10,6 +10,7 @@ import {
 } from "@bridge-ui/core/Domain";
 import {
   listboxColorProps as colorProps,
+  modalSizeProps,
   listboxRoundedProps as roundedProps,
   listboxSizeProps as sizeProps,
 } from "@bridge-ui/core/Tokens";
@@ -28,6 +29,7 @@ import type {
   ListboxOwnProps,
   ListboxProps,
 } from "@/Components/Listbox/listbox.types";
+import type { ModalOwnProps } from "@/Components/Modal/modal.types";
 import {
   derived,
   mergePartBind,
@@ -95,6 +97,24 @@ export function useListbox(
 
   const customProps = derived(() => {
     return merged.customProps;
+  });
+
+  const { entry: bridgeModal, merged: modalMerged } = useBridgeUIComponent<
+    Pick<ModalOwnProps, "size">,
+    "Modal"
+  >({
+    componentName: "Modal",
+    libDefaults: { size: "md" },
+    props: { size: customProps?.modal?.size },
+  });
+
+  const modalSizeClass = derived(() => {
+    const classes = mergeBridgeUILayeredClasses(
+      modalSizeProps,
+      bridgeModal?.tokens?.size,
+    );
+
+    return get(classes, modalMerged.size ?? "md");
   });
 
   const resolvedOverlay = useMemo(() => {
@@ -234,6 +254,7 @@ export function useListbox(
     surfaceBind,
     sizeClasses,
     mergedClasses,
+    modalSizeClass,
     optionHoverClass,
     optionSelectedClass,
     optionHighlightedClass,

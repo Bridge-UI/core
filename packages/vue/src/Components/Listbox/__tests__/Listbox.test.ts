@@ -675,3 +675,37 @@ test("it should not scroll back when a repeated option of a virtual list mounts"
 
   vi.restoreAllMocks();
 });
+
+test("it should use the modal sizes of the provider in a virtual list", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    slots: {
+      default: () => {
+        return h(Listbox, {
+          overlay: "modal",
+          modelValue: true,
+          options: manyOptions,
+          listboxId: "test-listbox",
+        });
+      },
+    },
+    props: {
+      components: {
+        Listbox: { defaultProps: { virtual: true } },
+        Modal: {
+          defaultProps: { size: "lg" },
+          tokens: { size: { lg: "sm:max-w-[50rem]" } },
+        },
+      },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await flushPromises();
+
+  const panel = document.querySelector('[role="dialog"]');
+
+  expect(panel?.className).toContain("sm:max-w-[50rem]");
+  expect(panel?.className).not.toContain("sm:max-w-full");
+});

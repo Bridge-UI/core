@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { get, isNil, noop } from "es-toolkit/compat";
+import { isNil, noop } from "es-toolkit/compat";
 import {
   computed,
   defineAsyncComponent,
@@ -23,7 +23,6 @@ import {
   type ListboxOption,
   type ListboxValue,
 } from "@bridge-ui/core/Domain";
-import { modalSizeProps } from "@bridge-ui/core/Tokens";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
@@ -95,6 +94,7 @@ const {
   surfaceBind,
   sizeClasses,
   mergedClasses,
+  modalSizeClass,
   applyButtonProps,
   optionHoverClass,
   cancelButtonProps,
@@ -276,11 +276,7 @@ const modalProps = computed(() => {
       ...modal?.customProps,
       panel: {
         ...panel,
-        class: cn(
-          "w-full",
-          get(modalSizeProps, modal?.size ?? "md"),
-          panel?.class,
-        ),
+        class: cn("w-full", modalSizeClass.value, panel?.class),
       },
     },
   };

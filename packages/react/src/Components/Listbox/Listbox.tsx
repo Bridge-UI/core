@@ -1,5 +1,5 @@
 // ** External Imports
-import { get, isNil, noop } from "es-toolkit/compat";
+import { isNil, noop } from "es-toolkit/compat";
 import {
   lazy,
   Suspense,
@@ -22,7 +22,6 @@ import {
   type ListboxRow,
   type ListboxValue,
 } from "@bridge-ui/core/Domain";
-import { modalSizeProps } from "@bridge-ui/core/Tokens";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
@@ -95,6 +94,7 @@ function Listbox({
     surfaceBind,
     sizeClasses,
     mergedClasses,
+    modalSizeClass,
     applyButtonProps,
     optionHoverClass,
     cancelButtonProps,
@@ -319,11 +319,7 @@ function Listbox({
         ...modal?.customProps,
         panel: {
           ...panel,
-          className: cn(
-            "w-full",
-            get(modalSizeProps, modal?.size ?? "md"),
-            panel?.className,
-          ),
+          className: cn("w-full", modalSizeClass, panel?.className),
         },
       },
     };
