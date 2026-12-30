@@ -41,7 +41,7 @@ DataTable chrome (`plain` / `ghost` / `bordered`). The built-in footer pager is 
 <DataTable striped rows={users} columns={columns} />
 ```
 
-`full={false}` sizes columns to content instead of stretching the table. The bordered wrapper, per-page select, and pagination follow that width. Default `full` stretches the table to the wrapper width:
+`full={false}` sizes columns to content instead of stretching the table. The bordered wrapper, per-page select, and pagination follow that width. Default `full` stretches the table to the wrapper width. It has no effect with `virtual` or `resizable`, which use a fixed layout:
 
 ```tsx
 <DataTable full={false} rows={users} columns={columns} />
@@ -75,9 +75,13 @@ Set `virtual` when the table has thousands of rows. Only the rows near the visib
 
 The rows scroll inside the wrapper, which is 32rem tall at most: change it with a max height on `classes.wrapper` or `classes.root`. Because of that, `stickyHeader` works as `"boxed"`, and `classes.root` goes to the wrapper.
 
-The columns share a fixed layout, or their width would change while scrolling: set `width` on the ones that should not have an equal share. The row with the focus stays rendered after it scrolls away.
+The columns share a fixed layout, or their width would change while scrolling: set `width` on the ones that should not have an equal share. Columns without a `width` can shrink to 120px before the table scrolls sideways, and plain text that does not fit is cut: set a `width` that fits the longest text, or `ellipsis` to show the full text in a tooltip. The table always fills the wrapper, so `full={false}` has no effect.
+
+The row with the focus stays rendered after it scrolls away.
 
 With `page` + `perPage`, `virtual` applies to the rows of the page. Set `components.DataTable.defaultProps.virtual` on `BridgeUIProvider` to apply it to every DataTable.
+
+The server renders the first 20 rows. Prefer a streaming render such as `renderToPipeableStream` or `renderToReadableStream`: `renderToString` does not support `Suspense`, so React logs a recoverable error while hydrating, although the table still works.
 
 ### Selection + pagination
 
