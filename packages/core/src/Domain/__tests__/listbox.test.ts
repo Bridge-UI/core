@@ -10,6 +10,7 @@ import {
   findSelectedListboxOptionIndex,
   getListboxActiveDescendantId,
   getListboxOptionId,
+  mapListboxOptionIndexes,
   moveListboxHighlight,
   scrollListboxOptionIntoView,
 } from "@/Domain/listbox";
@@ -63,6 +64,28 @@ describe("findSelectedListboxOptionIndex", () => {
 
   test("it should return -1 without a predicate", () => {
     expect(findSelectedListboxOptionIndex(options)).toBe(-1);
+  });
+});
+
+describe("mapListboxOptionIndexes", () => {
+  test("it should index the options by value", () => {
+    const indexes = mapListboxOptionIndexes([
+      { value: 1, label: "One" },
+      { value: "b", label: "B" },
+    ]);
+
+    expect(indexes.get("1")).toBe(0);
+    expect(indexes.get("b")).toBe(1);
+    expect(indexes.get("c")).toBeUndefined();
+  });
+
+  test("it should keep the first index when values repeat", () => {
+    const indexes = mapListboxOptionIndexes([
+      { value: "a", label: "A" },
+      { value: "a", label: "A again" },
+    ]);
+
+    expect(indexes.get("a")).toBe(0);
   });
 });
 

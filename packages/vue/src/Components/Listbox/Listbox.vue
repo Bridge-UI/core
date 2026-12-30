@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isNil, noop } from "es-toolkit/compat";
 import { computed, provide, ref, useSlots, watch } from "vue";
 
 // ** Core Imports
@@ -8,6 +8,7 @@ import {
   entriesFromListboxOptions,
   flattenListboxOptions,
   mapListboxEntriesToRows,
+  mapListboxOptionIndexes,
   upsertListboxOption,
   type ListboxOption,
   type ListboxValue,
@@ -106,6 +107,10 @@ const flatOptions = computed(() => {
   return flattenListboxOptions(resolvedEntries.value);
 });
 
+const optionIndexes = computed(() => {
+  return mapListboxOptionIndexes(flatOptions.value);
+});
+
 const hasComposedChildren = computed(() => {
   return hasNamedSlot(slots, "default");
 });
@@ -138,6 +143,11 @@ function handleSelect(option: ListboxOption) {
 }
 
 function registerOption(option: ListboxOption) {
+  // Mapped options are already known, only composed ones register.
+  if (!hasComposedChildren.value) {
+    return noop;
+  }
+
   const next = upsertListboxOption(registeredOptions.value, option);
 
   if (next !== registeredOptions.value) {
@@ -152,11 +162,13 @@ function registerOption(option: ListboxOption) {
 }
 
 function getOptionIndex(value: ListboxValue) {
-  const source = hasComposedChildren.value
-    ? registeredOptions.value
-    : flatOptions.value;
+  if (!hasComposedChildren.value) {
+    return optionIndexes.value.get(String(value)) ?? -1;
+  }
 
-  return source.findIndex((option) => String(option.value) === String(value));
+  return registeredOptions.value.findIndex(
+    (option) => String(option.value) === String(value),
+  );
 }
 
 watch(

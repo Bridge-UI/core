@@ -75,6 +75,24 @@ export function findSelectedListboxOptionIndex(
 }
 
 /**
+ * Index of each option by its value (as a string), so a row does not search the
+ * whole list for its own index. The first option wins when values repeat.
+ */
+export function mapListboxOptionIndexes(options: ListboxOption[]) {
+  const indexes = new Map<string, number>();
+
+  for (const [index, option] of options.entries()) {
+    const key = String(option.value);
+
+    if (!indexes.has(key)) {
+      indexes.set(key, index);
+    }
+  }
+
+  return indexes;
+}
+
+/**
  * DOM id of the option at `index` inside listbox `listboxId`.
  */
 export function getListboxOptionId(listboxId: string, index: number) {

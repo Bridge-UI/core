@@ -493,6 +493,7 @@ export {
   findSelectedListboxOptionIndex,
   getListboxActiveDescendantId,
   getListboxOptionId,
+  mapListboxOptionIndexes,
   moveListboxHighlight,
   scrollListboxOptionIntoView,
 } from "@/Domain/listbox";

@@ -64,6 +64,17 @@ test("it should put the option id on the element with the option role", async ()
   expect(option?.closest("li")?.id).toBe("");
 });
 
+test("it should update the option ids when the options change", async () => {
+  const wrapper = mountListbox({ props: { modelValue: true } });
+
+  await flushPromises();
+  await wrapper.setProps({ options: [options[1]!] });
+
+  expect(document.querySelector('[role="option"]')?.id).toBe(
+    "test-listbox-option-0",
+  );
+});
+
 test("it should render options inside a listbox when open", async () => {
   mountListbox({ props: { modelValue: true } });
 

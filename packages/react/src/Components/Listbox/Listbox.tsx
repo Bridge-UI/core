@@ -1,5 +1,5 @@
 // ** External Imports
-import { isNil } from "es-toolkit/compat";
+import { isNil, noop } from "es-toolkit/compat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 // ** Core Imports
@@ -7,6 +7,7 @@ import {
   entriesFromListboxOptions,
   flattenListboxOptions,
   mapListboxEntriesToRows,
+  mapListboxOptionIndexes,
   upsertListboxOption,
   type ListboxOption,
   type ListboxValue,
@@ -119,6 +120,10 @@ function Listbox({
     return flattenListboxOptions(resolvedEntries);
   }, [resolvedEntries]);
 
+  const optionIndexes = useMemo(() => {
+    return mapListboxOptionIndexes(flatOptions);
+  }, [flatOptions]);
+
   const hasComposedChildren = !isNil(children);
 
   const showEmptyState =
@@ -133,16 +138,6 @@ function Listbox({
   const [registeredOptions, setRegisteredOptions] = useState<ListboxOption[]>(
     [],
   );
-  const flatOptionsRef = useRef(flatOptions);
-  const hasComposedChildrenRef = useRef(hasComposedChildren);
-
-  useEffect(() => {
-    flatOptionsRef.current = flatOptions;
-  }, [flatOptions]);
-
-  useEffect(() => {
-    hasComposedChildrenRef.current = hasComposedChildren;
-  }, [hasComposedChildren]);
 
   const resolveSelected = useCallback(
     (value: ListboxValue) => {
@@ -178,29 +173,42 @@ function Listbox({
     onShowChange?.(false);
   }, [onCancel, onShowChange]);
 
-  const registerOption = useCallback((option: ListboxOption) => {
-    const next = upsertListboxOption(registeredOptionsRef.current, option);
+  const registerOption = useCallback(
+    (option: ListboxOption) => {
+      // Mapped options are already known, only composed ones register.
+      if (!hasComposedChildren) {
+        return noop;
+      }
 
-    if (next !== registeredOptionsRef.current) {
-      registeredOptionsRef.current = next;
-      setRegisteredOptions(next);
-    }
+      const next = upsertListboxOption(registeredOptionsRef.current, option);
 
-    return () => {
-      registeredOptionsRef.current = registeredOptionsRef.current.filter(
-        (entry) => String(entry.value) !== String(option.value),
+      if (next !== registeredOptionsRef.current) {
+        registeredOptionsRef.current = next;
+        setRegisteredOptions(next);
+      }
+
+      return () => {
+        registeredOptionsRef.current = registeredOptionsRef.current.filter(
+          (entry) => String(entry.value) !== String(option.value),
+        );
+        setRegisteredOptions([...registeredOptionsRef.current]);
+      };
+    },
+    [hasComposedChildren],
+  );
+
+  const getOptionIndex = useCallback(
+    (value: ListboxValue) => {
+      if (!hasComposedChildren) {
+        return optionIndexes.get(String(value)) ?? -1;
+      }
+
+      return registeredOptionsRef.current.findIndex(
+        (option) => String(option.value) === String(value),
       );
-      setRegisteredOptions([...registeredOptionsRef.current]);
-    };
-  }, []);
-
-  const getOptionIndex = useCallback((value: ListboxValue) => {
-    const source = hasComposedChildrenRef.current
-      ? registeredOptionsRef.current
-      : flatOptionsRef.current;
-
-    return source.findIndex((option) => String(option.value) === String(value));
-  }, []);
+    },
+    [optionIndexes, hasComposedChildren],
+  );
 
   useEffect(() => {
     if (!hasComposedChildren) {

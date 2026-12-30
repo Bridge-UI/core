@@ -66,6 +66,18 @@ test("it should put the option id on the element with the option role", async ()
   expect(option.closest("li")?.id).toBe("");
 });
 
+test("it should update the option ids when the options change", async () => {
+  const { rerender } = render(<ControlledListbox initialOpen />);
+
+  await screen.findByRole("option", { name: "Banana" });
+
+  rerender(<ControlledListbox initialOpen listOptions={[options[1]!]} />);
+
+  expect(screen.getByRole("option", { name: "Banana" }).id).toBe(
+    "test-listbox-option-0",
+  );
+});
+
 test("it should render the listbox when open", async () => {
   render(<ControlledListbox initialOpen />);
 
