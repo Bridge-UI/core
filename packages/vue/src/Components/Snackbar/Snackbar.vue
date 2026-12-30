@@ -27,8 +27,8 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SnackbarOwnProps>(), {
   duration: 5000,
-  closeButton: true,
   teleportTo: "body",
+  closeButton: undefined,
   progressbar: undefined,
   swipeToClose: undefined,
   position: "bottom-center",

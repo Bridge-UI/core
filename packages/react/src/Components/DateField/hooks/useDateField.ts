@@ -17,7 +17,7 @@ import type {
   DateFieldProps,
 } from "@/Components/DateField/dateField.types";
 import { usePickerField } from "@/Components/FormField/hooks/usePickerField";
-import { derived } from "@/Utils";
+import { derived, usePickerFieldProps } from "@/Utils";
 
 const dateFieldBridgeKeys = [
   "fill",
@@ -76,12 +76,18 @@ export function useDateField(props: DateFieldProps) {
 
   const { day: daySlot, footer: footerSlot, ...formFieldSlots } = slots ?? {};
 
-  const { inheritedAttrs, componentProps: dateOnly } = splitComponentProps<
+  const { inheritedAttrs, componentProps } = splitComponentProps<
     DateFieldProps,
     typeof dateFieldBridgeKeys
   >({
     bridgeKeys: dateFieldBridgeKeys,
     props: propsForSplit as DateFieldProps,
+  });
+
+  const dateOnly = usePickerFieldProps({
+    props: componentProps,
+    componentName: "DateField",
+    bridgeKeys: dateFieldBridgeKeys,
   });
 
   const timeZone = derived((): string | undefined => {

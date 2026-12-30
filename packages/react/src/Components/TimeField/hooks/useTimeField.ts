@@ -12,7 +12,7 @@ import type {
   TimeFieldOwnProps,
   TimeFieldProps,
 } from "@/Components/TimeField/timeField.types";
-import { derived } from "@/Utils";
+import { derived, usePickerFieldProps } from "@/Utils";
 
 const timeFieldBridgeKeys = [
   "ampm",
@@ -65,12 +65,18 @@ export function useTimeField(props: TimeFieldProps) {
 
   const { footer: footerSlot, ...formFieldSlots } = slots ?? {};
 
-  const { inheritedAttrs, componentProps: timeOnly } = splitComponentProps<
+  const { inheritedAttrs, componentProps } = splitComponentProps<
     TimeFieldProps,
     typeof timeFieldBridgeKeys
   >({
     bridgeKeys: timeFieldBridgeKeys,
     props: propsForSplit as TimeFieldProps,
+  });
+
+  const timeOnly = usePickerFieldProps({
+    props: componentProps,
+    componentName: "TimeField",
+    bridgeKeys: timeFieldBridgeKeys,
   });
 
   const timeZone = derived((): string | undefined => {

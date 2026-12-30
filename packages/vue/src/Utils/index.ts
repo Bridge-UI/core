@@ -20,6 +20,7 @@ import {
 } from "@bridge-ui/core/Domain";
 import type { FormFieldSize, IconSize } from "@bridge-ui/core/Tokens";
 import {
+  applyBridgeUIRegistryDefaults,
   createMergeNestedComponentProps,
   createMergePartBind,
   getBridgeUIRegistryDefaultProp,
@@ -219,6 +220,32 @@ export function usePickerFill({
     });
 
     return resolvePickerFill(toValue(fill) ?? registryFill, toValue(overlay));
+  });
+}
+
+/**
+ * Own props of a picker field, completed with the registry `defaultProps` of
+ * the field. The field forwards them to its picker, so they need to be resolved
+ * before that.
+ */
+export function usePickerFieldProps<P extends object>({
+  props,
+  bridgeKeys,
+  componentName,
+}: {
+  bridgeKeys: ReadonlyArray<keyof P>;
+  componentName: keyof BridgeUIComponentsConfig;
+  props: MaybeRefOrGetter<P>;
+}): ComputedRef<P> {
+  const bridge = useBridgeUI();
+
+  return computed(() => {
+    return applyBridgeUIRegistryDefaults({
+      bridgeKeys,
+      componentName,
+      props: toValue(props),
+      components: unref(bridge?.components),
+    });
   });
 }
 

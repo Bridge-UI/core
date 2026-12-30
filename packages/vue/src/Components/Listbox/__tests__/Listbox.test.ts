@@ -426,6 +426,38 @@ test("it should stretch the menu to the anchor when matchWidth is set", async ()
   expect(panel?.className).not.toContain("w-max");
 });
 
+test("it should stretch the menu when the provider sets matchWidth", async () => {
+  const anchor = document.createElement("div");
+  document.body.appendChild(anchor);
+
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(Listbox, {
+          options,
+          overlay: "menu",
+          modelValue: true,
+          anchorEl: anchor,
+          listboxId: "test-listbox",
+        });
+      },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await flushPromises();
+
+  const panel = document.body.querySelector('[role="menu"]');
+
+  expect(panel?.className).toContain("w-full");
+  expect(panel?.className).not.toContain("w-max");
+});
+
 test("it should let customProps.menu override matchWidth", async () => {
   mountListbox({
     props: {

@@ -23,7 +23,7 @@ import type {
   ColorFieldOwnProps,
 } from "@/Components/ColorField/colorField.types";
 import { usePickerField } from "@/Components/FormField/composables/usePickerField";
-import { mergePartBind } from "@/Utils";
+import { mergePartBind, usePickerFieldProps } from "@/Utils";
 
 const colorFieldBridgeKeys = [
   "fill",
@@ -79,8 +79,10 @@ export function useColorField(
     });
   });
 
-  const colorOnly = computed(() => {
-    return split.value.componentProps;
+  const colorOnly = usePickerFieldProps({
+    componentName: "ColorField",
+    bridgeKeys: colorFieldBridgeKeys,
+    props: () => split.value.componentProps,
   });
 
   const format = computed((): ColorFormat => {

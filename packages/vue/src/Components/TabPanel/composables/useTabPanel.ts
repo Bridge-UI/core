@@ -1,6 +1,6 @@
 // ** External Imports
 import { get } from "es-toolkit/compat";
-import { computed, getCurrentInstance, inject, useAttrs } from "vue";
+import { computed, inject, useAttrs } from "vue";
 
 // ** Core Imports
 import { getTabId, getTabPanelId } from "@bridge-ui/core/Domain";
@@ -60,13 +60,7 @@ export function useTabPanel(props: TabPanelOwnProps) {
   });
 
   const keepMounted = computed(() => {
-    const vnodeProps = getCurrentInstance()?.vnode.props ?? {};
-
-    if ("keepMounted" in vnodeProps) {
-      return merged.value.keepMounted === true;
-    }
-
-    return tabsContextRef.value.keepMounted;
+    return merged.value.keepMounted ?? tabsContextRef.value.keepMounted;
   });
 
   const mergedClasses = useBridgeUIMergedRegistryClasses({

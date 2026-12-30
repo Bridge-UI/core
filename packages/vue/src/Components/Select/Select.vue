@@ -43,10 +43,12 @@ const model = defineModel<null | SelectValue | SelectValue[]>();
 const props = withDefaults(defineProps<SelectOwnProps>(), {
   clearable: false,
   searchable: false,
-  showErrorIcon: true,
   showFooter: undefined,
   minItemsForSearch: 11,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
   persistentPlaceholder: false,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | undefined | SelectValue | SelectValue[]>(

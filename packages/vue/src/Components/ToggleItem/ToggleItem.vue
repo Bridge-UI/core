@@ -11,7 +11,9 @@ defineSlots<ToggleItemSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<ToggleItemOwnProps>();
+const props = withDefaults(defineProps<ToggleItemOwnProps>(), {
+  disabled: undefined,
+});
 
 const { merged, iconSize, rootBind, startIconBind } = useToggleItem(props);
 </script>

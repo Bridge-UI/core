@@ -16,7 +16,7 @@ import type {
   TimeRangeFieldOwnProps,
   TimeRangeFieldProps,
 } from "@/Components/TimeRangeField/timeRangeField.types";
-import { derived } from "@/Utils";
+import { derived, usePickerFieldProps } from "@/Utils";
 
 const timeRangeFieldBridgeKeys = [
   "ampm",
@@ -69,12 +69,18 @@ export function useTimeRangeField(props: TimeRangeFieldProps) {
 
   const { footer: footerSlot, ...formFieldSlots } = slots ?? {};
 
-  const { inheritedAttrs, componentProps: timeOnly } = splitComponentProps<
+  const { inheritedAttrs, componentProps } = splitComponentProps<
     TimeRangeFieldProps,
     typeof timeRangeFieldBridgeKeys
   >({
     bridgeKeys: timeRangeFieldBridgeKeys,
     props: propsForSplit as TimeRangeFieldProps,
+  });
+
+  const timeOnly = usePickerFieldProps({
+    props: componentProps,
+    componentName: "TimeRangeField",
+    bridgeKeys: timeRangeFieldBridgeKeys,
   });
 
   const timeZone = derived((): string | undefined => {

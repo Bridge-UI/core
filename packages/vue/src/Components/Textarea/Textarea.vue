@@ -21,7 +21,10 @@ defineOptions({ inheritAttrs: false });
 const model = defineModel<null | string | undefined>();
 
 const props = withDefaults(defineProps<TextareaOwnProps>(), {
-  showErrorIcon: true,
+  autosize: undefined,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const textareaRef = useTemplateRef<HTMLTextAreaElement>("textarea");

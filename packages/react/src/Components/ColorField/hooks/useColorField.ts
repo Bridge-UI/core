@@ -24,7 +24,7 @@ import type {
   ColorFieldProps,
 } from "@/Components/ColorField/colorField.types";
 import { usePickerField } from "@/Components/FormField/hooks/usePickerField";
-import { derived, mergePartBind } from "@/Utils";
+import { derived, mergePartBind, usePickerFieldProps } from "@/Utils";
 
 const colorFieldBridgeKeys = [
   "fill",
@@ -77,12 +77,18 @@ export function useColorField(props: ColorFieldProps) {
 
   const [draftText, setDraftText] = useState<null | string>(null);
 
-  const { inheritedAttrs, componentProps: colorOnly } = splitComponentProps<
+  const { inheritedAttrs, componentProps } = splitComponentProps<
     ColorFieldProps,
     typeof colorFieldBridgeKeys
   >({
     bridgeKeys: colorFieldBridgeKeys,
     props: propsForSplit as ColorFieldProps,
+  });
+
+  const colorOnly = usePickerFieldProps({
+    props: componentProps,
+    componentName: "ColorField",
+    bridgeKeys: colorFieldBridgeKeys,
   });
 
   const format = derived((): ColorFormat => {

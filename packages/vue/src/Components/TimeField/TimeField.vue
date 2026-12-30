@@ -34,9 +34,14 @@ const model = defineModel<null | TimeValue>();
 
 const props = withDefaults(defineProps<TimeFieldOwnProps>(), {
   fill: undefined,
+  ampm: undefined,
   clearable: false,
-  showErrorIcon: true,
+  editable: undefined,
   showFooter: undefined,
+  showSeconds: undefined,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | TimeValue>(props.defaultValue ?? null);

@@ -11,6 +11,7 @@ import { resetLayerStackForTests } from "@bridge-ui/core/Layer";
 import { Autocomplete, AutocompleteOption } from "@/Components/Autocomplete";
 import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
+import BridgeUIProvider from "@/Provider/BridgeUIProvider.vue";
 
 afterEach(async () => {
   while (mountedWrappers.length > 0) {
@@ -605,4 +606,57 @@ test("it should not pull the focus back after free text is committed on Tab", as
 
   expect(document.activeElement).toBe(next);
   expect(wrapper.emitted("update:modelValue")).toEqual([[["custom"]]]);
+});
+
+test("it should match the field width when the provider sets matchWidth", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(Autocomplete, {
+          options,
+          overlay: "menu",
+        });
+      },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await wrapper.get('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  const panel = document.body.querySelector('[role="menu"]');
+
+  expect(panel?.className).toContain("w-full");
+});
+
+test("it should let the field override the matchWidth of the provider", async () => {
+  const wrapper = mount(BridgeUIProvider, {
+    attachTo: document.body,
+    props: {
+      components: { Listbox: { defaultProps: { matchWidth: true } } },
+    },
+    slots: {
+      default: () => {
+        return h(Autocomplete, {
+          options,
+          overlay: "menu",
+          customProps: { listbox: { matchWidth: false } },
+        });
+      },
+    },
+  });
+
+  mountedWrappers.push(wrapper);
+
+  await wrapper.get('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  const panel = document.body.querySelector('[role="menu"]');
+
+  expect(panel?.className).toContain("w-max");
 });

@@ -17,9 +17,9 @@ const emit = defineEmits<ToggleGroupEmits>();
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ToggleGroupOwnProps>(), {
-  full: false,
-  disabled: false,
-  multiple: false,
+  full: undefined,
+  disabled: undefined,
+  multiple: undefined,
 });
 
 const model = defineModel<ToggleGroupValue>({ default: "" });

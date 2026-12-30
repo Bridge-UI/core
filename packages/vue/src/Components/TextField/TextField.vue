@@ -21,7 +21,9 @@ defineOptions({ inheritAttrs: false });
 const model = defineModel<null | string | undefined>();
 
 const props = withDefaults(defineProps<TextFieldOwnProps>(), {
-  showErrorIcon: true,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | string | undefined>(props.defaultValue);

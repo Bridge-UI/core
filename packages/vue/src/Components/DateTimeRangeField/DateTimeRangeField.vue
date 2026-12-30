@@ -34,9 +34,18 @@ const emit = defineEmits<DateTimeRangeFieldEmits>();
 
 const props = withDefaults(defineProps<DateTimeRangeFieldOwnProps>(), {
   fill: undefined,
+  ampm: undefined,
   clearable: false,
-  showErrorIcon: true,
+  editable: undefined,
+  hideYears: undefined,
   showFooter: undefined,
+  hideMonths: undefined,
+  showSeconds: undefined,
+  hideWeekdays: undefined,
+  showErrorIcon: undefined,
+  hideOutsideDays: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | DateRangeValue>(

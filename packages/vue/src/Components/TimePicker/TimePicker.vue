@@ -25,7 +25,11 @@ const emit = defineEmits<TimePickerEmits>();
 const model = defineModel<null | TimeValue>();
 
 const props = withDefaults(defineProps<TimePickerOwnProps>(), {
+  ampm: undefined,
+  fill: undefined,
+  error: undefined,
   showFooter: undefined,
+  showSeconds: undefined,
 });
 
 const uncontrolledValue = ref<null | TimeValue>(props.defaultValue ?? null);

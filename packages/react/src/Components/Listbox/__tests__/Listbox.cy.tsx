@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 // ** Local Imports
 import { Listbox } from "@/Components/Listbox";
+import { BridgeUIProvider } from "@/Provider";
 
 const options = [
   { label: "Apple", value: "apple" },
@@ -140,4 +141,36 @@ test("it should stretch the menu to the anchor when matchWidth is set", () => {
   cy.get('[role="menu"]')
     .should("have.class", "w-full")
     .and("not.have.class", "w-max");
+});
+
+test("it should give the menu the anchor width when the provider sets matchWidth", () => {
+  function Host() {
+    const anchorRef = useRef<HTMLDivElement>(null);
+
+    return (
+      <div>
+        <div ref={anchorRef} style={{ width: 352 }}>
+          Anchor
+        </div>
+
+        <Listbox
+          show
+          overlay="menu"
+          options={options}
+          anchorEl={anchorRef}
+          listboxId="cy-listbox"
+        />
+      </div>
+    );
+  }
+
+  cy.mount(
+    <BridgeUIProvider
+      components={{ Listbox: { defaultProps: { matchWidth: true } } }}
+    >
+      <Host />
+    </BridgeUIProvider>,
+  );
+
+  cy.get('[role="menu"]').invoke("outerWidth").should("be.closeTo", 352, 1);
 });

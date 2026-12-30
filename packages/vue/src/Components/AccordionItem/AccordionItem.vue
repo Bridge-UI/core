@@ -12,7 +12,9 @@ defineSlots<AccordionItemSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<AccordionItemOwnProps>();
+const props = withDefaults(defineProps<AccordionItemOwnProps>(), {
+  disabled: undefined,
+});
 
 const {
   slots,

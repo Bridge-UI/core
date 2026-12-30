@@ -37,6 +37,8 @@ const model = defineModel<null | string | undefined>();
 
 const props = withDefaults(defineProps<PasswordFieldOwnProps>(), {
   visible: null,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | string | undefined>(props.defaultValue);

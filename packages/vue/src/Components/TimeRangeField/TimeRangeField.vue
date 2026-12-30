@@ -34,9 +34,14 @@ const model = defineModel<null | TimeRangeValue>();
 
 const props = withDefaults(defineProps<TimeRangeFieldOwnProps>(), {
   fill: undefined,
+  ampm: undefined,
   clearable: false,
-  showErrorIcon: true,
+  editable: undefined,
   showFooter: undefined,
+  showSeconds: undefined,
+  showErrorIcon: undefined,
+  hideErrorMessage: undefined,
+  showDescriptionOnError: undefined,
 });
 
 const uncontrolledValue = ref<null | TimeRangeValue>(

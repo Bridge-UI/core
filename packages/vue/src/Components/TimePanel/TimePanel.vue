@@ -24,7 +24,11 @@ const model = defineModel<null | TimeValue>();
 
 const rootRef = ref<null | HTMLElement>(null);
 
-const props = defineProps<TimePanelOwnProps>();
+const props = withDefaults(defineProps<TimePanelOwnProps>(), {
+  ampm: undefined,
+  fill: undefined,
+  showSeconds: undefined,
+});
 
 const uncontrolledValue = ref<null | TimeValue>(null);
 

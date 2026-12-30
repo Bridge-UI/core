@@ -3,6 +3,7 @@ import type { ClassValue } from "clsx";
 import clsx from "clsx";
 import {
   compact,
+  defaults,
   find,
   flatMap,
   get,
@@ -211,6 +212,27 @@ export function getBridgeUIRegistryDefaultProp<T>({
   }
 
   return get(components, [chromeName, "defaultProps", prop]) as T | undefined;
+}
+
+/**
+ * Fills the props the instance left out with the registry `defaultProps` of the
+ * component. Only `bridgeKeys` are read, so the defaults of the chrome (`size`,
+ * `color`, …) stay with the component that renders it.
+ */
+export function applyBridgeUIRegistryDefaults<P extends object>({
+  props,
+  bridgeKeys,
+  components,
+  componentName,
+}: {
+  bridgeKeys: ReadonlyArray<keyof P>;
+  componentName: keyof BridgeUIComponentsConfig;
+  components: null | undefined | BridgeUIComponentsConfig;
+  props: P;
+}): P {
+  const registryProps = get(components, [componentName, "defaultProps"], {});
+
+  return defaults({ ...props }, pick(registryProps, bridgeKeys)) as P;
 }
 
 /**

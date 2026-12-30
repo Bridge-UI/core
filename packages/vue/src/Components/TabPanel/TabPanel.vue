@@ -10,7 +10,9 @@ defineSlots<TabPanelSlots>();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<TabPanelOwnProps>();
+const props = withDefaults(defineProps<TabPanelOwnProps>(), {
+  keepMounted: undefined,
+});
 
 const { rootBind, selected, keepMounted } = useTabPanel(props);
 </script>
