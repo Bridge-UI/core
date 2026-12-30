@@ -372,6 +372,7 @@ export {
   DATATABLE_VIRTUAL_INITIAL_ROWS,
   createDataTableVirtual,
   getDataTableBodyRows,
+  getDataTableShift,
   getDataTableSpacerHeights,
   type DataTableBodyRow,
   type DataTableVirtual,

@@ -1,6 +1,6 @@
 // ** External Imports
 import { defaultRangeExtractor } from "@tanstack/virtual-core";
-import { isNil } from "es-toolkit/compat";
+import { isNil, sumBy } from "es-toolkit/compat";
 import { median } from "es-toolkit/math";
 
 // ** Local Imports
@@ -106,6 +106,20 @@ export function getDataTableSpacerHeights(spacer: {
   return spacer.count % 2 === 0 ? [0, height] : [height];
 }
 
+/**
+ * How far the table moves up, in px, as a number that is never positive. While a
+ * gesture runs on iOS and Safari the rows are drawn higher than their real
+ * position, and near the top there is no hidden space to take that shift. A
+ * `<tr>` has no margin, so the whole table takes it.
+ */
+export function getDataTableShift<View extends { expanded: boolean }>(
+  items: DataTableVirtualItem<View>[],
+) {
+  return sumBy(items, (item) => {
+    return item.kind === "spacer" ? Math.min(0, item.size) : 0;
+  });
+}
+
 function getDataTableRowKind(
   row: undefined | DataTableBodyRow<{ expanded: boolean }>,
 ): DataTableRowKind {
@@ -197,6 +211,33 @@ export function createDataTableVirtual<View extends { expanded: boolean }>({
    */
   let focusedKey: null | string = null;
 
+  /**
+   * Shift of the last entries, for the next `sync`.
+   */
+  let shift = 0;
+
+  /**
+   * Table that is shifted now.
+   */
+  let shiftedTable: null | HTMLElement = null;
+
+  function releaseShift() {
+    shiftedTable?.style.removeProperty("margin-top");
+    shiftedTable = null;
+  }
+
+  function applyShift() {
+    if (shift === 0) {
+      releaseShift();
+
+      return;
+    }
+
+    shiftedTable =
+      getArea()?.querySelector<HTMLElement>(":scope > table") ?? null;
+    shiftedTable?.style.setProperty("margin-top", `${shift}px`);
+  }
+
   const virtual = createVirtualRows<DataTableBodyRow<View>, DataTableRowKind>({
     onChange,
     watchSpacing: true,
@@ -253,12 +294,22 @@ export function createDataTableVirtual<View extends { expanded: boolean }>({
   });
 
   return {
-    sync: virtual.sync,
-    destroy: virtual.destroy,
+    sync() {
+      applyShift();
+      virtual.sync();
+    },
+    destroy() {
+      releaseShift();
+      virtual.destroy();
+    },
     getItems(nextRows) {
       rows = nextRows;
 
-      return virtual.getItems(nextRows);
+      const items = virtual.getItems(nextRows);
+
+      shift = getDataTableShift(items);
+
+      return items;
     },
   };
 }

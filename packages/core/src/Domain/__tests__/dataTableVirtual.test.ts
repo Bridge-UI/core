@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 
 // ** External Imports
+import { _resetIOSDetectionForTests } from "@tanstack/virtual-core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 // ** Local Imports
 import {
   createDataTableVirtual,
   getDataTableBodyRows,
+  getDataTableShift,
   getDataTableSpacerHeights,
 } from "@/Domain/dataTableVirtual";
 
@@ -69,7 +71,117 @@ describe("getDataTableSpacerHeights", () => {
   });
 });
 
+describe("getDataTableShift", () => {
+  test("it should add up only the negative spacers", () => {
+    expect(getDataTableShift([])).toBe(0);
+    expect(
+      getDataTableShift([
+        { key: "a", count: 0, size: -60, kind: "spacer" },
+        { key: "b", count: 9, size: 300, kind: "spacer" },
+      ]),
+    ).toBe(-60);
+  });
+});
+
 describe("createDataTableVirtual", () => {
+  test("it should move the table up while a wheel holds the scroll in safari", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", {
+      maxTouchPoints: 0,
+      platform: "MacIntel",
+      vendor: "Apple Computer, Inc.",
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+    });
+    _resetIOSDetectionForTests();
+
+    let reportSizes: ResizeObserverCallback = vi.fn();
+
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+
+        constructor(callback: ResizeObserverCallback) {
+          reportSizes = callback;
+        }
+      },
+    );
+
+    const area = renderTable();
+    const table = area.querySelector("table")!;
+    const virtual = createDataTableVirtual({
+      onChange: vi.fn(),
+      getArea: () => area,
+    });
+    const rows = getDataTableBodyRows(createViews(1000), false);
+
+    function render() {
+      const items = virtual.getItems(rows);
+
+      table.querySelector("tbody")!.innerHTML = items
+        .map((item) => {
+          return item.kind === "row"
+            ? `<tr data-index="${item.index}"></tr>`
+            : "<tr></tr>";
+        })
+        .join("");
+      table.querySelectorAll<HTMLElement>("[data-index]").forEach((element) => {
+        // The rows that a jump leaves unmeasured are taller than assumed.
+        const index = Number(element.dataset.index);
+        const height = index >= 30 && index < 60 ? 60 : 30;
+
+        element.getBoundingClientRect = () => {
+          return new DOMRect(0, 0, 100, height);
+        };
+      });
+      virtual.sync();
+      reportSizes(
+        [...table.querySelectorAll("[data-index]")].map((target) => {
+          const blockSize = target.getBoundingClientRect().height;
+
+          return {
+            target,
+            borderBoxSize: [{ blockSize, inlineSize: 100 }],
+          } as unknown as ResizeObserverEntry;
+        }),
+        {} as ResizeObserver,
+      );
+    }
+
+    function scrollTo(top: number) {
+      area.scrollTop = top;
+      area.dispatchEvent(new Event("scroll"));
+      render();
+    }
+
+    function wheelTo(top: number) {
+      area.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }));
+      scrollTo(top);
+    }
+
+    render();
+    scrollTo(3000);
+    wheelTo(1500);
+    wheelTo(20);
+    render();
+
+    expect(Number.parseFloat(table.style.marginTop)).toBeLessThan(0);
+
+    vi.advanceTimersByTime(1000);
+    render();
+    render();
+
+    expect(table.style.marginTop).toBe("");
+
+    virtual.destroy();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    _resetIOSDetectionForTests();
+  });
+
   test("it should render only some rows before the table is measured", () => {
     const virtual = createDataTableVirtual({
       onChange: vi.fn(),
