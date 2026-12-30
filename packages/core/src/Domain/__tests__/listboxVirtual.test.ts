@@ -9,6 +9,7 @@ import {
   getListboxOptionRowIndex,
   getListboxVirtualIndexes,
   getListboxVirtualItems,
+  releaseListboxPinnedRows,
 } from "@/Domain/listboxVirtual";
 import { mapListboxEntriesToRows, type ListboxRow } from "@/Domain/select";
 
@@ -142,6 +143,49 @@ describe("getListboxVirtualItems", () => {
         spacing.paddingEnd +
         spacing.paddingStart,
     ).toBe(total);
+  });
+});
+
+describe("releaseListboxPinnedRows", () => {
+  const rows = createRows(10);
+
+  /**
+   * Row of 30px, drawn `held` px higher than its real position.
+   */
+  function position(index: number, held = 0) {
+    const start = spacing.paddingStart + index * (30 + spacing.gap) - held;
+
+    return { index, start, end: start + 30 };
+  }
+
+  function getSpacers(positions: ReturnType<typeof position>[]) {
+    return getListboxVirtualItems(
+      positions,
+      rows,
+      position(9).end + spacing.paddingEnd,
+      spacing,
+    ).flatMap((item) => (item.kind === "spacer" ? [item.size] : []));
+  }
+
+  test("it should move the visible rows and leave the pinned one in place", () => {
+    const drawn = [position(0, 8), position(5, 8), position(6, 8)];
+    const released = releaseListboxPinnedRows(drawn, 6, 8);
+    const [realSpace] = getSpacers([position(0), position(5), position(6)]);
+
+    expect(released).toEqual([position(0), position(5, 8), position(6, 8)]);
+    expect(getSpacers(released)[0]).toBe(realSpace! - 8);
+  });
+
+  test("it should keep the positions when nothing is held", () => {
+    const drawn = [position(0), position(5)];
+
+    expect(releaseListboxPinnedRows(drawn, 5, 0)).toBe(drawn);
+  });
+
+  test("it should keep the positions when no row is pinned above", () => {
+    const drawn = [position(4, 8), position(5, 8)];
+
+    expect(releaseListboxPinnedRows(drawn, 5, 8)).toEqual(drawn);
   });
 });
 

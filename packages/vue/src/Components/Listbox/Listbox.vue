@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ** External Imports
-import { isNil, noop } from "es-toolkit/compat";
+import { get, isNil, noop } from "es-toolkit/compat";
 import {
   computed,
   defineAsyncComponent,
@@ -23,6 +23,7 @@ import {
   type ListboxOption,
   type ListboxValue,
 } from "@bridge-ui/core/Domain";
+import { modalSizeProps } from "@bridge-ui/core/Tokens";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
@@ -260,7 +261,29 @@ const menuProps = computed(() => {
 });
 
 const modalProps = computed(() => {
-  return merged.value.customProps?.modal;
+  const modal = merged.value.customProps?.modal;
+
+  if (!isVirtual.value) {
+    return modal;
+  }
+
+  const panel = modal?.customProps?.panel;
+
+  // Like the menu, a modal cannot take its width from the rendered options.
+  return {
+    ...modal,
+    customProps: {
+      ...modal?.customProps,
+      panel: {
+        ...panel,
+        class: cn(
+          "w-full",
+          get(modalSizeProps, modal?.size ?? "md"),
+          panel?.class,
+        ),
+      },
+    },
+  };
 });
 
 const drawerProps = computed(() => {

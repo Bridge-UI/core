@@ -503,6 +503,7 @@ export {
   getListboxOptionRowIndex,
   getListboxVirtualIndexes,
   getListboxVirtualItems,
+  releaseListboxPinnedRows,
   type ListboxVirtual,
   type ListboxVirtualItem,
   type ListboxVirtualPosition,

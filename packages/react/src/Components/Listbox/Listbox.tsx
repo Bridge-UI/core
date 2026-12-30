@@ -1,5 +1,5 @@
 // ** External Imports
-import { isNil, noop } from "es-toolkit/compat";
+import { get, isNil, noop } from "es-toolkit/compat";
 import {
   lazy,
   Suspense,
@@ -22,6 +22,7 @@ import {
   type ListboxRow,
   type ListboxValue,
 } from "@bridge-ui/core/Domain";
+import { modalSizeProps } from "@bridge-ui/core/Tokens";
 import { cn } from "@bridge-ui/core/Utils";
 
 // ** Local Imports
@@ -39,7 +40,7 @@ import { loadListboxVirtualRows } from "@/Components/Listbox/loadListboxVirtualR
 import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
 import { Progress } from "@/Components/Progress";
-import { mergeNestedComponentProps } from "@/Utils";
+import { derived, mergeNestedComponentProps } from "@/Utils";
 
 const ListboxVirtualRows = lazy(loadListboxVirtualRows);
 
@@ -294,14 +295,39 @@ function Listbox({
 
   const menuProps = merged.customProps?.menu;
   const listProps = merged.customProps?.list;
-  const modalProps = merged.customProps?.modal;
   const drawerProps = merged.customProps?.drawer;
   const listItemProps = merged.customProps?.listItem;
   const progressProps = merged.customProps?.progress;
   const listSectionProps = merged.customProps?.listSection;
 
-  // The width of the rendered options changes while a virtual list scrolls.
+  // The width of the rendered options changes while a virtual list scrolls, so
+  // the menu and the modal cannot take their width from them.
   const matchWidth = merged.matchWidth ?? (isVirtual ? true : undefined);
+
+  const modalProps = derived(() => {
+    const modal = merged.customProps?.modal;
+
+    if (!isVirtual) {
+      return modal;
+    }
+
+    const panel = modal?.customProps?.panel;
+
+    return {
+      ...modal,
+      customProps: {
+        ...modal?.customProps,
+        panel: {
+          ...panel,
+          className: cn(
+            "w-full",
+            get(modalSizeProps, modal?.size ?? "md"),
+            panel?.className,
+          ),
+        },
+      },
+    };
+  });
 
   const renderRow = (row: ListboxRow, index?: number) => {
     if (row.kind === "section") {

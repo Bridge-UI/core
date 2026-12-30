@@ -8,7 +8,7 @@ import {
   type Range,
   type VirtualizerOptions,
 } from "@tanstack/virtual-core";
-import { isNil } from "es-toolkit/compat";
+import { isNil, noop } from "es-toolkit/compat";
 
 // ** Local Imports
 import {
@@ -178,6 +178,45 @@ export function getListboxVirtualIndexes(
 }
 
 /**
+ * Gives the rows pinned above the visible area their real position back. While
+ * a gesture runs on iOS and Safari the virtualizer cannot write the scroll, so
+ * it draws every row `heldOffset` px higher instead. The space above the visible
+ * rows has to take that shift, and it only does when the pinned rows above it
+ * stay in place.
+ */
+export function releaseListboxPinnedRows(
+  positions: ListboxVirtualPosition[],
+  startIndex: number,
+  heldOffset: number,
+): ListboxVirtualPosition[] {
+  if (heldOffset === 0) {
+    return positions;
+  }
+
+  let first = positions.findIndex(({ index }) => index >= startIndex);
+
+  // The overscan is next to the visible rows, so it moves with them.
+  while (
+    first > 0 &&
+    positions[first - 1]!.index === positions[first]!.index - 1
+  ) {
+    first -= 1;
+  }
+
+  return positions.map((position, order) => {
+    if (order >= first) {
+      return position;
+    }
+
+    return {
+      index: position.index,
+      end: position.end + heldOffset,
+      start: position.start + heldOffset,
+    };
+  });
+}
+
+/**
  * Puts a spacer in the place of each run of rows that is not rendered. The list
  * adds its gap around the spacer as around any row, so the spacer leaves it out.
  */
@@ -299,13 +338,17 @@ export function createListboxVirtual({
    */
   let ownScrollTop = 0;
 
+  /**
+   * Tells the virtualizer the current scroll position right away.
+   */
+  let reportScroll: () => void = noop;
+
   function getOptions(): VirtualizerOptions<HTMLElement, HTMLElement, string> {
     const { rows } = state;
 
     return {
       ...spacing,
       count: rows.length,
-      observeElementOffset,
       onChange: () => onChange(),
       getScrollElement: () => area,
       overscan: LISTBOX_VIRTUAL_OVERSCAN,
@@ -326,6 +369,16 @@ export function createListboxVirtual({
             height: height || LISTBOX_VIRTUAL_INITIAL_HEIGHT,
           });
         });
+      },
+      observeElementOffset: (instance, callback) => {
+        const stop = observeElementOffset(instance, callback);
+
+        reportScroll = () => callback(area?.scrollTop ?? 0, false);
+
+        return () => {
+          reportScroll = noop;
+          stop?.();
+        };
       },
       measureElement: (element, entry, instance) => {
         const index = instance.indexFromElement(element);
@@ -396,8 +449,18 @@ export function createListboxVirtual({
       );
       virtualizer.setOptions(getOptions());
 
+      const positions = virtualizer.getVirtualItems();
+      const [first] = positions;
+      const heldOffset = first
+        ? virtualizer.measurementsCache[first.index]!.start - first.start
+        : 0;
+
       return getListboxVirtualItems(
-        virtualizer.getVirtualItems(),
+        releaseListboxPinnedRows(
+          positions,
+          virtualizer.range?.startIndex ?? 0,
+          heldOffset,
+        ),
         next.rows,
         virtualizer.getTotalSize(),
         spacing,
@@ -426,10 +489,18 @@ export function createListboxVirtual({
       virtualizer.measureElement(null);
 
       if (following && state.highlightedIndex >= 0) {
+        const previousScrollTop = nextArea.scrollTop;
+
         scrollListboxOptionIntoView(
           getListboxOptionId(listboxId, state.highlightedIndex),
         );
         ownScrollTop = nextArea.scrollTop;
+
+        // The scroll event only comes in the next frame. Waiting for it would
+        // paint the new area before its rows.
+        if (ownScrollTop !== previousScrollTop) {
+          reportScroll();
+        }
       }
     },
   };

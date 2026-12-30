@@ -260,3 +260,99 @@ test("it should keep a title of a virtual list that is sticky through customProp
     expect($title[0].getBoundingClientRect().top).to.be.closeTo(area.top, 1);
   });
 });
+
+test("it should keep the width of the modal while a virtual list scrolls", () => {
+  const options = manyOptions.concat(
+    Array.from({ length: 500 }, (_, index) => {
+      return {
+        value: `long-${index}`,
+        label: `A much longer label ${index}`.repeat(2),
+      };
+    }),
+  );
+
+  cy.mount(
+    <Select virtual overlay="modal" options={options} aria-label="Fruit" />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.contains('[role="option"]', "Option 0").should("be.visible");
+  cy.wait(400);
+
+  cy.get('[role="dialog"]').then(($dialog) => {
+    const { width } = $dialog[0].getBoundingClientRect();
+
+    cy.get('[role="listbox"]').parent().scrollTo(0, 5000);
+    cy.contains('[role="option"]', "A much longer label").should("be.visible");
+    cy.get('[role="dialog"]').should(($current) => {
+      expect($current[0].getBoundingClientRect().width).to.equal(width);
+    });
+  });
+});
+
+test("it should remove the rows of repeated values when a virtual list scrolls", () => {
+  const options = [
+    { title: "Recent", options: [{ value: "0", label: "Recent 0" }] },
+    { title: "All", options: virtualOptions },
+  ];
+
+  cy.mount(
+    <Select virtual overlay="menu" options={options} aria-label="Fruit" />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.contains('[role="option"]', "Recent 0").should("be.visible");
+
+  // Each step renders before the next one, as in a real scroll.
+  [300, 900, 3000, 20000].forEach((top) => {
+    cy.get('[role="listbox"]').parent().scrollTo(0, top);
+    cy.wait(100);
+  });
+
+  cy.contains('[role="option"]', /^(Recent 0|Option 0Details)$/).should(
+    "not.exist",
+  );
+});
+
+test("it should paint the rows of a virtual list together with a long jump", () => {
+  cy.mount(
+    <Select
+      virtual
+      overlay="menu"
+      aria-label="Fruit"
+      options={virtualOptions}
+    />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.contains('[role="option"]', "Option 0").should("be.visible");
+
+  cy.get('[role="combobox"]')
+    .then(($combobox) => {
+      return new Cypress.Promise<number>((resolve) => {
+        $combobox[0].dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "End",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        // Runs right before the first paint after the key.
+        requestAnimationFrame(() => {
+          const area = Cypress.$('[role="listbox"]')
+            .parent()[0]
+            .getBoundingClientRect();
+
+          resolve(
+            Cypress.$('[role="option"]').filter((_, option) => {
+              const rect = option.getBoundingClientRect();
+
+              return rect.bottom > area.top && rect.top < area.bottom;
+            }).length,
+          );
+        });
+      });
+    })
+    .should("be.greaterThan", 3);
+});
