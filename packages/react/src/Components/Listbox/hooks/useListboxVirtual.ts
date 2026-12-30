@@ -1,5 +1,5 @@
 // ** External Imports
-import { useEffect, useReducer, useState } from "react";
+import { useLayoutEffect, useReducer, useState } from "react";
 
 // ** Core Imports
 import {
@@ -31,11 +31,12 @@ export function useListboxVirtual({
     return createListboxVirtual({ listboxId, onChange: render });
   });
 
-  useEffect(() => {
+  // Before the paint, so the scroll is corrected together with the new rows.
+  useLayoutEffect(() => {
     virtual.sync();
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       virtual.destroy();
     };

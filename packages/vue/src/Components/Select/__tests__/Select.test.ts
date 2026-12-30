@@ -751,3 +751,40 @@ test("it should not limit the options list when disableMaxHeight is set", async 
   expect(area).toBeTruthy();
   expect(area?.className).not.toContain("max-h-");
 });
+
+test("it should render composed items added after the mount when virtual is set", async () => {
+  const loaded = ref(false);
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        return () => {
+          return h(
+            SelectField,
+            { virtual: true },
+            {
+              default: () => {
+                return loaded.value
+                  ? [h(ListItem, { value: "open", primary: "Open" })]
+                  : [];
+              },
+            },
+          );
+        };
+      },
+    }),
+    { attachTo: document.body },
+  );
+
+  mountedWrappers.push(wrapper);
+
+  await flushPromises();
+  loaded.value = true;
+  await flushPromises();
+
+  await wrapper.find('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  expect(document.querySelector('[role="option"]')?.textContent).toContain(
+    "Open",
+  );
+});

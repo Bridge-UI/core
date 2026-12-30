@@ -10,7 +10,7 @@ import {
   type ListboxVirtualOptions,
 } from "@/Components/Listbox/hooks/useListboxVirtual";
 
-type ListboxVirtualRowsProps = ListboxVirtualOptions & {
+export type ListboxVirtualRowsProps = ListboxVirtualOptions & {
   /**
    * Renders a row with its `data-index`, which the list needs to measure it.
    */

@@ -57,15 +57,31 @@ describe("getListboxVirtualIndexes", () => {
   const range = { count: 102, overscan: 1, endIndex: 62, startIndex: 60 };
 
   test("it should add the overscan to the visible range", () => {
-    expect(
-      getListboxVirtualIndexes(range, createSectionRows(false), -1),
-    ).toEqual([59, 60, 61, 62, 63]);
+    expect(getListboxVirtualIndexes(range, createRows(102), -1)).toEqual([
+      59, 60, 61, 62, 63,
+    ]);
   });
 
   test("it should keep the highlighted row outside the range", () => {
+    expect(getListboxVirtualIndexes(range, createRows(102), 5)).toEqual([
+      5, 59, 60, 61, 62, 63,
+    ]);
+  });
+
+  test("it should keep the title of the current section when it is not sticky", () => {
     expect(
-      getListboxVirtualIndexes(range, createSectionRows(false), 5),
-    ).toEqual([5, 59, 60, 61, 62, 63]);
+      getListboxVirtualIndexes(range, createSectionRows(false), -1),
+    ).toEqual([51, 59, 60, 61, 62, 63]);
+  });
+
+  test("it should keep a sticky title above a section that is not sticky", () => {
+    const rows = createSectionRows(true).map((row, index) => {
+      return index === 51 ? { ...row, sticky: false } : row;
+    });
+
+    expect(getListboxVirtualIndexes(range, rows, -1)).toEqual([
+      0, 51, 59, 60, 61, 62, 63,
+    ]);
   });
 
   test("it should keep the sticky title of the current section", () => {

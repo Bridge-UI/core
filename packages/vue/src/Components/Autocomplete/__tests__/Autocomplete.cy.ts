@@ -189,10 +189,10 @@ test("it should keep the highlighted option rendered after the user scrolls a vi
   cy.get('[role="combobox"]').type("{downArrow}{downArrow}");
   expectHighlightedInView("Option 1");
 
-  cy.get('[role="listbox"]')
-    .parent()
-    .trigger("wheel", { deltaY: 100 })
-    .scrollTo(0, 60000);
+  cy.get('[role="listbox"]').parent().scrollTo(0, 60000);
+
+  // The list must stay where it was scrolled to, after it settles.
+  cy.wait(300);
 
   cy.get('[role="listbox"]')
     .parent()

@@ -173,10 +173,10 @@ test("it should keep the highlighted option rendered after the user scrolls a vi
   cy.get('[role="combobox"]').type("{downArrow}{downArrow}");
   expectHighlightedInView("Option 1");
 
-  cy.get('[role="listbox"]')
-    .parent()
-    .trigger("wheel", { deltaY: 100 })
-    .scrollTo(0, 60000);
+  cy.get('[role="listbox"]').parent().scrollTo(0, 60000);
+
+  // The list must stay where it was scrolled to, after it settles.
+  cy.wait(300);
 
   cy.get('[role="listbox"]')
     .parent()
@@ -234,4 +234,29 @@ test("it should go back to the top of a virtual list on search", () => {
   cy.get('[role="combobox"]').type("Second 4");
   expectHighlightedInView("Second 4");
   cy.contains('[role="option"]', "Second 40").should("be.visible");
+});
+
+test("it should keep a title of a virtual list that is sticky through customProps", () => {
+  cy.mount(
+    <Select
+      virtual
+      aria-label="Fruit"
+      options={sectionOptions.map((section) => ({ ...section, sticky: false }))}
+      customProps={{
+        listbox: { customProps: { listSection: { sticky: true } } },
+      }}
+    />,
+  );
+
+  cy.get('[role="combobox"]').click();
+  cy.get('[role="listbox"]').parent().scrollTo(0, 5000);
+
+  // The rows outside the new area must be gone before the check.
+  cy.contains('[role="option"]', /^First 0$/).should("not.exist");
+
+  cy.contains("li", /^First$/).should(($title) => {
+    const area = $title.closest(".overflow-y-auto")[0].getBoundingClientRect();
+
+    expect($title[0].getBoundingClientRect().top).to.be.closeTo(area.top, 1);
+  });
 });

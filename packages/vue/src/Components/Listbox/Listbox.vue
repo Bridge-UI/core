@@ -4,6 +4,7 @@ import { isNil, noop } from "es-toolkit/compat";
 import {
   computed,
   defineAsyncComponent,
+  onBeforeUpdate,
   onMounted,
   provide,
   ref,
@@ -40,12 +41,9 @@ import {
   type ListboxContextValue,
 } from "@/Components/Listbox/listboxInjectionKey";
 import ListboxMappedRow from "@/Components/Listbox/ListboxMappedRow.vue";
+import { loadListboxVirtualRows } from "@/Components/Listbox/loadListboxVirtualRows";
 import { Progress } from "@/Components/Progress";
 import { hasNamedSlot, mergeNestedComponentProps } from "@/Utils";
-
-const loadListboxVirtualRows = () => {
-  return import("@/Components/Listbox/ListboxVirtualRows.vue");
-};
 
 const ListboxVirtualRows = defineAsyncComponent(loadListboxVirtualRows);
 
@@ -126,8 +124,11 @@ const optionIndexes = computed(() => {
   return mapListboxOptionIndexes(flatOptions.value);
 });
 
-const hasComposedChildren = computed(() => {
-  return hasNamedSlot(slots, "default");
+// Slots are not reactive, so a computed would keep the first answer.
+const hasComposedChildren = ref(hasNamedSlot(slots, "default"));
+
+onBeforeUpdate(() => {
+  hasComposedChildren.value = hasNamedSlot(slots, "default");
 });
 
 const isVirtual = computed(() => {

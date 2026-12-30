@@ -140,7 +140,9 @@ export function getListboxOptionRowIndex(
 /**
  * Indexes of the rows to render: the ones around the visible area, the
  * highlighted one (`aria-activedescendant` must point to a rendered option) and
- * the sticky title that covers the top of the area.
+ * the titles that may be stuck to the top of the area. The title of the current
+ * section is always one of them, because `sticky` can also come from the props
+ * of the section, which the rows do not know.
  */
 export function getListboxVirtualIndexes(
   range: Range,
@@ -153,11 +155,21 @@ export function getListboxVirtualIndexes(
     indexes.add(highlightedRowIndex);
   }
 
+  let hasCurrentTitle = false;
+
   for (let index = range.startIndex; index >= 0; index -= 1) {
     const row = rows[index];
 
-    if (row?.kind === "section" && row.sticky) {
+    if (row?.kind !== "section") {
+      continue;
+    }
+
+    if (row.sticky || !hasCurrentTitle) {
       indexes.add(index);
+      hasCurrentTitle = true;
+    }
+
+    if (row.sticky) {
       break;
     }
   }
@@ -278,9 +290,14 @@ export function createListboxVirtual({
 
   /**
    * Whether the list keeps the highlighted option in view while the rows above
-   * it are measured. A scroll of the user ends it.
+   * it are measured. Any scroll the list did not make itself ends it.
    */
   let following = true;
+
+  /**
+   * Last scroll position set by the list.
+   */
+  let ownScrollTop = 0;
 
   function getOptions(): VirtualizerOptions<HTMLElement, HTMLElement, string> {
     const { rows } = state;
@@ -289,7 +306,6 @@ export function createListboxVirtual({
       ...spacing,
       count: rows.length,
       observeElementOffset,
-      scrollToFn: elementScroll,
       onChange: () => onChange(),
       getScrollElement: () => area,
       overscan: LISTBOX_VIRTUAL_OVERSCAN,
@@ -298,6 +314,10 @@ export function createListboxVirtual({
       initialRect: { width: 0, height: LISTBOX_VIRTUAL_INITIAL_HEIGHT },
       rangeExtractor: (range) => {
         return getListboxVirtualIndexes(range, rows, highlightedRowIndex);
+      },
+      scrollToFn: (offset, options, instance) => {
+        elementScroll(offset, options, instance);
+        ownScrollTop = area?.scrollTop ?? 0;
       },
       observeElementRect: (instance, callback) => {
         return observeElementRect(instance, ({ width, height }) => {
@@ -324,8 +344,10 @@ export function createListboxVirtual({
 
   const virtualizer = new Virtualizer(getOptions());
 
-  function stopFollowing() {
-    following = false;
+  function handleScroll() {
+    if (area && Math.abs(area.scrollTop - ownScrollTop) > 0.5) {
+      following = false;
+    }
   }
 
   function detach() {
@@ -334,9 +356,7 @@ export function createListboxVirtual({
     }
 
     area.style.removeProperty("overflow-anchor");
-    area.removeEventListener("wheel", stopFollowing);
-    area.removeEventListener("touchmove", stopFollowing);
-    area.removeEventListener("pointerdown", stopFollowing);
+    area.removeEventListener("scroll", handleScroll);
     area = null;
   }
 
@@ -348,9 +368,7 @@ export function createListboxVirtual({
 
     // The virtualizer already corrects the scroll when a row changes size.
     area.style.setProperty("overflow-anchor", "none");
-    area.addEventListener("wheel", stopFollowing, { passive: true });
-    area.addEventListener("touchmove", stopFollowing, { passive: true });
-    area.addEventListener("pointerdown", stopFollowing, { passive: true });
+    area.addEventListener("scroll", handleScroll, { passive: true });
 
     virtualizer.setOptions(getOptions());
   }
@@ -411,6 +429,7 @@ export function createListboxVirtual({
         scrollListboxOptionIntoView(
           getListboxOptionId(listboxId, state.highlightedIndex),
         );
+        ownScrollTop = nextArea.scrollTop;
       }
     },
   };

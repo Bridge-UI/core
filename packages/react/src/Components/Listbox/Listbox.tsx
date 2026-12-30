@@ -35,14 +35,11 @@ import {
   ListboxContext,
   type ListboxContextValue,
 } from "@/Components/Listbox/ListboxContext";
+import { loadListboxVirtualRows } from "@/Components/Listbox/loadListboxVirtualRows";
 import { ListItem } from "@/Components/ListItem";
 import { ListSection } from "@/Components/ListSection";
 import { Progress } from "@/Components/Progress";
 import { mergeNestedComponentProps } from "@/Utils";
-
-const loadListboxVirtualRows = () => {
-  return import("@/Components/Listbox/ListboxVirtualRows");
-};
 
 const ListboxVirtualRows = lazy(loadListboxVirtualRows);
 
