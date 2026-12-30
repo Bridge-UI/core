@@ -937,8 +937,8 @@ export function useDataTable<T extends Record<string, unknown>>(
           onVnodeUnmounted: onTableRootUnmounted,
         },
         table: {
-          ...customProps.value?.table,
           "aria-rowcount": ariaRowCount.value,
+          ...customProps.value?.table,
           "aria-busy": merged.value.loading || undefined,
           style: [
             fixedLayout.value

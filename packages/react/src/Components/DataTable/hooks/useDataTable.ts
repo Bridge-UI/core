@@ -1011,8 +1011,8 @@ export function useDataTable<T extends Record<string, unknown>>(
           onScroll: onTableScroll,
         },
         table: {
-          ...customProps?.table,
           "aria-rowcount": ariaRowCount,
+          ...customProps?.table,
           "aria-busy": merged.loading || undefined,
           style: {
             ...(fixedLayout ? getDataTableMinWidthStyle(headerViews) : {}),

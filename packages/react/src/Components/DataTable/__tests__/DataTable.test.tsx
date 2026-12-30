@@ -2535,3 +2535,16 @@ test("it should scroll a virtual table inside the wrapper", async () => {
     60,
   );
 });
+
+test("it should keep the aria-rowcount of customProps", () => {
+  render(
+    <DataTable
+      columns={columns}
+      getRowId={(row) => row.id}
+      customProps={{ table: { "aria-rowcount": 500 } }}
+      rows={[{ id: "1", name: "Ada", role: "Engineer" }]}
+    />,
+  );
+
+  expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("500");
+});

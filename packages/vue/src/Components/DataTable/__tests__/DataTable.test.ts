@@ -2576,6 +2576,18 @@ test("it should scroll a virtual table inside the wrapper", async () => {
   expect(wrapper.findAll("tbody [data-index]").length).toBeLessThan(60);
 });
 
+test("it should keep the aria-rowcount of customProps", () => {
+  const wrapper = mountDataTable({
+    props: {
+      columns,
+      customProps: { table: { "aria-rowcount": 500 } },
+      rows: [{ id: "1", name: "Ada", role: "Engineer" }],
+    },
+  });
+
+  expect(wrapper.get("table").attributes("aria-rowcount")).toBe("500");
+});
+
 test("it should update the cells when a column reads reactive state", async () => {
   const currency = ref("USD");
 
