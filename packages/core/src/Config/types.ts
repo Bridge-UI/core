@@ -1263,6 +1263,7 @@ export interface ListboxConfigBase {
     rounded: keyof ListboxRounded;
     showFooter: boolean;
     size: keyof ListboxSize;
+    virtual: boolean;
   }>;
   tokens: Partial<{
     color: Record<string, ListboxColorItem>;
