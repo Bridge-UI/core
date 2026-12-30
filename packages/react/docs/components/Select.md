@@ -195,7 +195,7 @@ Set `virtual` when the list has thousands of options. Only the options near the 
 <Select virtual label="City" value={city} options={cities} onChange={setCity} />
 ```
 
-The menu takes the width of the field, because the width of the rendered options would change while scrolling. `virtual` has no effect with composed children or with `disableMaxHeight`.
+The menu takes the width of the field and the modal takes the width of its `size`, because the width of the rendered options would change while scrolling. `virtual` has no effect with composed children or with `disableMaxHeight`.
 
 Set `components.Listbox.defaultProps.virtual` on `BridgeUIProvider` to apply this to every Select / Autocomplete.
 

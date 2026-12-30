@@ -247,7 +247,7 @@ describe("mapListboxEntriesToRows", () => {
         { title: "Recent", options: [{ label: "Apple", value: "apple" }] },
         { title: "All", options: [{ label: "Apple", value: "apple" }] },
         { label: "Apple", value: "apple" },
-        { label: "Other", value: "apple-repeated" },
+        { label: "Other", value: "apple-repeated-1" },
       ],
       keys,
     );
@@ -258,6 +258,18 @@ describe("mapListboxEntriesToRows", () => {
 
     expect(rowKeys).toContain("apple");
     expect(new Set(rowKeys).size).toBe(rowKeys.length);
+  });
+
+  test("it should keep the keys short when many values repeat", () => {
+    const options = Array.from({ length: 1000 }, (_, index) => {
+      return { value: "same", label: `Option ${index}` };
+    });
+    const rows = mapListboxEntriesToRows(
+      normalizeListboxEntries(options, keys),
+    );
+
+    expect(new Set(rows.map((row) => row.key)).size).toBe(1000);
+    expect(rows.at(-1)!.key).toBe("same-repeated-999");
   });
 
   test("it should map sections and options with flat indices", () => {

@@ -309,14 +309,15 @@ function readListboxSpacing(list: HTMLElement): ListboxVirtualSpacing {
  * have its index in `data-index`, and the parent of the element with the id
  * `listboxId` must be the one that scrolls.
  *
- * `onChange` asks for a new render.
+ * `onChange` asks for a new render. With `sync`, the scroll was just corrected
+ * and the render has to happen before the next paint, or the rows jump.
  */
 export function createListboxVirtual({
   onChange,
   listboxId,
 }: {
   listboxId: string;
-  onChange: () => void;
+  onChange: (sync: boolean) => void;
 }): ListboxVirtual {
   let highlightedRowIndex = -1;
   let area: null | HTMLElement = null;
@@ -339,6 +340,12 @@ export function createListboxVirtual({
   let ownScrollTop = 0;
 
   /**
+   * Whether `sync` is running. A render it asks for already happens before the
+   * paint, and a framework may refuse a synchronous one at that point.
+   */
+  let syncing = false;
+
+  /**
    * Tells the virtualizer the current scroll position right away.
    */
   let reportScroll: () => void = noop;
@@ -349,12 +356,14 @@ export function createListboxVirtual({
     return {
       ...spacing,
       count: rows.length,
-      onChange: () => onChange(),
       getScrollElement: () => area,
       overscan: LISTBOX_VIRTUAL_OVERSCAN,
       getItemKey: (index) => rows[index]?.key ?? String(index),
       estimateSize: (index) => estimateListboxRowSize(rows[index]),
       initialRect: { width: 0, height: LISTBOX_VIRTUAL_INITIAL_HEIGHT },
+      onChange: (_, sync) => {
+        onChange(sync && !syncing);
+      },
       rangeExtractor: (range) => {
         return getListboxVirtualIndexes(range, rows, highlightedRowIndex);
       },
@@ -426,10 +435,60 @@ export function createListboxVirtual({
     virtualizer.setOptions(getOptions());
   }
 
+  /**
+   * Reads the rendered rows and keeps the highlighted option in view.
+   */
+  function measure() {
+    const list = document.getElementById(listboxId);
+    const nextArea = list?.parentElement;
+
+    if (isNil(list) || isNil(nextArea)) {
+      return;
+    }
+
+    if (nextArea !== area) {
+      attach(list, nextArea);
+    }
+
+    virtualizer._willUpdate();
+
+    for (const row of list.querySelectorAll<HTMLElement>(
+      ":scope > [data-index]",
+    )) {
+      virtualizer.measureElement(row);
+    }
+
+    virtualizer.measureElement(null);
+
+    if (following && state.highlightedIndex >= 0) {
+      const previousScrollTop = nextArea.scrollTop;
+
+      scrollListboxOptionIntoView(
+        getListboxOptionId(listboxId, state.highlightedIndex),
+      );
+      ownScrollTop = nextArea.scrollTop;
+
+      // The scroll event only comes in the next frame. Waiting for it would
+      // paint the new area before its rows.
+      if (ownScrollTop !== previousScrollTop) {
+        reportScroll();
+      }
+    }
+  }
+
   return {
     destroy() {
       virtualizer._didMount()();
       detach();
+    },
+    sync() {
+      syncing = true;
+
+      try {
+        measure();
+      } finally {
+        syncing = false;
+      }
     },
     getItems(next) {
       const { rows, highlightedIndex } = state;
@@ -465,43 +524,6 @@ export function createListboxVirtual({
         virtualizer.getTotalSize(),
         spacing,
       );
-    },
-    sync() {
-      const list = document.getElementById(listboxId);
-      const nextArea = list?.parentElement;
-
-      if (isNil(list) || isNil(nextArea)) {
-        return;
-      }
-
-      if (nextArea !== area) {
-        attach(list, nextArea);
-      }
-
-      virtualizer._willUpdate();
-
-      for (const row of list.querySelectorAll<HTMLElement>(
-        ":scope > [data-index]",
-      )) {
-        virtualizer.measureElement(row);
-      }
-
-      virtualizer.measureElement(null);
-
-      if (following && state.highlightedIndex >= 0) {
-        const previousScrollTop = nextArea.scrollTop;
-
-        scrollListboxOptionIntoView(
-          getListboxOptionId(listboxId, state.highlightedIndex),
-        );
-        ownScrollTop = nextArea.scrollTop;
-
-        // The scroll event only comes in the next frame. Waiting for it would
-        // paint the new area before its rows.
-        if (ownScrollTop !== previousScrollTop) {
-          reportScroll();
-        }
-      }
     },
   };
 }

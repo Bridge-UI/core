@@ -414,13 +414,18 @@ export function mapListboxEntriesToRows(
 ): ListboxRow[] {
   const rows: ListboxRow[] = [];
   const optionKeys = new Set<string>();
+  const repeats = new Map<string, number>();
   let optionIndex = 0;
 
   function createOptionKey(value: ListboxValue) {
-    let key = String(value);
+    const base = String(value);
+    let key = base;
 
     while (optionKeys.has(key)) {
-      key = `${key}-repeated`;
+      const repeat = (repeats.get(base) ?? 0) + 1;
+
+      repeats.set(base, repeat);
+      key = `${base}-repeated-${repeat}`;
     }
 
     optionKeys.add(key);

@@ -406,7 +406,8 @@ export interface ListboxOwnProps {
   /**
    * Renders only the options near the visible area, for lists with thousands of
    * options. Ignored with composed children and with `disableMaxHeight`. Turns
-   * `matchWidth` on unless it is set, so the menu keeps its width.
+   * `matchWidth` on unless it is set, so the menu keeps its width,
+   * and gives the modal the width of its `size`.
    *
    * @default false
    */
