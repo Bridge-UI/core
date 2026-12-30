@@ -1,9 +1,19 @@
 // ** External Imports
-import { isFunction } from "es-toolkit/compat";
-import { Fragment, memo, useId, useRef, useState, type ReactNode } from "react";
+import { isFunction, isNil, take } from "es-toolkit/compat";
+import {
+  Fragment,
+  lazy,
+  memo,
+  Suspense,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 // ** Core Imports
 import {
+  DATATABLE_VIRTUAL_INITIAL_ROWS,
   getDataTableControlSize,
   isDataTableCellClipped,
   type DataTableColumnRange,
@@ -26,11 +36,13 @@ import DataTablePagination from "@/Components/DataTable/DataTablePagination";
 import { DataTableSearch } from "@/Components/DataTable/DataTableSearch";
 import { DataTableSelection } from "@/Components/DataTable/DataTableSelection";
 import { DataTableSortButton } from "@/Components/DataTable/DataTableSortButton";
+import type { DataTableVirtualRowsProps } from "@/Components/DataTable/DataTableVirtualRows";
 import {
   useDataTable,
   type DataTableCellView,
   type DataTableHeaderView,
 } from "@/Components/DataTable/hooks/useDataTable";
+import { loadDataTableVirtualRows } from "@/Components/DataTable/loadDataTableVirtualRows";
 import { EmptyState } from "@/Components/EmptyState";
 import { Icon } from "@/Components/Icon";
 import { Pagination } from "@/Components/Pagination";
@@ -48,6 +60,13 @@ import {
 import { Tooltip } from "@/Components/Tooltip";
 import { derived, hasNamedSlot } from "@/Utils";
 import { LoadingSpin } from "@/Utils/LoadingSpin";
+
+// `lazy` drops the type parameter of the component.
+const DataTableVirtualRows = lazy(loadDataTableVirtualRows) as unknown as <
+  View extends { expanded: boolean },
+>(
+  props: DataTableVirtualRowsProps<View>,
+) => ReactNode;
 
 const dataTableLibDefaults = {
   size: "md",
@@ -366,12 +385,13 @@ function DataTable<T extends Record<string, unknown>>(
     slots,
     merged,
     pageIds,
-    rowViews,
+    bodyRows,
     rootBind,
     emptyBind,
     showEmpty,
     frameBind,
     showPager,
+    isVirtual,
     tableProps,
     footerBind,
     loadingBar,
@@ -398,11 +418,11 @@ function DataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    ariaRowCount,
     activeFilters,
     selectAllBind,
     selectedCount,
     showFooterBar,
-    expandEnabled,
     footerBarBind,
     clearSelection,
     loadingBarBind,
@@ -413,6 +433,7 @@ function DataTable<T extends Record<string, unknown>>(
     pageStatusBind,
     onToggleExpand,
     visibilityItems,
+    tableScrollElRef,
     getActionContext,
     perPageLabelBind,
     perPageSlotProps,
@@ -475,6 +496,98 @@ function DataTable<T extends Record<string, unknown>>(
       total: resultCount,
     });
   });
+
+  const renderBodyRow = (
+    { key, kind, view: row }: (typeof bodyRows)[number],
+    index?: number,
+  ) => {
+    const position = isNil(index)
+      ? {}
+      : { "data-index": index, "aria-rowindex": index + 2 };
+
+    if (kind === "detail") {
+      return (
+        <TableRow key={key} {...position}>
+          <TableCell
+            colSpan={columnCount}
+            classes={{
+              root: cn({
+                "p-0": true,
+                "border-0": !row.expanded,
+              }),
+            }}
+          >
+            <div
+              aria-hidden={!row.expanded}
+              className={cn({
+                "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none": true,
+                "grid-rows-[1fr]": row.expanded,
+                "grid-rows-[0fr]": !row.expanded,
+              })}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="p-3">{slots?.expanded?.(row.original)}</div>
+              </div>
+            </div>
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    return (
+      <TableRow key={key} {...position} {...merged.customProps?.row}>
+        {row.cells.map((cell) => {
+          if (cell.isSelection) {
+            return (
+              <DataTableSelectionCell
+                cell={cell}
+                key={cell.id}
+                rowId={row.id}
+                selected={row.selected}
+                getCellBind={getCellBind}
+                onToggleRow={onToggleRow}
+                getCellAlign={getCellAlign}
+                checkboxSize={checkboxSize}
+                selectionName={selectionName}
+                selectionMultiple={selectionMultiple}
+                radioProps={merged.customProps?.radio}
+                checkboxProps={merged.customProps?.checkbox}
+              />
+            );
+          }
+
+          if (cell.isExpand) {
+            return (
+              <DataTableExpandCell
+                cell={cell}
+                key={cell.id}
+                rowId={row.id}
+                expanded={row.expanded}
+                getCellBind={getCellBind}
+                getCellAlign={getCellAlign}
+                onToggleExpand={onToggleExpand}
+              />
+            );
+          }
+
+          return (
+            <DataTableBodyCell
+              cell={cell}
+              key={cell.id}
+              fixedLayout={fixedLayout}
+              getCellBind={getCellBind}
+              getCellAlign={getCellAlign}
+              content={resolveDataTableItemContent(
+                slots?.item?.[cell.id],
+                row.original,
+                cell,
+              )}
+            />
+          );
+        })}
+      </TableRow>
+    );
+  };
 
   const pageStatus = resolveMessage("Page {{page}} of {{count}}", {
     page: paginationSlotProps.page,
@@ -596,7 +709,10 @@ function DataTable<T extends Record<string, unknown>>(
         <div className="relative">
           <Table {...tableProps}>
             <TableHeader {...merged.customProps?.header}>
-              <TableRow {...merged.customProps?.row}>
+              <TableRow
+                aria-rowindex={ariaRowCount ? 1 : undefined}
+                {...merged.customProps?.row}
+              >
                 {headerViews.map((header) => {
                   return (
                     <DataTableHeadCell
@@ -656,98 +772,32 @@ function DataTable<T extends Record<string, unknown>>(
                 </TableRow>
               ) : null}
 
-              {!showEmpty
-                ? rowViews.map((row) => {
-                    return (
-                      <Fragment key={row.id}>
-                        <TableRow {...merged.customProps?.row}>
-                          {row.cells.map((cell) => {
-                            if (cell.isSelection) {
-                              return (
-                                <DataTableSelectionCell
-                                  cell={cell}
-                                  key={cell.id}
-                                  rowId={row.id}
-                                  selected={row.selected}
-                                  getCellBind={getCellBind}
-                                  onToggleRow={onToggleRow}
-                                  getCellAlign={getCellAlign}
-                                  checkboxSize={checkboxSize}
-                                  selectionName={selectionName}
-                                  selectionMultiple={selectionMultiple}
-                                  radioProps={merged.customProps?.radio}
-                                  checkboxProps={merged.customProps?.checkbox}
-                                />
-                              );
-                            }
+              {!showEmpty && isVirtual ? (
+                <Suspense
+                  fallback={take(bodyRows, DATATABLE_VIRTUAL_INITIAL_ROWS).map(
+                    (row, index) => renderBodyRow(row, index),
+                  )}
+                >
+                  <DataTableVirtualRows
+                    rows={bodyRows}
+                    renderRow={renderBodyRow}
+                    columnCount={columnCount}
+                    areaRef={tableScrollElRef}
+                  />
+                </Suspense>
+              ) : null}
 
-                            if (cell.isExpand) {
-                              return (
-                                <DataTableExpandCell
-                                  cell={cell}
-                                  key={cell.id}
-                                  rowId={row.id}
-                                  expanded={row.expanded}
-                                  getCellBind={getCellBind}
-                                  getCellAlign={getCellAlign}
-                                  onToggleExpand={onToggleExpand}
-                                />
-                              );
-                            }
-
-                            return (
-                              <DataTableBodyCell
-                                cell={cell}
-                                key={cell.id}
-                                fixedLayout={fixedLayout}
-                                getCellBind={getCellBind}
-                                getCellAlign={getCellAlign}
-                                content={resolveDataTableItemContent(
-                                  slots?.item?.[cell.id],
-                                  row.original,
-                                  cell,
-                                )}
-                              />
-                            );
-                          })}
-                        </TableRow>
-                        {expandEnabled ? (
-                          <TableRow>
-                            <TableCell
-                              colSpan={columnCount}
-                              classes={{
-                                root: cn({
-                                  "p-0": true,
-                                  "border-0": !row.expanded,
-                                }),
-                              }}
-                            >
-                              <div
-                                aria-hidden={!row.expanded}
-                                className={cn({
-                                  "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none": true,
-                                  "grid-rows-[1fr]": row.expanded,
-                                  "grid-rows-[0fr]": !row.expanded,
-                                })}
-                              >
-                                <div className="min-h-0 overflow-hidden">
-                                  <div className="p-3">
-                                    {slots?.expanded?.(row.original)}
-                                  </div>
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ) : null}
-                      </Fragment>
-                    );
-                  })
+              {!showEmpty && !isVirtual
+                ? bodyRows.map((row) => renderBodyRow(row))
                 : null}
             </TableBody>
 
             {summaryCells ? (
               <TableFooter>
-                <TableRow {...merged.customProps?.row}>
+                <TableRow
+                  aria-rowindex={ariaRowCount}
+                  {...merged.customProps?.row}
+                >
                   {summaryCells.map((cell) => {
                     return (
                       <TableCell

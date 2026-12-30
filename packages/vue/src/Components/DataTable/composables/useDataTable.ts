@@ -31,6 +31,7 @@ import {
   map,
   mapValues,
   omit,
+  once,
 } from "es-toolkit/compat";
 import {
   computed,
@@ -55,6 +56,7 @@ import {
   DATATABLE_SELECTION_COLUMN_ID,
   filterDataTableRows,
   getDataTableBodyInsets,
+  getDataTableBodyRows,
   getDataTableChromeTextClass,
   getDataTableColumnAccessor,
   getDataTableColumnLayoutStyle,
@@ -161,6 +163,7 @@ const dataTableBridgeKeys = [
   "sorting",
   "striped",
   "variant",
+  "virtual",
   "expanded",
   "getRowId",
   "hoverable",
@@ -467,6 +470,15 @@ export function useDataTable<T extends Record<string, unknown>>(
     return isDataTableStickyHeaderBoxed(merged.value.stickyHeader);
   });
 
+  const isVirtual = computed(() => {
+    return merged.value.virtual === true;
+  });
+
+  // Virtual rows need an area to scroll, so the wrapper has to be it.
+  const scrollBoxed = computed(() => {
+    return stickyHeaderBoxed.value || isVirtual.value;
+  });
+
   const sortingState = computed((): SortingState => {
     return models.sorting.value
       ? [{ id: models.sorting.value.id, desc: models.sorting.value.desc }]
@@ -712,21 +724,32 @@ export function useDataTable<T extends Record<string, unknown>>(
     const insets = getDataTableBodyInsets(headerViews.value);
 
     return pagedRows.value.map((row) => {
-      return {
-        id: row.id,
-        original: row.original,
-        selected: isRowSelected(row.id),
-        expanded: (models.expanded.value ?? []).includes(row.id),
-        cells: resolveDataTableRowCells({
+      // Only the rendered rows need their cells.
+      const getCells = once(() => {
+        return resolveDataTableRowCells({
           insets,
           row: row.original,
           columnsById: columnsById.value,
           columnIds: row.getVisibleCells().map((cell) => {
             return cell.column.id;
           }),
-        }),
+        });
+      });
+
+      return {
+        id: row.id,
+        original: row.original,
+        selected: isRowSelected(row.id),
+        get cells() {
+          return getCells();
+        },
+        expanded: (models.expanded.value ?? []).includes(row.id),
       };
     });
+  });
+
+  const bodyRows = computed(() => {
+    return getDataTableBodyRows(rowViews.value, expandEnabled.value);
   });
 
   const columnCount = computed(() => {
@@ -778,9 +801,8 @@ export function useDataTable<T extends Record<string, unknown>>(
   const rootBind = computed(() => {
     return mergePartBind(customProps.value?.root, rootInheritedAttrs.value, {
       class: cn({
-        [!stickyHeaderBoxed.value
-          ? (get(mergedClasses.value, "root") ?? "")
-          : ""]: true,
+        [!scrollBoxed.value ? (get(mergedClasses.value, "root") ?? "") : ""]:
+          true,
       }),
     });
   });
@@ -790,7 +812,11 @@ export function useDataTable<T extends Record<string, unknown>>(
   });
 
   const fixedLayout = computed(() => {
-    return merged.value.resizable === true || hasEllipsisColumn.value;
+    return (
+      isVirtual.value ||
+      hasEllipsisColumn.value ||
+      merged.value.resizable === true
+    );
   });
 
   const hasStickyColumns = computed(() => {
@@ -876,6 +902,24 @@ export function useDataTable<T extends Record<string, unknown>>(
     bindTableScrollEl(null);
   });
 
+  const summaryCells = computed((): null | DataTableCellView[] => {
+    return resolveDataTableSummaryCells({
+      columns: columns.value,
+      headers: headerViews.value,
+      data: map(searchedRows.value, "original"),
+    });
+  });
+
+  // The header row, the body rows and the summary row. Only a virtual table
+  // needs it, because its rows are not all in the page.
+  const ariaRowCount = computed(() => {
+    if (!isVirtual.value || showEmpty.value) {
+      return undefined;
+    }
+
+    return 1 + bodyRows.value.length + (summaryCells.value ? 1 : 0);
+  });
+
   const tableProps = computed(() => {
     return {
       size: merged.value.size,
@@ -894,6 +938,7 @@ export function useDataTable<T extends Record<string, unknown>>(
         },
         table: {
           ...customProps.value?.table,
+          "aria-rowcount": ariaRowCount.value,
           "aria-busy": merged.value.loading || undefined,
           style: [
             fixedLayout.value
@@ -920,11 +965,11 @@ export function useDataTable<T extends Record<string, unknown>>(
           [get(mergedClasses.value, "table") ?? ""]: true,
         }),
         root: cn({
-          "overflow-auto": stickyHeaderBoxed.value,
+          "overflow-auto": scrollBoxed.value,
+          "max-h-[32rem]": isVirtual.value,
           [get(mergedClasses.value, "wrapper") ?? ""]: true,
-          [stickyHeaderBoxed.value
-            ? (get(mergedClasses.value, "root") ?? "")
-            : ""]: true,
+          [scrollBoxed.value ? (get(mergedClasses.value, "root") ?? "") : ""]:
+            true,
         }),
       },
     };
@@ -1401,14 +1446,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     models.hiddenColumns.value = ids;
   }
 
-  const summaryCells = computed((): null | DataTableCellView[] => {
-    return resolveDataTableSummaryCells({
-      columns: columns.value,
-      headers: headerViews.value,
-      data: map(searchedRows.value, "original"),
-    });
-  });
-
   const visibilityItems = computed((): DataTableVisibilityItem[] => {
     return resolveDataTableVisibilityItems(columns.value, hiddenColumns.value);
   });
@@ -1456,8 +1493,10 @@ export function useDataTable<T extends Record<string, unknown>>(
   return {
     merged,
     pageIds,
+    bodyRows,
     rowViews,
     rootBind,
+    isVirtual,
     emptyBind,
     showEmpty,
     frameBind,
@@ -1480,6 +1519,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     serverPaged,
     showPerPage,
     showToolbar,
+    ariaRowCount,
     actionGroups,
     selectedBind,
     showSelected,
@@ -1488,6 +1528,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     onTogglePage,
     onToggleSort,
     summaryCells,
+    tableScrollEl,
     activeFilters,
     selectAllBind,
     selectedCount,

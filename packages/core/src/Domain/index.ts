@@ -369,6 +369,15 @@ export type {
   DataTableVisibilityItem,
 } from "@/Domain/dataTableView";
 export {
+  DATATABLE_VIRTUAL_INITIAL_ROWS,
+  createDataTableVirtual,
+  getDataTableBodyRows,
+  getDataTableSpacerHeights,
+  type DataTableBodyRow,
+  type DataTableVirtual,
+  type DataTableVirtualItem,
+} from "@/Domain/dataTableVirtual";
+export {
   CALENDAR_WHEEL_COOLDOWN,
   CALENDAR_WHEEL_THRESHOLD,
   CALENDAR_YEAR_PAGE_SIZE,

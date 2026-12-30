@@ -2506,3 +2506,32 @@ test("it should not measure the headers of a table in an expanded row", () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+test("it should scroll a virtual table inside the wrapper", async () => {
+  const { container } = render(
+    <DataTable
+      virtual
+      columns={columns}
+      getRowId={(row) => row.id}
+      classes={{ wrapper: "max-h-96" }}
+      rows={Array.from({ length: 1000 }, (_, index) => {
+        return { id: `${index}`, role: "Engineer", name: `User ${index}` };
+      })}
+    />,
+  );
+
+  await waitFor(() => {
+    expect(container.querySelector("tbody [aria-hidden]")).toBeTruthy();
+  });
+
+  const table = screen.getByRole("table");
+
+  expect(table.className).toContain("table-fixed");
+  expect(table.getAttribute("aria-rowcount")).toBe("1001");
+  expect(table.parentElement?.className).toContain("max-h-96");
+  expect(table.parentElement?.className).toContain("overflow-auto");
+  expect(table.parentElement?.className).not.toContain("max-h-[32rem]");
+  expect(container.querySelectorAll("tbody [data-index]").length).toBeLessThan(
+    60,
+  );
+});

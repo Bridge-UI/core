@@ -1,9 +1,19 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 // ** External Imports
-import { computed, useId, useSlots, type VNodeChild } from "vue";
+import { take } from "es-toolkit/compat";
+import {
+  computed,
+  onMounted,
+  shallowRef,
+  useId,
+  useSlots,
+  watch,
+  type VNodeChild,
+} from "vue";
 
 // ** Core Imports
 import {
+  DATATABLE_VIRTUAL_INITIAL_ROWS,
   getDataTableControlSize,
   isDataTableCellClipped,
   type DataTableCellView,
@@ -28,6 +38,7 @@ import type {
   DataTableSorting,
 } from "@/Components/DataTable/dataTable.types";
 import DataTableActionsMenu from "@/Components/DataTable/DataTableActionsMenu.vue";
+import DataTableAllRows from "@/Components/DataTable/DataTableAllRows.vue";
 import DataTableCellContent from "@/Components/DataTable/DataTableCellContent.vue";
 import DataTableColumnsMenu from "@/Components/DataTable/DataTableColumnsMenu.vue";
 import DataTableFilterMenu from "@/Components/DataTable/DataTableFilterMenu.vue";
@@ -35,6 +46,7 @@ import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue"
 import DataTableSearch from "@/Components/DataTable/DataTableSearch.vue";
 import DataTableSelection from "@/Components/DataTable/DataTableSelection.vue";
 import DataTableSortButton from "@/Components/DataTable/DataTableSortButton.vue";
+import { loadDataTableVirtualRows } from "@/Components/DataTable/loadDataTableVirtualRows";
 import { EmptyState } from "@/Components/EmptyState";
 import { Icon } from "@/Components/Icon";
 import { Pagination } from "@/Components/Pagination";
@@ -87,6 +99,7 @@ const props = withDefaults(
     showSearch: false,
     striped: undefined,
     reorderable: false,
+    virtual: undefined,
     stickyHeader: false,
     hoverable: undefined,
     filterOverlay: "auto",
@@ -120,12 +133,13 @@ const resultsSelection =
 const {
   merged,
   pageIds,
-  rowViews,
+  bodyRows,
   rootBind,
   emptyBind,
   showEmpty,
   frameBind,
   showPager,
+  isVirtual,
   tableProps,
   footerBind,
   loadingBar,
@@ -151,12 +165,13 @@ const {
   onTogglePage,
   onToggleSort,
   summaryCells,
+  ariaRowCount,
   activeFilters,
   selectAllBind,
   selectedCount,
   showFooterBar,
-  expandEnabled,
   footerBarBind,
+  tableScrollEl,
   clearSelection,
   loadingBarBind,
   paginationBind,
@@ -290,6 +305,54 @@ const pageStatus = computed(() => {
     count: paginationSlotProps.value.count,
   });
 });
+
+/**
+ * Component with the virtual rows, once it loads.
+ */
+const virtualRows = shallowRef<null | typeof DataTableAllRows>(null);
+
+async function loadVirtualRows() {
+  if (!isVirtual.value || virtualRows.value) {
+    return;
+  }
+
+  const component = await loadDataTableVirtualRows();
+
+  // `virtual` may have been turned off while the file was loading.
+  if (isVirtual.value) {
+    virtualRows.value = component as typeof DataTableAllRows;
+  }
+}
+
+onMounted(loadVirtualRows);
+
+watch(isVirtual, (enabled) => {
+  if (!enabled) {
+    virtualRows.value = null;
+  }
+
+  void loadVirtualRows();
+});
+
+const visibleRows = computed(() => {
+  if (isVirtual.value && !virtualRows.value) {
+    return take(bodyRows.value, DATATABLE_VIRTUAL_INITIAL_ROWS);
+  }
+
+  return bodyRows.value;
+});
+
+function getScrollArea() {
+  return tableScrollEl.value;
+}
+
+function getRowPosition(index: number) {
+  if (!isVirtual.value) {
+    return {};
+  }
+
+  return { "data-index": index, "aria-rowindex": index + 2 };
+}
 
 function renderItemCell(
   row: { original: T },
@@ -456,7 +519,12 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
       <div class="relative">
         <Table v-bind="tableProps">
           <TableHeader v-bind="merged.customProps?.header">
-            <TableRow v-bind="merged.customProps?.row">
+            <TableRow
+              v-bind="{
+                'aria-rowindex': ariaRowCount ? 1 : undefined,
+                ...merged.customProps?.row,
+              }"
+            >
               <TableHead
                 :key="header.id"
                 :align="getHeadAlign(header)"
@@ -550,9 +618,21 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
               </TableCell>
             </TableRow>
 
-            <template v-if="!showEmpty">
-              <template :key="row.id" v-for="row in rowViews">
-                <TableRow v-bind="merged.customProps?.row">
+            <component
+              v-else
+              :rows="visibleRows"
+              :get-area="getScrollArea"
+              :column-count="columnCount"
+              :is="virtualRows ?? DataTableAllRows"
+            >
+              <template #default="{ index, row: { kind, view: row } }">
+                <TableRow
+                  v-if="kind === 'row'"
+                  v-bind="{
+                    ...getRowPosition(index),
+                    ...merged.customProps?.row,
+                  }"
+                >
                   <TableCell
                     :key="cell.id"
                     v-for="cell in row.cells"
@@ -599,7 +679,7 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                   </TableCell>
                 </TableRow>
 
-                <TableRow v-if="expandEnabled">
+                <TableRow v-else v-bind="getRowPosition(index)">
                   <TableCell
                     :colspan="columnCount"
                     :classes="{
@@ -628,11 +708,16 @@ const DataTableChild = (childProps: { node?: VNodeChild }) => {
                   </TableCell>
                 </TableRow>
               </template>
-            </template>
+            </component>
           </TableBody>
 
           <TableFooter v-if="summaryCells">
-            <TableRow v-bind="merged.customProps?.row">
+            <TableRow
+              v-bind="{
+                'aria-rowindex': ariaRowCount,
+                ...merged.customProps?.row,
+              }"
+            >
               <TableCell
                 :key="cell.id"
                 :align="getCellAlign(cell)"

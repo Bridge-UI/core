@@ -59,6 +59,26 @@ DataTable chrome (`plain` / `ghost` / `bordered`). The built-in footer pager is 
 />
 ```
 
+### Long tables
+
+Set `virtual` when the table has thousands of rows. Only the rows near the visible area are rendered. Sorting, filters, search, selection and `slots.expanded` work over the whole table:
+
+```tsx
+<DataTable
+  virtual
+  rows={users}
+  columns={columns}
+  getRowId={(row) => row.id}
+  classes={{ wrapper: "max-h-96" }}
+/>
+```
+
+The rows scroll inside the wrapper, which is 32rem tall at most: change it with a max height on `classes.wrapper` or `classes.root`. Because of that, `stickyHeader` works as `"boxed"`, and `classes.root` goes to the wrapper.
+
+The columns share a fixed layout, or their width would change while scrolling: set `width` on the ones that should not have an equal share. The row with the focus stays rendered after it scrolls away.
+
+With `page` + `perPage`, `virtual` applies to the rows of the page. Set `components.DataTable.defaultProps.virtual` on `BridgeUIProvider` to apply it to every DataTable.
+
 ### Selection + pagination
 
 The chrome footer stacks its controls in a narrow table and puts them on one row from the footer width up: 32rem with two controls, 42rem with all three. Footer width is read with a CSS container query, so the server render matches the client. A control that still does not fit wraps to the next row, aligned to the end. `classes.footerBar` and `customProps.footerBar` target the footer container; `classes.pagination` targets the row of controls.

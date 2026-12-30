@@ -856,6 +856,17 @@ export interface DataTableOwnProps<T> {
    * @default "plain"
    */
   variant?: MergeProps<TableVariant, TableVariantOverrides>;
+
+  /**
+   * Renders only the rows near the visible area, for tables with thousands of
+   * rows. The rows scroll inside the wrapper, so `stickyHeader` works as
+   * `"boxed"`, and the columns share a fixed layout. The wrapper is 32rem tall
+   * at most: change it with a max height on `classes.wrapper` or
+   * `classes.root`.
+   *
+   * @default false
+   */
+  virtual?: boolean;
 }
 
 export interface DataTableSlots<T = unknown> {
