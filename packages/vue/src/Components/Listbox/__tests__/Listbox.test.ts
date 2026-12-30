@@ -53,6 +53,17 @@ function mountListbox(optionsArg: Parameters<typeof mount>[1] = {}) {
   return wrapper;
 }
 
+test("it should put the option id on the element with the option role", async () => {
+  mountListbox({ props: { modelValue: true } });
+
+  await flushPromises();
+
+  const option = document.querySelectorAll('[role="option"]')[1];
+
+  expect(option?.id).toBe("test-listbox-option-1");
+  expect(option?.closest("li")?.id).toBe("");
+});
+
 test("it should render options inside a listbox when open", async () => {
   mountListbox({ props: { modelValue: true } });
 

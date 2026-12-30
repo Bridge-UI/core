@@ -174,6 +174,17 @@ export function useListItem<T extends LinkAsTag = "a">(
     return listboxContext.value.highlightedIndex === listboxOptionIndex.value;
   });
 
+  const listboxOptionId = computed(() => {
+    if (!listboxContext.value?.listboxId || listboxOptionIndex.value < 0) {
+      return undefined;
+    }
+
+    return getListboxOptionId(
+      listboxContext.value.listboxId,
+      listboxOptionIndex.value,
+    );
+  });
+
   const customProps = computed(() => {
     return merged.value.customProps;
   });
@@ -255,15 +266,6 @@ export function useListItem<T extends LinkAsTag = "a">(
           merged.value.divider,
         [get(mergedClasses.value, "root") ?? ""]: true,
       }),
-      id:
-        isListboxOption.value &&
-        listboxContext.value?.listboxId &&
-        listboxOptionIndex.value >= 0
-          ? getListboxOptionId(
-              listboxContext.value.listboxId,
-              listboxOptionIndex.value,
-            )
-          : undefined,
     });
   });
 
@@ -302,6 +304,7 @@ export function useListItem<T extends LinkAsTag = "a">(
         interactiveTag.value,
       ),
       {
+        id: listboxOptionId.value,
         "aria-disabled": merged.value.disabled ? true : undefined,
         rel:
           isLink.value && !merged.value.disabled ? merged.value.rel : undefined,
