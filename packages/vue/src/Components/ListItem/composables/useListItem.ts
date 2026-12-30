@@ -278,6 +278,7 @@ export function useListItem<T extends LinkAsTag = "a">(
 
   const rootBind = computed(() => {
     return mergePartBind(customProps.value?.root, rootInheritedAttrs.value, {
+      role: isListboxOption.value ? "presentation" : undefined,
       class: cn({
         "list-none": true,
         "border-b border-black/10 last:border-b-0 dark:border-white/10":

@@ -254,6 +254,7 @@ export function useListItem<T extends ElementType = "a">(
 
   const rootBind = derived(() => {
     return mergePartBind(customProps?.root, rootInheritedAttrs, {
+      role: isListboxOption ? "presentation" : undefined,
       className: cn({
         "list-none": true,
         "border-b border-black/10 last:border-b-0 dark:border-white/10":

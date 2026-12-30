@@ -64,6 +64,7 @@ test("it should put the option id on the element with the option role", async ()
 
   expect(option.id).toBe("test-listbox-option-1");
   expect(option.closest("li")?.id).toBe("");
+  expect(option.closest("li")?.getAttribute("role")).toBe("presentation");
 });
 
 test("it should update the option ids when the options change", async () => {
@@ -363,6 +364,9 @@ test("it should render section headers from entries", async () => {
   expect(screen.getByText("Other")).toBeTruthy();
   expect(screen.getByText("Fruits").closest("li")?.className).toContain(
     "sticky",
+  );
+  expect(screen.getByText("Fruits").closest("li")?.getAttribute("role")).toBe(
+    "presentation",
   );
 });
 

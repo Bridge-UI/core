@@ -62,6 +62,7 @@ test("it should put the option id on the element with the option role", async ()
 
   expect(option?.id).toBe("test-listbox-option-1");
   expect(option?.closest("li")?.id).toBe("");
+  expect(option?.closest("li")?.getAttribute("role")).toBe("presentation");
 });
 
 test("it should update the option ids when the options change", async () => {
@@ -72,6 +73,21 @@ test("it should update the option ids when the options change", async () => {
 
   expect(document.querySelector('[role="option"]')?.id).toBe(
     "test-listbox-option-0",
+  );
+});
+
+test("it should hide the item role of a section title", async () => {
+  mountListbox({
+    props: {
+      modelValue: true,
+      entries: [{ options, type: "section", title: "Status" }],
+    },
+  });
+
+  await flushPromises();
+
+  expect(document.querySelector("li")?.getAttribute("role")).toBe(
+    "presentation",
   );
 });
 
