@@ -5,6 +5,7 @@ import {
   getCurrentInstance,
   inject,
   onBeforeUnmount,
+  onMounted,
   toValue,
   useAttrs,
   useSlots,
@@ -16,6 +17,7 @@ import {
   getListboxOptionId,
   listboxOptionFromComposedItem,
   resolveListSizeClasses,
+  scrollListboxOptionIntoView,
   type ListboxOption,
 } from "@bridge-ui/core/Domain";
 import {
@@ -183,6 +185,22 @@ export function useListItem<T extends LinkAsTag = "a">(
       listboxContext.value.listboxId,
       listboxOptionIndex.value,
     );
+  });
+
+  function scrollHighlightedIntoView() {
+    if (!listboxHighlighted.value || !listboxOptionId.value) {
+      return;
+    }
+
+    scrollListboxOptionIntoView(listboxOptionId.value);
+  }
+
+  onMounted(() => {
+    scrollHighlightedIntoView();
+  });
+
+  watch([listboxOptionId, listboxHighlighted], scrollHighlightedIntoView, {
+    flush: "post",
   });
 
   const customProps = computed(() => {

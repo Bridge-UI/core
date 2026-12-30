@@ -494,6 +494,7 @@ export {
   getListboxActiveDescendantId,
   getListboxOptionId,
   moveListboxHighlight,
+  scrollListboxOptionIntoView,
 } from "@/Domain/listbox";
 export { stepNumberFieldValue } from "@/Domain/numberField";
 export type { NumberFieldStepParams } from "@/Domain/numberField";

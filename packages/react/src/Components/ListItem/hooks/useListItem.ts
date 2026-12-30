@@ -7,6 +7,7 @@ import {
   getListboxOptionId,
   listboxOptionFromComposedItem,
   resolveListSizeClasses,
+  scrollListboxOptionIntoView,
   type ListboxOption,
 } from "@bridge-ui/core/Domain";
 import {
@@ -156,6 +157,14 @@ export function useListItem<T extends ElementType = "a">(
 
     return getListboxOptionId(listboxContext.listboxId, listboxOptionIndex);
   });
+
+  useEffect(() => {
+    if (!listboxHighlighted || !listboxOptionId) {
+      return;
+    }
+
+    scrollListboxOptionIntoView(listboxOptionId);
+  }, [listboxOptionId, listboxHighlighted]);
 
   const slots = derived(() => {
     return props.slots;
