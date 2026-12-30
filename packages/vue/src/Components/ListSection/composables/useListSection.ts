@@ -89,16 +89,15 @@ export function useListSection(props: ListSectionOwnProps) {
   });
 
   const rootBind = computed(() => {
-    return mergePartBind(
-      customProps.value?.root,
-      rootInheritedAttrs.value,
-      cn({
+    return mergePartBind(customProps.value?.root, rootInheritedAttrs.value, {
+      role: isNil(listboxContextRef) ? undefined : "presentation",
+      class: cn({
         "mt-1 list-none first:mt-0": true,
         "sticky top-0 z-10 bg-white dark:bg-dark-800":
           merged.value.sticky && !isDivRoot.value,
         [get(mergedClasses.value, "root") ?? ""]: true,
       }),
-    );
+    });
   });
 
   const titleBind = computed(() => {

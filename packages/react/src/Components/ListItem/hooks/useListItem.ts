@@ -7,6 +7,7 @@ import {
   getListboxOptionId,
   listboxOptionFromComposedItem,
   resolveListSizeClasses,
+  scrollListboxOptionIntoView,
   type ListboxOption,
 } from "@bridge-ui/core/Domain";
 import {
@@ -149,6 +150,22 @@ export function useListItem<T extends ElementType = "a">(
     return listboxContext.highlightedIndex === listboxOptionIndex;
   });
 
+  const listboxOptionId = derived(() => {
+    if (!listboxContext?.listboxId || listboxOptionIndex < 0) {
+      return undefined;
+    }
+
+    return getListboxOptionId(listboxContext.listboxId, listboxOptionIndex);
+  });
+
+  useEffect(() => {
+    if (!listboxHighlighted || !listboxOptionId) {
+      return;
+    }
+
+    scrollListboxOptionIntoView(listboxOptionId);
+  }, [listboxOptionId, listboxHighlighted]);
+
   const slots = derived(() => {
     return props.slots;
   });
@@ -237,10 +254,7 @@ export function useListItem<T extends ElementType = "a">(
 
   const rootBind = derived(() => {
     return mergePartBind(customProps?.root, rootInheritedAttrs, {
-      id:
-        isListboxOption && listboxContext?.listboxId && listboxOptionIndex >= 0
-          ? getListboxOptionId(listboxContext.listboxId, listboxOptionIndex)
-          : undefined,
+      role: isListboxOption ? "presentation" : undefined,
       className: cn({
         "list-none": true,
         "border-b border-black/10 last:border-b-0 dark:border-white/10":
@@ -259,6 +273,7 @@ export function useListItem<T extends ElementType = "a">(
       customProps?.interactive,
       resolveLinkAsProps(merged.linkAs, merged.linkProps, interactiveTag),
       {
+        id: listboxOptionId,
         "aria-disabled": merged.disabled ? true : undefined,
         rel: isLink && !merged.disabled ? merged.rel : undefined,
         href: isLink && !merged.disabled ? merged.href : undefined,

@@ -53,6 +53,44 @@ function mountListbox(optionsArg: Parameters<typeof mount>[1] = {}) {
   return wrapper;
 }
 
+test("it should put the option id on the element with the option role", async () => {
+  mountListbox({ props: { modelValue: true } });
+
+  await flushPromises();
+
+  const option = document.querySelectorAll('[role="option"]')[1];
+
+  expect(option?.id).toBe("test-listbox-option-1");
+  expect(option?.closest("li")?.id).toBe("");
+  expect(option?.closest("li")?.getAttribute("role")).toBe("presentation");
+});
+
+test("it should update the option ids when the options change", async () => {
+  const wrapper = mountListbox({ props: { modelValue: true } });
+
+  await flushPromises();
+  await wrapper.setProps({ options: [options[1]!] });
+
+  expect(document.querySelector('[role="option"]')?.id).toBe(
+    "test-listbox-option-0",
+  );
+});
+
+test("it should hide the item role of a section title", async () => {
+  mountListbox({
+    props: {
+      modelValue: true,
+      entries: [{ options, type: "section", title: "Status" }],
+    },
+  });
+
+  await flushPromises();
+
+  expect(document.querySelector("li")?.getAttribute("role")).toBe(
+    "presentation",
+  );
+});
+
 test("it should render options inside a listbox when open", async () => {
   mountListbox({ props: { modelValue: true } });
 

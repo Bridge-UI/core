@@ -5,6 +5,7 @@ import {
   getCurrentInstance,
   inject,
   onBeforeUnmount,
+  onMounted,
   toValue,
   useAttrs,
   useSlots,
@@ -16,6 +17,7 @@ import {
   getListboxOptionId,
   listboxOptionFromComposedItem,
   resolveListSizeClasses,
+  scrollListboxOptionIntoView,
   type ListboxOption,
 } from "@bridge-ui/core/Domain";
 import {
@@ -174,6 +176,33 @@ export function useListItem<T extends LinkAsTag = "a">(
     return listboxContext.value.highlightedIndex === listboxOptionIndex.value;
   });
 
+  const listboxOptionId = computed(() => {
+    if (!listboxContext.value?.listboxId || listboxOptionIndex.value < 0) {
+      return undefined;
+    }
+
+    return getListboxOptionId(
+      listboxContext.value.listboxId,
+      listboxOptionIndex.value,
+    );
+  });
+
+  function scrollHighlightedIntoView() {
+    if (!listboxHighlighted.value || !listboxOptionId.value) {
+      return;
+    }
+
+    scrollListboxOptionIntoView(listboxOptionId.value);
+  }
+
+  onMounted(() => {
+    scrollHighlightedIntoView();
+  });
+
+  watch([listboxOptionId, listboxHighlighted], scrollHighlightedIntoView, {
+    flush: "post",
+  });
+
   const customProps = computed(() => {
     return merged.value.customProps;
   });
@@ -249,21 +278,13 @@ export function useListItem<T extends LinkAsTag = "a">(
 
   const rootBind = computed(() => {
     return mergePartBind(customProps.value?.root, rootInheritedAttrs.value, {
+      role: isListboxOption.value ? "presentation" : undefined,
       class: cn({
         "list-none": true,
         "border-b border-black/10 last:border-b-0 dark:border-white/10":
           merged.value.divider,
         [get(mergedClasses.value, "root") ?? ""]: true,
       }),
-      id:
-        isListboxOption.value &&
-        listboxContext.value?.listboxId &&
-        listboxOptionIndex.value >= 0
-          ? getListboxOptionId(
-              listboxContext.value.listboxId,
-              listboxOptionIndex.value,
-            )
-          : undefined,
     });
   });
 
@@ -302,6 +323,7 @@ export function useListItem<T extends LinkAsTag = "a">(
         interactiveTag.value,
       ),
       {
+        id: listboxOptionId.value,
         "aria-disabled": merged.value.disabled ? true : undefined,
         rel:
           isLink.value && !merged.value.disabled ? merged.value.rel : undefined,
