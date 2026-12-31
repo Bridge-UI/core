@@ -405,14 +405,33 @@ export function flattenListboxOptions(
 }
 
 /**
- * Builds render rows from listbox entries with flat option indices.
+ * Builds render rows from listbox entries with flat option indices. Every key is
+ * unique, even when a value repeats (a "Recent" section above the full list).
  */
 export function mapListboxEntriesToRows(
   entries: ListboxEntry[],
   isSelected: (value: ListboxValue) => boolean = () => false,
 ): ListboxRow[] {
   const rows: ListboxRow[] = [];
+  const optionKeys = new Set<string>();
+  const repeats = new Map<string, number>();
   let optionIndex = 0;
+
+  function createOptionKey(value: ListboxValue) {
+    const base = String(value);
+    let key = base;
+
+    while (optionKeys.has(key)) {
+      const repeat = (repeats.get(base) ?? 0) + 1;
+
+      repeats.set(base, repeat);
+      key = `${base}-repeated-${repeat}`;
+    }
+
+    optionKeys.add(key);
+
+    return key;
+  }
 
   for (const [entryIndex, entry] of entries.entries()) {
     if (entry.type === "section") {
@@ -430,7 +449,7 @@ export function mapListboxEntriesToRows(
           index,
           option,
           kind: "option",
-          key: String(option.value),
+          key: createOptionKey(option.value),
           selected: isSelected(option.value),
         });
       }
@@ -444,7 +463,7 @@ export function mapListboxEntriesToRows(
       index,
       kind: "option",
       option: entry.option,
-      key: String(entry.option.value),
+      key: createOptionKey(entry.option.value),
       selected: isSelected(entry.option.value),
     });
   }

@@ -36,6 +36,10 @@ export default defineConfig({
       formats: ["es"],
     },
     rollupOptions: {
+      output: {
+        preserveModules: true,
+        preserveModulesRoot: "src",
+      },
       external: [
         "uqr",
         "clsx",
@@ -44,11 +48,8 @@ export default defineConfig({
         /^es-toolkit/,
         "tailwind-merge",
         "@floating-ui/dom",
+        "@tanstack/virtual-core",
       ],
-      output: {
-        preserveModules: true,
-        preserveModulesRoot: "src",
-      },
     },
   },
 });

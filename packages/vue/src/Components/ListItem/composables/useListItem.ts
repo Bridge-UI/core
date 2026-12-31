@@ -188,6 +188,12 @@ export function useListItem<T extends LinkAsTag = "a">(
   });
 
   function scrollHighlightedIntoView() {
+    // The options of a virtual list also mount while it scrolls, so there the
+    // list keeps the highlighted one in view.
+    if (!isNil(listboxContext.value?.optionCount)) {
+      return;
+    }
+
     if (!listboxHighlighted.value || !listboxOptionId.value) {
       return;
     }
@@ -332,6 +338,9 @@ export function useListItem<T extends LinkAsTag = "a">(
         "aria-selected": isListboxOption.value
           ? listboxSelected.value
           : undefined,
+        "aria-setsize": listboxOptionId.value
+          ? listboxContext.value?.optionCount
+          : undefined,
         href:
           isLink.value && !merged.value.disabled
             ? merged.value.href
@@ -350,6 +359,10 @@ export function useListItem<T extends LinkAsTag = "a">(
               event.preventDefault();
             }
           : undefined,
+        "aria-posinset":
+          listboxOptionId.value && listboxContext.value?.optionCount
+            ? listboxOptionIndex.value + 1
+            : undefined,
         tabindex:
           merged.value.disabled || isListboxOption.value
             ? -1

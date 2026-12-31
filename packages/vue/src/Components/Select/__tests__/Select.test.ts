@@ -727,3 +727,64 @@ test("it should let the field override the matchWidth of the provider", async ()
 
   expect(panel?.className).toContain("w-max");
 });
+
+test("it should apply maxHeight to the options list", async () => {
+  const wrapper = mountSelect({ props: { maxHeight: "max-h-80" } });
+
+  await wrapper.find('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  const area = document.querySelector('[role="listbox"]')?.parentElement;
+
+  expect(area?.className).toContain("max-h-80");
+  expect(area?.className).not.toContain("max-h-60");
+});
+
+test("it should not limit the options list when disableMaxHeight is set", async () => {
+  const wrapper = mountSelect({ props: { disableMaxHeight: true } });
+
+  await wrapper.find('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  const area = document.querySelector('[role="listbox"]')?.parentElement;
+
+  expect(area).toBeTruthy();
+  expect(area?.className).not.toContain("max-h-");
+});
+
+test("it should render composed items added after the mount when virtual is set", async () => {
+  const loaded = ref(false);
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        return () => {
+          return h(
+            SelectField,
+            { virtual: true },
+            {
+              default: () => {
+                return loaded.value
+                  ? [h(ListItem, { value: "open", primary: "Open" })]
+                  : [];
+              },
+            },
+          );
+        };
+      },
+    }),
+    { attachTo: document.body },
+  );
+
+  mountedWrappers.push(wrapper);
+
+  await flushPromises();
+  loaded.value = true;
+  await flushPromises();
+
+  await wrapper.find('[role="combobox"]').trigger("click");
+  await flushPromises();
+
+  expect(document.querySelector('[role="option"]')?.textContent).toContain(
+    "Open",
+  );
+});

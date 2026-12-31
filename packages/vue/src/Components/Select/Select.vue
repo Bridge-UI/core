@@ -43,6 +43,7 @@ const model = defineModel<null | SelectValue | SelectValue[]>();
 const props = withDefaults(defineProps<SelectOwnProps>(), {
   clearable: false,
   searchable: false,
+  virtual: undefined,
   showFooter: undefined,
   minItemsForSearch: 11,
   showErrorIcon: undefined,

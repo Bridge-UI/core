@@ -590,3 +590,24 @@ test("it should not submit a disabled or empty Select", () => {
   expect(submittedValues(form, "empty")).toEqual([]);
   expect(submittedValues(form, "disabled")).toEqual([]);
 });
+
+test("it should apply maxHeight to the options list", async () => {
+  render(<Select options={options} aria-label="Fruit" maxHeight="max-h-80" />);
+
+  fireEvent.click(screen.getByRole("combobox"));
+
+  const area = (await screen.findByRole("listbox")).parentElement;
+
+  expect(area?.className).toContain("max-h-80");
+  expect(area?.className).not.toContain("max-h-60");
+});
+
+test("it should not limit the options list when disableMaxHeight is set", async () => {
+  render(<Select disableMaxHeight options={options} aria-label="Fruit" />);
+
+  fireEvent.click(screen.getByRole("combobox"));
+
+  const area = (await screen.findByRole("listbox")).parentElement;
+
+  expect(area?.className).not.toContain("max-h-");
+});

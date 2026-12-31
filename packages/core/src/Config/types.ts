@@ -923,6 +923,7 @@ export interface DataTableConfigBase {
     stickyHeader: "boxed" | boolean;
     striped: boolean;
     variant: keyof TableVariant;
+    virtual: boolean;
   }>;
 }
 
@@ -1263,6 +1264,7 @@ export interface ListboxConfigBase {
     rounded: keyof ListboxRounded;
     showFooter: boolean;
     size: keyof ListboxSize;
+    virtual: boolean;
   }>;
   tokens: Partial<{
     color: Record<string, ListboxColorItem>;

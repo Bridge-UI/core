@@ -30,6 +30,7 @@ import {
   keyBy,
   map,
   omit,
+  once,
 } from "es-toolkit/compat";
 import {
   useCallback,
@@ -53,6 +54,7 @@ import {
   DATATABLE_SELECTION_COLUMN_ID,
   filterDataTableRows,
   getDataTableBodyInsets,
+  getDataTableBodyRows,
   getDataTableChromeTextClass,
   getDataTableColumnAccessor,
   getDataTableColumnLayoutStyle,
@@ -159,6 +161,7 @@ const dataTableBridgeKeys = [
   "sorting",
   "striped",
   "variant",
+  "virtual",
   "expanded",
   "getRowId",
   "hoverable",
@@ -351,6 +354,8 @@ export function useDataTable<T extends Record<string, unknown>>(
   const [tableScrollEl, setTableScrollElState] = useState<null | HTMLElement>(
     null,
   );
+
+  const tableScrollElRef = useRef<null | HTMLElement>(null);
 
   const {
     read: readSorting,
@@ -556,6 +561,15 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const stickyHeaderBoxed = derived(() => {
     return isDataTableStickyHeaderBoxed(merged.stickyHeader);
+  });
+
+  const isVirtual = derived(() => {
+    return merged.virtual === true;
+  });
+
+  // Virtual rows need an area to scroll, so the wrapper has to be it.
+  const scrollBoxed = derived(() => {
+    return stickyHeaderBoxed || isVirtual;
   });
 
   const sortingState = useMemo((): SortingState => {
@@ -798,22 +812,33 @@ export function useDataTable<T extends Record<string, unknown>>(
     const insets = getDataTableBodyInsets(headerViews);
 
     return pagedRows.map((row) => {
-      return {
-        id: row.id,
-        original: row.original,
-        selected: isRowSelected(row.id),
-        expanded: expandedIds.includes(row.id),
-        cells: resolveDataTableRowCells({
+      // Only the rendered rows need their cells.
+      const getCells = once(() => {
+        return resolveDataTableRowCells({
           insets,
           row: row.original,
           columnsById: columnsById,
           columnIds: row.getVisibleCells().map((cell) => {
             return cell.column.id;
           }),
-        }),
+        });
+      });
+
+      return {
+        id: row.id,
+        original: row.original,
+        selected: isRowSelected(row.id),
+        expanded: expandedIds.includes(row.id),
+        get cells() {
+          return getCells();
+        },
       };
     });
   }, [pagedRows, columnsById, expandedIds, headerViews, isRowSelected]);
+
+  const bodyRows = useMemo(() => {
+    return getDataTableBodyRows(rowViews, expandEnabled);
+  }, [rowViews, expandEnabled]);
 
   const columnCount = derived(() => {
     return headerViews.length;
@@ -871,10 +896,10 @@ export function useDataTable<T extends Record<string, unknown>>(
   const rootBind = useMemo(() => {
     return mergePartBind(customProps?.root, rootInheritedAttrs, {
       className: cn({
-        [!stickyHeaderBoxed ? (get(mergedClasses, "root") ?? "") : ""]: true,
+        [!scrollBoxed ? (get(mergedClasses, "root") ?? "") : ""]: true,
       }),
     });
-  }, [customProps?.root, mergedClasses, rootInheritedAttrs, stickyHeaderBoxed]);
+  }, [scrollBoxed, customProps?.root, mergedClasses, rootInheritedAttrs]);
 
   const wrapperPropsRef = useRef(customProps?.wrapper);
   wrapperPropsRef.current = customProps?.wrapper;
@@ -895,6 +920,7 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const setTableScrollEl = useCallback(
     (el: null | HTMLElement) => {
+      tableScrollElRef.current = el;
       setTableScrollElState((prev) => {
         return prev === el ? prev : el;
       });
@@ -941,8 +967,28 @@ export function useDataTable<T extends Record<string, unknown>>(
 
   const fixedLayout = derived(() => {
     return (
-      merged.resizable === true || headerViews.some((header) => header.ellipsis)
+      isVirtual ||
+      merged.resizable === true ||
+      headerViews.some((header) => header.ellipsis)
     );
+  });
+
+  const summaryCells = useMemo((): null | DataTableCellView[] => {
+    return resolveDataTableSummaryCells({
+      columns: columns,
+      headers: headerViews,
+      data: map(searchedRows, "original"),
+    });
+  }, [columns, columnsById, headerViews, searchedRows]);
+
+  // The header row, the body rows and the summary row. Only a virtual table
+  // needs it, because its rows are not all in the page.
+  const ariaRowCount = derived(() => {
+    if (!isVirtual || showEmpty) {
+      return undefined;
+    }
+
+    return 1 + bodyRows.length + (summaryCells ? 1 : 0);
   });
 
   const tableProps = useMemo(() => {
@@ -965,6 +1011,7 @@ export function useDataTable<T extends Record<string, unknown>>(
           onScroll: onTableScroll,
         },
         table: {
+          "aria-rowcount": ariaRowCount,
           ...customProps?.table,
           "aria-busy": merged.loading || undefined,
           style: {
@@ -982,24 +1029,28 @@ export function useDataTable<T extends Record<string, unknown>>(
           "relative z-40": merged.loading && merged.loadingVariant === "bar",
           [get(mergedClasses, "header") ?? ""]: true,
         }),
-        root: cn({
-          "overflow-auto": stickyHeaderBoxed,
-          [get(mergedClasses, "wrapper") ?? ""]: true,
-          [stickyHeaderBoxed ? (get(mergedClasses, "root") ?? "") : ""]: true,
-        }),
         table: cn({
           "w-full table-fixed": fixedLayout,
           "border-separate border-spacing-0":
             hasStickyColumns && !stickyHeaderEnabled,
           [get(mergedClasses, "table") ?? ""]: true,
         }),
+        root: cn({
+          "overflow-auto": scrollBoxed,
+          "max-h-[32rem]": isVirtual,
+          [get(mergedClasses, "wrapper") ?? ""]: true,
+          [scrollBoxed ? (get(mergedClasses, "root") ?? "") : ""]: true,
+        }),
       },
     };
   }, [
+    isVirtual,
     headerViews,
     fixedLayout,
     merged.full,
     merged.size,
+    scrollBoxed,
+    ariaRowCount,
     mergedClasses,
     onTableScroll,
     merged.loading,
@@ -1008,7 +1059,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     merged.variant,
     merged.hoverable,
     setTableScrollEl,
-    stickyHeaderBoxed,
     customProps?.table,
     stickyHeaderEnabled,
     customProps?.wrapper,
@@ -1298,14 +1348,6 @@ export function useDataTable<T extends Record<string, unknown>>(
       },
     );
   }, [footerLayout, mergedClasses]);
-
-  const summaryCells = useMemo((): null | DataTableCellView[] => {
-    return resolveDataTableSummaryCells({
-      columns: columns,
-      headers: headerViews,
-      data: map(searchedRows, "original"),
-    });
-  }, [columns, columnsById, headerViews, searchedRows]);
 
   const visibilityItems = useMemo((): DataTableVisibilityItem[] => {
     return resolveDataTableVisibilityItems(columns, hiddenColumns);
@@ -1604,8 +1646,10 @@ export function useDataTable<T extends Record<string, unknown>>(
     slots,
     merged,
     pageIds,
+    bodyRows,
     rowViews,
     rootBind,
+    isVirtual,
     emptyBind,
     showEmpty,
     frameBind,
@@ -1628,6 +1672,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     serverPaged,
     showPerPage,
     showToolbar,
+    ariaRowCount,
     actionGroups,
     selectedBind,
     showSelected,
@@ -1653,6 +1698,7 @@ export function useDataTable<T extends Record<string, unknown>>(
     visibilityItems,
     onChangePerPage,
     resolvedPerPage,
+    tableScrollElRef,
     activeFiltersRef,
     getActionContext,
     selectionEnabled,

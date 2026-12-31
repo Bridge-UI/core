@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<AutocompleteOwnProps>(), {
   freeSolo: true,
   clearable: false,
   searchable: true,
+  virtual: undefined,
   showFooter: undefined,
   minItemsForSearch: 11,
   showErrorIcon: undefined,

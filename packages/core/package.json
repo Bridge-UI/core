@@ -90,6 +90,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.1",
+    "@tanstack/virtual-core": "^3.22.4",
     "clsx": "^2.1.1",
     "es-toolkit": "^1.53.2",
     "tailwind-merge": "^3.7.3",

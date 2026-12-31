@@ -22,12 +22,6 @@ function Autocomplete(props: AutocompleteProps) {
     null,
   );
 
-  const {
-    maxHeight: _maxHeight,
-    disableMaxHeight: _disableMaxHeight,
-    ...selectProps
-  } = props;
-
   const setTriggerRef = (
     element: null | HTMLInputElement | HTMLTextAreaElement,
   ) => {
@@ -52,7 +46,7 @@ function Autocomplete(props: AutocompleteProps) {
     showClearIcon,
     selectedOptions,
     handleOpenChange,
-  } = useAutocomplete(selectProps, triggerRef);
+  } = useAutocomplete(props, triggerRef);
 
   return (
     <>
@@ -67,7 +61,7 @@ function Autocomplete(props: AutocompleteProps) {
                 dismissible={!formField.isReadonly}
                 clearLabel={`Remove ${option.label}`}
                 onDismiss={(event) => removeChip(option, event)}
-                {...mergeNestedComponentProps(selectProps.customProps?.chip, {
+                {...mergeNestedComponentProps(props.customProps?.chip, {
                   customProps: { clear: clearBind },
                   classes: {
                     root: cn({
@@ -108,7 +102,7 @@ function Autocomplete(props: AutocompleteProps) {
                 <Icon
                   icon="clear"
                   size={clearIconSize}
-                  {...selectProps.customProps?.clearIcon}
+                  {...props.customProps?.clearIcon}
                 />
               </span>
             ) : null}

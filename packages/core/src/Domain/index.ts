@@ -369,6 +369,16 @@ export type {
   DataTableVisibilityItem,
 } from "@/Domain/dataTableView";
 export {
+  DATATABLE_VIRTUAL_INITIAL_ROWS,
+  createDataTableVirtual,
+  getDataTableBodyRows,
+  getDataTableShift,
+  getDataTableSpacerHeights,
+  type DataTableBodyRow,
+  type DataTableVirtual,
+  type DataTableVirtualItem,
+} from "@/Domain/dataTableVirtual";
+export {
   CALENDAR_WHEEL_COOLDOWN,
   CALENDAR_WHEEL_THRESHOLD,
   CALENDAR_YEAR_PAGE_SIZE,
@@ -488,6 +498,7 @@ export type {
 } from "@/Domain/formValue";
 export { DEFAULT_LIST_SIZE, resolveListSizeClasses } from "@/Domain/list";
 export {
+  LISTBOX_VIRTUAL_CHILDREN_WARNING,
   findFirstEnabledOptionIndex,
   findLastEnabledOptionIndex,
   findSelectedListboxOptionIndex,
@@ -497,6 +508,14 @@ export {
   moveListboxHighlight,
   scrollListboxOptionIntoView,
 } from "@/Domain/listbox";
+export {
+  createListboxVirtual,
+  getListboxOptionRowIndex,
+  getListboxVirtualIndexes,
+  type ListboxVirtual,
+  type ListboxVirtualItem,
+  type ListboxVirtualState,
+} from "@/Domain/listboxVirtual";
 export { stepNumberFieldValue } from "@/Domain/numberField";
 export type { NumberFieldStepParams } from "@/Domain/numberField";
 export {
@@ -764,3 +783,16 @@ export {
   normalizeToggleGroupValue,
 } from "@/Domain/toggleGroup";
 export type { ToggleGroupValue } from "@/Domain/toggleGroup";
+export {
+  createVirtualRows,
+  getVirtualRowItems,
+  getVirtualSpacerStyle,
+  measureVirtualRow,
+  releaseVirtualPinnedRows,
+  type VirtualRow,
+  type VirtualRowItem,
+  type VirtualRowPosition,
+  type VirtualRowSpacing,
+  type VirtualRows,
+  type VirtualRowsOptions,
+} from "@/Domain/virtualRows";

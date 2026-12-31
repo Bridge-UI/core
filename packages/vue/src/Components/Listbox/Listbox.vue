@@ -1,10 +1,20 @@
 <script setup lang="ts">
 // ** External Imports
 import { isNil, noop } from "es-toolkit/compat";
-import { computed, provide, ref, useSlots, watch } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUpdate,
+  onMounted,
+  provide,
+  ref,
+  useSlots,
+  watch,
+} from "vue";
 
 // ** Core Imports
 import {
+  LISTBOX_VIRTUAL_CHILDREN_WARNING,
   entriesFromListboxOptions,
   flattenListboxOptions,
   mapListboxEntriesToRows,
@@ -30,10 +40,12 @@ import {
   LISTBOX_INJECTION_KEY,
   type ListboxContextValue,
 } from "@/Components/Listbox/listboxInjectionKey";
-import { ListItem } from "@/Components/ListItem";
-import { ListSection } from "@/Components/ListSection";
+import ListboxMappedRow from "@/Components/Listbox/ListboxMappedRow.vue";
+import { loadListboxVirtualRows } from "@/Components/Listbox/loadListboxVirtualRows";
 import { Progress } from "@/Components/Progress";
 import { hasNamedSlot, mergeNestedComponentProps } from "@/Utils";
+
+const ListboxVirtualRows = defineAsyncComponent(loadListboxVirtualRows);
 
 defineSlots<ListboxSlots>();
 
@@ -52,6 +64,7 @@ const props = withDefaults(defineProps<ListboxOwnProps>(), {
   loading: false,
   multiple: false,
   overlay: "auto",
+  virtual: undefined,
   showCheckmark: true,
   highlightedIndex: -1,
   matchWidth: undefined,
@@ -81,6 +94,7 @@ const {
   surfaceBind,
   sizeClasses,
   mergedClasses,
+  modalSizeClass,
   applyButtonProps,
   optionHoverClass,
   cancelButtonProps,
@@ -111,8 +125,38 @@ const optionIndexes = computed(() => {
   return mapListboxOptionIndexes(flatOptions.value);
 });
 
-const hasComposedChildren = computed(() => {
-  return hasNamedSlot(slots, "default");
+// Slots are not reactive, so a computed would keep the first answer.
+const hasComposedChildren = ref(hasNamedSlot(slots, "default"));
+
+onBeforeUpdate(() => {
+  hasComposedChildren.value = hasNamedSlot(slots, "default");
+});
+
+const isVirtual = computed(() => {
+  return (
+    merged.value.virtual === true &&
+    !hasComposedChildren.value &&
+    merged.value.disableMaxHeight !== true
+  );
+});
+
+watch(
+  () => {
+    return merged.value.virtual === true && hasComposedChildren.value;
+  },
+  (ignored) => {
+    if (ignored && process.env.NODE_ENV !== "production") {
+      console.warn(LISTBOX_VIRTUAL_CHILDREN_WARNING);
+    }
+  },
+  { immediate: true },
+);
+
+// Loads the rows before the first open.
+onMounted(() => {
+  if (isVirtual.value) {
+    void loadListboxVirtualRows();
+  }
 });
 
 const showEmptyState = computed(() => {
@@ -197,6 +241,7 @@ const listboxContext = computed((): ListboxContextValue => {
     optionHoverClass: optionHoverClass.value,
     optionSelectedClass: optionSelectedClass.value,
     optionHighlightedClass: optionHighlightedClass.value,
+    optionCount: isVirtual.value ? flatOptions.value.length : undefined,
     mergedClasses: {
       optionHover: mergedClasses.value.optionHover,
       optionSelected: mergedClasses.value.optionSelected,
@@ -216,7 +261,25 @@ const menuProps = computed(() => {
 });
 
 const modalProps = computed(() => {
-  return merged.value.customProps?.modal;
+  const modal = merged.value.customProps?.modal;
+
+  if (!isVirtual.value) {
+    return modal;
+  }
+
+  const panel = modal?.customProps?.panel;
+
+  // Like the menu, a modal cannot take its width from the rendered options.
+  return {
+    ...modal,
+    customProps: {
+      ...modal?.customProps,
+      panel: {
+        ...panel,
+        class: cn("w-full", modalSizeClass.value, panel?.class),
+      },
+    },
+  };
 });
 
 const drawerProps = computed(() => {
@@ -239,6 +302,15 @@ const listSectionProps = computed(() => {
   return merged.value.customProps?.listSection;
 });
 
+const matchWidth = computed(() => {
+  if (!isNil(merged.value.matchWidth)) {
+    return merged.value.matchWidth;
+  }
+
+  // The width of the rendered options changes while a virtual list scrolls.
+  return isVirtual.value ? true : undefined;
+});
+
 const overlayCustomProps = computed(() => {
   return {
     modal: modalProps.value,
@@ -248,9 +320,7 @@ const overlayCustomProps = computed(() => {
       placement: props.placement,
       disableAutoFocus: props.disableAutoFocus,
       ...(!isNil(props.rounded) ? { rounded: props.rounded } : {}),
-      ...(!isNil(merged.value.matchWidth)
-        ? { matchWidth: merged.value.matchWidth }
-        : {}),
+      ...(!isNil(matchWidth.value) ? { matchWidth: matchWidth.value } : {}),
       ...menuProps.value,
     },
   };
@@ -314,33 +384,38 @@ function handleCancel() {
         <List v-bind="listBind">
           <slot v-if="hasComposedChildren" />
 
-          <template v-else :key="row.key" v-for="row in mappedRows">
-            <ListSection
-              :title="row.title"
-              :sticky="row.sticky"
-              v-bind="listSectionProps"
-              v-if="row.kind === 'section'"
-            />
+          <ListboxVirtualRows
+            :rows="mappedRows"
+            v-else-if="isVirtual"
+            :listbox-id="listboxId"
+            :highlighted-index="highlightedIndex"
+          >
+            <template #default="{ row, index }">
+              <ListboxMappedRow
+                :row="row"
+                :data-index="index"
+                :list-item-props="listItemProps"
+                :list-section-props="listSectionProps"
+              >
+                <template #option="option" v-if="hasNamedSlot(slots, 'option')">
+                  <slot name="option" v-bind="option" />
+                </template>
+              </ListboxMappedRow>
+            </template>
+          </ListboxVirtualRows>
 
-            <ListItem
-              v-else
-              interactive
-              :value="row.option.value"
-              :disabled="row.option.disabled"
-              :secondary="row.option.description"
-              :primary="
-                hasNamedSlot(slots, 'option') ? undefined : row.option.label
-              "
-              v-bind="listItemProps"
+          <template v-else>
+            <ListboxMappedRow
+              :row="row"
+              :key="row.key"
+              v-for="row in mappedRows"
+              :list-item-props="listItemProps"
+              :list-section-props="listSectionProps"
             >
-              <template #default v-if="hasNamedSlot(slots, 'option')">
-                <slot
-                  name="option"
-                  :option="row.option"
-                  :selected="row.selected"
-                />
+              <template #option="option" v-if="hasNamedSlot(slots, 'option')">
+                <slot name="option" v-bind="option" />
               </template>
-            </ListItem>
+            </ListboxMappedRow>
           </template>
         </List>
       </div>

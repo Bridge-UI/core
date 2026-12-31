@@ -47,6 +47,7 @@ const autocompleteBridgeKeys = [
   "loading",
   "options",
   "overlay",
+  "virtual",
   "children",
   "freeSolo",
   "multiple",
@@ -481,6 +482,7 @@ export function useAutocomplete(
       color: formField.merged.color,
       labelledBy: formField.controlId,
       rounded: formField.merged.rounded,
+      virtual: autocompleteMerged.virtual,
       disableMaxHeight: props.disableMaxHeight === true,
       onRegisteredOptionsChange: handleRegisteredOptionsChange,
       ...props.customProps?.listbox,
@@ -507,6 +509,7 @@ export function useAutocomplete(
     formField.merged.color,
     props.disableMaxHeight,
     formField.merged.rounded,
+    autocompleteMerged.virtual,
     props.customProps?.listbox,
     handleRegisteredOptionsChange,
   ]);
