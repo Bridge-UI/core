@@ -161,7 +161,7 @@ Set `virtual` when the list has thousands of options. Only the options near the 
 
 The menu takes the width of the field and the modal takes the width of its `size`, because the width of the rendered options would change while scrolling. `virtual` has no effect with a composed list or with `disableMaxHeight`.
 
-Set `components.Listbox.defaultProps.virtual` on `BridgeUIProvider` to apply this to every Select / Autocomplete.
+Set `components.Listbox.defaultProps.virtual` on `createBridgeUI` to apply this to every Select / Autocomplete.
 
 ## Props
 
