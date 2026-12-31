@@ -498,7 +498,6 @@ export function useAutocomplete(
     handleCancel,
     loadingMessage,
     visibleEntries,
-    autocompleteMerged.virtual,
     visibleOptions,
     props.overlay,
     props.maxHeight,
@@ -510,6 +509,7 @@ export function useAutocomplete(
     formField.merged.color,
     props.disableMaxHeight,
     formField.merged.rounded,
+    autocompleteMerged.virtual,
     props.customProps?.listbox,
     handleRegisteredOptionsChange,
   ]);

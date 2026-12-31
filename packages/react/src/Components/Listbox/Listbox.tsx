@@ -274,6 +274,7 @@ function Listbox({
       },
     };
   }, [
+    isVirtual,
     listboxId,
     sizeClasses,
     handleSelect,
@@ -283,14 +284,13 @@ function Listbox({
     resolveSelected,
     highlightedIndex,
     optionHoverClass,
+    flatOptions.length,
     resolvedCheckClass,
     optionSelectedClass,
     optionHighlightedClass,
     mergedClasses.optionHover,
     mergedClasses.optionSelected,
     mergedClasses.optionHighlighted,
-    isVirtual,
-    flatOptions.length,
   ]);
 
   const menuProps = merged.customProps?.menu;

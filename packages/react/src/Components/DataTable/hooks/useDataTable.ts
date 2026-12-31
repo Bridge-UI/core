@@ -1044,10 +1044,13 @@ export function useDataTable<T extends Record<string, unknown>>(
       },
     };
   }, [
+    isVirtual,
     headerViews,
     fixedLayout,
     merged.full,
     merged.size,
+    scrollBoxed,
+    ariaRowCount,
     mergedClasses,
     onTableScroll,
     merged.loading,
@@ -1056,9 +1059,6 @@ export function useDataTable<T extends Record<string, unknown>>(
     merged.variant,
     merged.hoverable,
     setTableScrollEl,
-    isVirtual,
-    scrollBoxed,
-    ariaRowCount,
     customProps?.table,
     stickyHeaderEnabled,
     customProps?.wrapper,
