@@ -1,5 +1,5 @@
 // ** External Imports
-import { h } from "vue";
+import { defineComponent, h, KeepAlive, ref } from "vue";
 
 // ** Local Imports
 import { DataTable } from "@/Components/DataTable";
@@ -628,4 +628,53 @@ test("it should keep the height of a virtual table while it scrolls", () => {
       expect($current[0].offsetHeight).to.be.closeTo(height, 2);
     });
   });
+});
+
+test("it should render the visible rows of a virtual table that comes back from KeepAlive", () => {
+  const shown = ref(true);
+  const rows = ref(virtualRows);
+
+  const Page = defineComponent(() => {
+    return () => {
+      return h(DataTable<User>, {
+        columns,
+        virtual: true,
+        rows: rows.value,
+        getRowId: (row: User) => row.id,
+        classes: { wrapper: "max-h-96" },
+      });
+    };
+  });
+
+  cy.mount(
+    defineComponent(() => {
+      return () => {
+        return h(KeepAlive, null, {
+          default: () => (shown.value ? h(Page) : null),
+        });
+      };
+    }),
+  );
+
+  cy.get("table").should(($table) => {
+    expect($table[0].offsetHeight).to.be.greaterThan(100000);
+  });
+  getVirtualArea().scrollTo(0, 50000);
+  cy.contains("td", /^User 0$/).should("not.exist");
+
+  cy.then(() => {
+    shown.value = false;
+  });
+  cy.get("table").should("not.exist");
+
+  // The table also updates while it is out of the page.
+  cy.then(() => {
+    rows.value = virtualRows.slice(0, 4000);
+  });
+  cy.then(() => {
+    shown.value = true;
+  });
+
+  cy.contains("td", /^User 0$/).should("be.visible");
+  cy.get("table").should("have.attr", "aria-rowcount", "4001");
 });
