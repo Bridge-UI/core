@@ -235,6 +235,31 @@ describe("createDataTableVirtual", () => {
     virtual.destroy();
   });
 
+  test("it should not go through every row again when they are the same", () => {
+    let reads = 0;
+
+    const virtual = createDataTableVirtual({
+      onChange: () => {},
+      getArea: () => null,
+    });
+    const rows = getDataTableBodyRows(createViews(1000), false).map((row) => {
+      return {
+        ...row,
+        get key() {
+          reads += 1;
+
+          return row.key;
+        },
+      };
+    });
+
+    virtual.getItems(rows);
+    reads = 0;
+    virtual.getItems(rows);
+
+    expect(reads).toBeLessThan(100);
+  });
+
   test("it should do nothing while the table is not in the document", () => {
     const virtual = createDataTableVirtual({
       onChange: vi.fn(),

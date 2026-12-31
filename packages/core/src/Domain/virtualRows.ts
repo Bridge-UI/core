@@ -361,17 +361,38 @@ export function createVirtualRows<Row extends VirtualRow, Kind extends string>({
    */
   let reportScroll: () => void = noop;
 
+  /**
+   * The virtualizer lays every row out again when it gets a new function, so the
+   * same one is kept until the rows or the assumed heights change.
+   */
+  let itemKey = createItemKey();
+
+  function createItemKey() {
+    const keyRows = rows;
+    const keySizes = sizes;
+
+    return {
+      rows: keyRows,
+      sizes: keySizes,
+      get: (index: number) => keyRows[index]?.key ?? String(index),
+    };
+  }
+
   function getOptions(): VirtualizerOptions<HTMLElement, HTMLElement, string> {
     const currentRows = rows;
+
+    if (itemKey.rows !== rows || itemKey.sizes !== sizes) {
+      itemKey = createItemKey();
+    }
 
     return {
       ...spacing,
       overscan,
+      getItemKey: itemKey.get,
       count: currentRows.length,
       getScrollElement: () => area,
       initialRect: { width: 0, height: initialHeight },
       rangeExtractor: (range) => getIndexes(range, currentRows),
-      getItemKey: (index) => currentRows[index]?.key ?? String(index),
       onChange: (_, sync) => {
         onChange(sync && !syncing);
       },
